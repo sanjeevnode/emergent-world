@@ -36,7 +36,7 @@ Nothing else moves the world. There is no script that says what should happen in
 
 **Try it.** Press the "One tick" button (the triangle with a bar) a few times and watch the tick number in the title card.
 
-**Measured.** The engine runs about 120 ticks each second with about 2,900 creatures in Node (check 11, note H).
+**Measured.** The engine runs about 150 ticks each second with about 2,900 creatures in Node when the laptop is cool, and about 45 after an hour of full load, because a hot laptop slows itself down (check 11, note H).
 
 ## 2. Chance with a seed
 
@@ -188,7 +188,7 @@ Staying in one place is not a rule. It pays, on good land: a family that sits on
 
 **Try it.** Let the default world run to about year 10. Then set "Farming gain" to 0. The fields stop paying, the villages die, and the survivors go back to wandering. Set "Soil wear" to its highest value and watch the fields move.
 
-**Measured.** With farming, 59% of the people are settled at tick 10,000, and there are about 2,100 people. With farming gain 0, 1% are settled and there are about 185 people (check 5).
+**Measured.** In the default world, 42% of the people are settled at tick 10,000, and there are about 2,200 people. With farming gain 0 nobody is settled, and the people almost die out: next to grazers and predators, wild plants alone do not feed them (check 5). In a world without animals the numbers are 59% settled and about 2,100 people with farming, and about 185 wandering people without it.
 
 Three numbers had to be tuned to get there. With the design's first numbers, a family did best by keeping several fields and walking between them, and only 5% were settled. The fast fading of unworked fields is what made staying worth it (note B).
 
@@ -216,7 +216,7 @@ Inside a village, skill only goes up: somebody has an idea, the neighbours copy 
 
 **Try it.** Set "Copy chance" to 0 at the start of a world and compare the "Skill" chart with a normal run. Then, in a normal run, turn "Skill gain" up to 0.5 and watch the people count.
 
-**Measured.** At tick 10,000 mean skill is 3.0 with the default copy chance and 0.1 with copy chance 0. There are about 2,100 people with copying and about 760 without (check 7). The lever "Teaching loss" shows almost nothing as long as people copy: a child copies back what it lost (note F). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller (note D).
+**Measured.** At tick 10,000 mean skill is 3.0 with the default copy chance and below 0.1 with copy chance 0. There are about 2,200 people with copying and about 230 without (check 7). The lever "Teaching loss" shows almost nothing as long as people copy: a child copies back what it lost (note F). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller (note D).
 
 ## 14. Villages are a measurement, not a thing
 
@@ -228,7 +228,7 @@ The huts on the island are the same kind of thing. The rules have no buildings. 
 
 **Try it.** Watch the tags on the island: each shows a village's square on the map (like C7) and its number of people.
 
-**Measured.** With farming, 6 to 10 villages stand at tick 10,000 on every one of 5 seeds. With farming gain 0 there are none (check 6).
+**Measured.** In the default world, 4 to 10 villages stand at tick 10,000 on every one of 5 seeds. With farming gain 0 there are none (check 6).
 
 ## 15. Animals, hunting and teamwork
 
@@ -278,7 +278,7 @@ When you move a lever, the world does not change at once. The change is written 
 
 **In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
 
-**Measured.** 22 of the 23 levers clearly change at least one measurement between their lowest and highest value. Check 10 lists which measurement. The one that does not is "Teaching loss" (note F).
+**Measured.** Check 10 names one measurement for each lever and compares 5 runs at the lever's lowest value with 5 at its highest. 17 of the 23 levers clearly change their measurement, and 2 more change another one very strongly. For 4 levers the test shows no clear change. Note F says which, and what is known about them.
 
 ## 18. Measurements, and why one run proves nothing
 

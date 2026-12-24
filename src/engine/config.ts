@@ -30,7 +30,8 @@ export type Species = {
   canWork: boolean;      // can work land, store food and learn skill
 };
 
-// A species is one row of numbers. The rules never name a species: they only read its row.
+// A species is one row of numbers. The rules almost never name a species: they read its row. The exceptions are the
+// lever "Predators hunt people", the animals from outside (a grazer or a predator), and skill, which only people have.
 // (The engine is written for exactly these three. A fourth would also need its own sense, its own drive and its own start count.)
 //
 // Numbers that were tuned (design values in brackets): defence of people 40 (3), defence of grazers 20 (1),

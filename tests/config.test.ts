@@ -19,7 +19,7 @@ test('each lever has a sound row', () => {
   }
 });
 
-// The numbers of the design, with the five that were tuned in step 7 (see config.ts).
+// The numbers of the design, with the ones that were tuned in step 7 and after the build (see config.ts).
 test('the species table', () => {
   const row = (s: number) => {
     const k = SPECIES[s];

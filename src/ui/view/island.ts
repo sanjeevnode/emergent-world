@@ -12,7 +12,7 @@ import { Terrain } from './terrain.ts';
 const TURN = Math.PI / 4;                 // the camera looks at a corner of the island
 const TILT = 33 * Math.PI / 180;          // and this far down from the horizon
 const FAR = 600;                          // distance of the camera. With no perspective it only has to be "outside the island".
-const MAX_ZOOM = 90;                      // screen pixels for one cell, at most
+const MAX_ZOOM = 130;                     // screen pixels for one cell, at most
 const REPAINT_MS = 100;                   // the ground colours follow the world at most this often
 
 export class IslandView {
@@ -175,7 +175,7 @@ export class IslandView {
         if (x < 0 || y < 0 || x >= w.size || y >= w.size) continue;
         for (let j = w.cellHead[y * w.size + x]; j >= 0; j = w.nextInCell[j]) {
           this.critters.positionOf(w, j, this.shownAlpha < 0 ? 1 : this.shownAlpha, this.spot);
-          this.spot.y += 0.45;
+          this.spot.y += 0.35;
           this.spot.project(this.camera);
           const far = Math.hypot((this.spot.x * 0.5 + 0.5) * this.width - px, (-this.spot.y * 0.5 + 0.5) * this.height - py);
           if (far < nearest) { nearest = far; best = j; }
@@ -190,7 +190,7 @@ export class IslandView {
     const w = this.world;
     if (!w || !this.critters || !w.alive[slot]) return false;
     this.critters.positionOf(w, slot, this.shownAlpha < 0 ? 1 : this.shownAlpha, this.spot);
-    this.spot.y += 1.25;
+    this.spot.y += 1.0;
     return this.onScreen(out);
   }
 

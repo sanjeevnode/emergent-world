@@ -69,37 +69,57 @@ export function rock(): THREE.BufferGeometry {
 
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 
-// Creatures look along +z, so that they can be turned to the way they are going.
+// ---------------------------------------------------------------------------------------------- creatures
+// Creatures are built from round solids (balls, capsules, cylinders) and drawn with smooth shading, so they look soft
+// next to the faceted trees and rocks. A big head on a small body reads as friendly, even at a few pixels.
+// They look along +z, so that they can be turned to the way they are going.
 
-// One person stands for one family group.
+const round = (radius: number, around = 10, up = 7) => new THREE.SphereGeometry(radius, around, up);
+// a capsule that stands upright ...
+const pill = (radius: number, length: number, around = 8) => new THREE.CapsuleGeometry(radius, length, 3, around);
+// ... and one that lies along z, for the body of an animal
+const lying = (radius: number, length: number, around = 8) => pill(radius, length, around).rotateX(Math.PI / 2);
+const leg = (radius: number, height: number) => new THREE.CylinderGeometry(radius, radius * 0.8, height, 6);
+
+// One person stands for one family group: a tunic, a round head and a straw hat.
 export function person(): THREE.BufferGeometry {
   return mergeGeometries([
-    part(new THREE.CylinderGeometry(0.13, 0.22, 0.46, 6), PAINT.tunic, { y: 0.23 }),
-    part(ball(0.15), PAINT.skin, { y: 0.6 }),
-    part(new THREE.ConeGeometry(0.2, 0.14, 6), PAINT.hat, { y: 0.76 }),
+    part(pill(0.15, 0.2), PAINT.tunic, { y: 0.27 }),
+    part(pill(0.045, 0.14, 6), PAINT.tunicDark, { x: -0.19, y: 0.3 }),      // arms
+    part(pill(0.045, 0.14, 6), PAINT.tunicDark, { x: 0.19, y: 0.3 }),
+    part(round(0.18), PAINT.skin, { y: 0.63 }),
+    part(round(0.028, 5, 4), PAINT.ink, { x: -0.07, y: 0.65, z: 0.165 }),            // eyes
+    part(round(0.028, 5, 4), PAINT.ink, { x: 0.07, y: 0.65, z: 0.165 }),
+    part(new THREE.CylinderGeometry(0.23, 0.23, 0.025, 12), PAINT.hat, { y: 0.79 }),  // the brim of the hat
+    part(new THREE.ConeGeometry(0.14, 0.13, 10), PAINT.hat, { y: 0.865 }),
   ]);
 }
 
+// A grazer: a soft round body on short legs, with a darker face.
 export function grazer(): THREE.BufferGeometry {
-  const legs = [[-0.1, -0.16], [0.1, -0.16], [-0.1, 0.16], [0.1, 0.16]].map(([x, z]) =>
-    part(box(0.07, 0.2, 0.07), PAINT.grazerDark, { x, y: 0.1, z }));
+  const legs = [[-0.08, -0.13], [0.08, -0.13], [-0.08, 0.13], [0.08, 0.13]].map(([x, z]) =>
+    part(leg(0.035, 0.2), PAINT.grazerDark, { x, y: 0.1, z }));
   return mergeGeometries([
-    part(box(0.3, 0.26, 0.52), PAINT.grazer, { y: 0.33 }),
-    part(box(0.2, 0.2, 0.2), PAINT.grazerDark, { y: 0.5, z: 0.32 }),
+    part(lying(0.16, 0.22), PAINT.grazer, { y: 0.31 }),
+    part(round(0.11, 8, 6), PAINT.grazerDark, { y: 0.43, z: 0.27 }),
+    part(new THREE.ConeGeometry(0.035, 0.09, 5), PAINT.grazerDark, { x: -0.07, y: 0.54, z: 0.24 }),   // ears
+    part(new THREE.ConeGeometry(0.035, 0.09, 5), PAINT.grazerDark, { x: 0.07, y: 0.54, z: 0.24 }),
+    part(round(0.055, 6, 5), PAINT.grazer, { y: 0.36, z: -0.3 }),                                     // tail
     ...legs,
   ]);
 }
 
+// A predator: longer and leaner, with a muzzle, pointed ears and a long tail.
 export function predator(): THREE.BufferGeometry {
-  const legs = [[-0.09, -0.2], [0.09, -0.2], [-0.09, 0.2], [0.09, 0.2]].map(([x, z]) =>
-    part(box(0.07, 0.22, 0.07), PAINT.predatorDark, { x, y: 0.11, z }));
+  const legs = [[-0.08, -0.2], [0.08, -0.2], [-0.08, 0.2], [0.08, 0.2]].map(([x, z]) =>
+    part(leg(0.035, 0.22), PAINT.predatorDark, { x, y: 0.11, z }));
   return mergeGeometries([
-    part(box(0.26, 0.24, 0.62), PAINT.predator, { y: 0.34 }),
-    part(box(0.2, 0.2, 0.24), PAINT.predator, { y: 0.46, z: 0.4 }),
-    part(box(0.1, 0.1, 0.14), PAINT.predatorDark, { y: 0.42, z: 0.56 }),           // the muzzle
-    part(new THREE.ConeGeometry(0.05, 0.12, 4), PAINT.predatorDark, { x: -0.07, y: 0.62, z: 0.36 }),   // ears
-    part(new THREE.ConeGeometry(0.05, 0.12, 4), PAINT.predatorDark, { x: 0.07, y: 0.62, z: 0.36 }),
-    part(box(0.07, 0.07, 0.3), PAINT.predatorDark, { y: 0.42, z: -0.44 }),          // the tail
+    part(lying(0.13, 0.36), PAINT.predator, { y: 0.32 }),
+    part(round(0.115, 8, 6), PAINT.predator, { y: 0.44, z: 0.33 }),
+    part(lying(0.05, 0.08, 6), PAINT.predatorDark, { y: 0.41, z: 0.46 }),                             // the muzzle
+    part(new THREE.ConeGeometry(0.04, 0.11, 5), PAINT.predatorDark, { x: -0.07, y: 0.56, z: 0.3 }),   // ears
+    part(new THREE.ConeGeometry(0.04, 0.11, 5), PAINT.predatorDark, { x: 0.07, y: 0.56, z: 0.3 }),
+    part(lying(0.04, 0.2, 6), PAINT.predatorDark, { y: 0.36, z: -0.42 }),                             // the tail
     ...legs,
   ]);
 }

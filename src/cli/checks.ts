@@ -130,6 +130,21 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     };
   },
 
+  7: async () => {
+    const ticks = 10000;
+    // baseline: the default world. changed: nobody copies skill from anybody.
+    const r = await experiment(`copyChance=0 --base startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const copying = levels(r.histories[0], ticks, 'meanSkill'), alone = levels(r.histories[1], ticks, 'meanSkill');
+    const peopleCopying = levels(r.histories[0], ticks, 'people'), peopleAlone = levels(r.histories[1], ticks, 'people');
+    return {
+      check: 'Skill spreads by copying (people and plants only).',
+      target: 'mean skill at tick 10,000 is higher with the default copy chance than with copy chance 0',
+      measured: `default copy chance: skill ${plusMinus(copying)}, ${plusMinus(peopleCopying)} people. `
+        + `copy chance 0: skill ${plusMinus(alone)}, ${plusMinus(peopleAlone)} people.`,
+      pass: mean(copying) > mean(alone),
+    };
+  },
+
   11: () => {
     const speed = measureSpeed();
     return {

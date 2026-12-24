@@ -327,7 +327,7 @@ What the reference looks like, and what this program takes from it:
 | Blue water, grey rock | `terrain` |
 | Brown bed with rows of crops | `tilled` of the cell (the bed) and its `plants` (the height of the crops) |
 | Small figure | one person (one family group) |
-| Hut | a person that is settled (section 10). The rules have no buildings. The hut is only a picture of that measurement. |
+| Hut | a cell where at least one person is settled (section 10). The rules have no buildings. The hut is only a picture of that measurement. |
 | Pale animal, dark animal | grazer, predator |
 | Tag with a name and a number | one village of the village measurement (section 10) and its number of people. The name is made from the village's place on the map. |
 

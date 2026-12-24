@@ -40,6 +40,7 @@ export const PAINT = {
 
   // creatures
   tunic: 0xd9552e,
+  tunicDark: 0xb8431f,
   skin: 0xe9b991,
   hat: 0xf0d27a,          // a straw hat
   grazer: 0xf1e6cf,

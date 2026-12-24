@@ -135,18 +135,21 @@ export const LEVERS: Lever[] = [
   { name: 'seasonStrength', label: 'Season strength', hint: 'How different the dry and the wet half of the year are.',                group: 'Climate', min: 0,    max: 1,      step: 0.05,     def: 0.5,     applies: 'now' },
 
   { name: 'regrow',         label: 'Plant regrowth',  hint: 'How fast plants grow back.',                                              group: 'Land',    min: 0,    max: 0.2,    step: 0.005,    def: 0.05,    applies: 'now' },
-  // farmGain and soilWear were tuned in step 5 (design values: 40 and 0.0005). With those, a family that works its field
+  // farmGain and soilWear were tuned in steps 5 and 6 (design values: 40 and 0.0005). With those, a family that works its field
   // all the time could live only on the very best cells, and settled farming died out when the soil wore down.
-  { name: 'farmGain',       label: 'Farming gain',    hint: 'How many times faster a worked field grows than wild land.',              group: 'Land',    min: 0,    max: 120,    step: 1,        def: 60,      applies: 'now' },
+  { name: 'farmGain',       label: 'Farming gain',    hint: 'How many times faster a worked field grows than wild land.',              group: 'Land',    min: 0,    max: 120,    step: 1,        def: 50,      applies: 'now' },
   { name: 'soilWear',       label: 'Soil wear',       hint: 'How much a worked field tires its soil.',                                 group: 'Land',    min: 0,    max: 0.004,  step: 0.0001,   def: 0.0003,  applies: 'now' },
   { name: 'soilRecover',    label: 'Soil recovery',   hint: 'How fast tired soil gets well again.',                                    group: 'Land',    min: 0,    max: 0.01,   step: 0.0005,   def: 0.002,   applies: 'now' },
 
   { name: 'storeCap',       label: 'Storage size',    hint: 'How much food one family can put aside.',                                 group: 'People',  min: 0,    max: 400,    step: 10,       def: 200,     applies: 'now' },
   { name: 'spoilage',       label: 'Spoilage',        hint: 'Share of the stored food that rots each tick.',                           group: 'People',  min: 0,    max: 0.02,   step: 0.0005,   def: 0.002,   applies: 'now' },
-  { name: 'ideaChance',     label: 'Idea chance',     hint: 'Chance that work on a field gives a new idea.',                           group: 'People',  min: 0,    max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
+  // ideaChance and skillGain were tuned in step 6 (design values: 0.02 and 1). In a village everybody copies the most
+  // skilled person, so skill only goes up. With the design values the fields grew four times as much food within
+  // 1,500 ticks and the world filled up to its limit of 20,000 creatures.
+  { name: 'ideaChance',     label: 'Idea chance',     hint: 'Chance that work on a field gives a new idea.',                           group: 'People',  min: 0,    max: 0.01,   step: 0.0001,   def: 0.0005,  applies: 'now' },
   { name: 'teachLoss',      label: 'Teaching loss',   hint: 'Share of a parent\'s skill that a child does not get.',                   group: 'People',  min: 0,    max: 0.5,    step: 0.01,     def: 0.1,     applies: 'now' },
   { name: 'copyChance',     label: 'Copy chance',     hint: 'Chance each tick that a person learns from the most skilled person it sees.', group: 'People', min: 0,  max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
-  { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows.',                          group: 'People',  min: 0,    max: 3,      step: 0.1,      def: 1,       applies: 'now' },
+  { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows, for each point of skill.',  group: 'People',  min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
 
   { name: 'disease',        label: 'Disease',         hint: 'Chance of death each tick, for each neighbour above ten.',                group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
   { name: 'mutation',       label: 'Mutation',        hint: 'Size of the random change in a child\'s network.',                        group: 'Life',    min: 0,    max: 0.3,    step: 0.01,     def: 0.05,    applies: 'now' },

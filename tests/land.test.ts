@@ -40,7 +40,7 @@ test('wild plants grow slowly', () => {
 });
 
 test('a worked field grows 41 times faster', () => {
-  const w = flatWorld(8, { farmGain: 40 });
+  const w = flatWorld(8, { farmGain: 40, skillGain: 1 });
   const i = cellAt(w, 3, 3), j = cellAt(w, 4, 4);
   w.fertility[i] = 1; w.soil[i] = 1; w.tilled[i] = 1; w.fieldSkill[i] = 0; w.plants[i] = 0;
   w.fertility[j] = 1; w.soil[j] = 1; w.tilled[j] = 1; w.fieldSkill[j] = 1; w.plants[j] = 0;

@@ -4,7 +4,7 @@
 import { FIXED, OLD, SPECIES, STARVED } from './config.ts';
 import { O_WANDER, O_WORK, inheritBrain } from './brain.ts';
 import { DIR_X, DIR_Y, moveTo, remove, spawn, walkable } from './creatures.ts';
-import { randInt } from './rng.ts';
+import { rand, randInt } from './rng.ts';
 import type { Senses } from './senses.ts';
 import type { World } from './world.ts';
 
@@ -73,6 +73,20 @@ export function work(w: World, i: number): void {
   w.fieldSkill[cell] = w.skill[i];
   w.worked[i] = 1;
   w.tally.workTicks++;
+  maybeIdea(w, i);
+}
+
+// Work on a field can give an idea: skill rises by one step. The more skill a person has, the rarer the next idea.
+function maybeIdea(w: World, i: number): void {
+  const harder = (1 + w.skill[i]) * (1 + w.skill[i]);
+  if (rand(w.rng) < w.settings.ideaChance / harder) w.skill[i] += FIXED.ideaStep;
+}
+
+// Now and then a person looks at the most skilled person it can see and closes half of the gap.
+// So skill spreads inside a village, and a lonely family has nobody to learn from.
+function maybeCopy(w: World, i: number, bestSkillInView: number): void {
+  if (bestSkillInView <= w.skill[i]) return;
+  if (rand(w.rng) < w.settings.copyChance) w.skill[i] += (bestSkillInView - w.skill[i]) / 2;
 }
 
 // Eats plants from its own cell: up to its bite, up to what is there, up to what it can hold.
@@ -142,6 +156,8 @@ export function split(w: World, i: number): number {
   w.store[i] = halfStore;
   w.store[child] = halfStore;
   w.generation[child] = w.generation[i] + 1;
+  // teaching: the child starts with the parent's skill, less the part that is lost on the way
+  w.skill[child] = w.skill[i] * (1 - w.settings.teachLoss);
   inheritBrain(w, i, child);
   w.tally.births[w.species[i]]++;
   return child;
@@ -176,7 +192,10 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
 
   eatPlants(w, i);
   settle(w, i, cost);
-  if (kind.canWork) w.tally.personTicks++;
+  if (kind.canWork) {
+    w.tally.personTicks++;
+    maybeCopy(w, i, s.bestSkill);
+  }
 
   w.age[i]++;
   if (w.energy[i] <= 0) { remove(w, i, STARVED); return; }

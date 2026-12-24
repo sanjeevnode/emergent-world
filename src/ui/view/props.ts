@@ -11,19 +11,26 @@ import type { Terrain } from './terrain.ts';
 // About one land cell in this many carries a tree or a bush. More would hide the creatures.
 const ONE_IN = 12;
 
+// A hut is drawn this many times its shape: about two thirds of a cell wide and taller than a person.
+const HUT_SIZE = 1.4;
+
 // Writes one copy's place into a mesh: where it stands, how large it is, how far it is turned.
-export function place(mesh: THREE.InstancedMesh, at: number, x: number, y: number, z: number, scale: number, turn: number): void {
+// stretch: 1 = its normal shape. Above 1 it is drawn taller and thinner, below 1 shorter and wider.
+// The width changes by 1 / square root of the stretch, so the body keeps its volume, like a soft real thing does.
+export function place(mesh: THREE.InstancedMesh, at: number, x: number, y: number, z: number, scale: number, turn: number, stretch = 1): void {
   const m = mesh.instanceMatrix.array as Float32Array;
-  const c = Math.cos(turn) * scale, s = Math.sin(turn) * scale;
+  const wide = stretch === 1 ? scale : scale / Math.sqrt(stretch);
+  const c = Math.cos(turn) * wide, s = Math.sin(turn) * wide;
   const o = at * 16;
   m[o] = c;      m[o + 1] = 0;     m[o + 2] = -s;    m[o + 3] = 0;
-  m[o + 4] = 0;  m[o + 5] = scale; m[o + 6] = 0;     m[o + 7] = 0;
+  m[o + 4] = 0;  m[o + 5] = scale * stretch; m[o + 6] = 0; m[o + 7] = 0;
   m[o + 8] = s;  m[o + 9] = 0;     m[o + 10] = c;    m[o + 11] = 0;
   m[o + 12] = x; m[o + 13] = y;    m[o + 14] = z;    m[o + 15] = 1;
 }
 
-export function instanced(shape: THREE.BufferGeometry, count: number): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(shape, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), Math.max(1, count));
+// smooth: false gives the faceted look of the trees and rocks, true the soft look of the creatures.
+export function instanced(shape: THREE.BufferGeometry, count: number, smooth = false): THREE.InstancedMesh {
+  const mesh = new THREE.InstancedMesh(shape, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !smooth }), Math.max(1, count));
   mesh.count = count;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -39,7 +46,9 @@ export class Props {
   private rocks: THREE.InstancedMesh;
   private beds: THREE.InstancedMesh;      // one on each cell that is a field
   private crops: THREE.InstancedMesh;     // and the crop on it
-  private huts: THREE.InstancedMesh;      // one for each settled person
+  private huts: THREE.InstancedMesh;      // one on each cell where somebody has settled
+  private hasHut: Uint8Array;             // working space: 1 for a cell that already got its hut in this update
+  private tint = new THREE.Color();
   private terrain: Terrain;
   private size: number;
 
@@ -78,7 +87,8 @@ export class Props {
     for (let i = 0; i < size * size; i++) if (w.terrain[i] === LAND) land++;
     this.beds = instanced(fieldBed(), land);
     this.crops = instanced(crop(), land);
-    this.huts = instanced(hut(), w.cap);
+    this.huts = instanced(hut(), land);
+    this.hasHut = new Uint8Array(size * size);
     this.beds.castShadow = false;           // a flat bed throws no shadow worth drawing
     this.group.add(this.beds, this.crops, this.huts);
 
@@ -93,7 +103,8 @@ export class Props {
         const i = cells[n];
         const x = i % size, y = (i - x) / size;
         const grown = Math.sqrt(Math.min(1, w.plants[i] / FIXED.plantCap));
-        const scale = (1.1 + 0.5 * fleck(i * 7 + 3)) * (0.2 + 0.8 * grown);
+        // Even on grazed land a tree stays taller than a hut. From there it grows with the plants of its cell.
+        const scale = (1.2 + 0.5 * fleck(i * 7 + 3)) * (0.5 + 0.5 * grown);
         place(mesh, n,
           x + 0.5 - half + (fleck(i * 3 + 1) - 0.5) * 0.5,
           this.terrain.cellHeight[i],
@@ -119,19 +130,21 @@ export class Props {
     this.beds.instanceMatrix.needsUpdate = true;
     this.crops.instanceMatrix.needsUpdate = true;
 
-    // Huts: one for each person that has not moved for FIXED.settleTicks ticks.
-    // It stands in the corner of the cell across from the person, so that both can be seen.
+    // Huts: one on each cell where at least one person has not moved for FIXED.settleTicks ticks.
+    // It stands in the far corner of the cell, so that the field and the people in front of it can be seen.
     let huts = 0;
+    this.hasHut.fill(0);
     for (let i = 0; i < w.cap; i++) {
       if (!w.alive[i] || w.species[i] !== PERSON || w.still[i] < FIXED.settleTicks) continue;
-      const id = w.id[i];
       const cell = w.y[i] * size + w.x[i];
-      place(this.huts, huts++,
-        w.x[i] + 0.5 - (fleck(id * 3 + 1) - 0.5) * 0.6 - half,
-        heights[cell],
-        w.y[i] + 0.5 - (fleck(id * 5 + 2) - 0.5) * 0.6 - half,
-        1.3, fleck(id * 11) * 6.283);
+      if (this.hasHut[cell]) continue;
+      this.hasHut[cell] = 1;
+      // each hut is a little lighter or darker than the next, like houses that were not painted on the same day
+      this.tint.setScalar(0.86 + 0.28 * fleck(cell * 7 + 1));
+      this.huts.setColorAt(huts, this.tint);
+      place(this.huts, huts++, w.x[i] + 0.3 - half, heights[cell], w.y[i] + 0.3 - half, HUT_SIZE, (fleck(cell * 11) - 0.5) * 0.5);
     }
+    if (this.huts.instanceColor) this.huts.instanceColor.needsUpdate = true;
     this.huts.count = huts;
     this.huts.instanceMatrix.needsUpdate = true;
   }

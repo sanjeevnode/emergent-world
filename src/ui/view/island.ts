@@ -4,13 +4,12 @@
 
 import * as THREE from 'three';
 import type { World } from '../../engine/world.ts';
+import { TILT, TURN, groundAt, pan } from './aim.ts';
 import { Critters } from './critters.ts';
 import { PAINT } from './palette.ts';
 import { Props } from './props.ts';
 import { Terrain } from './terrain.ts';
 
-const TURN = Math.PI / 4;                 // the camera looks at a corner of the island
-const TILT = 33 * Math.PI / 180;          // and this far down from the horizon
 const FAR = 600;                          // distance of the camera. With no perspective it only has to be "outside the island".
 const MAX_ZOOM = 130;                     // screen pixels for one cell, at most
 const REPAINT_MS = 100;                   // the ground colours follow the world at most this often
@@ -255,19 +254,13 @@ export class IslandView {
 
   // Moves the picture by this many screen pixels.
   private moveBy(dx: number, dy: number): void {
-    this.target.add(this.groundAt(0, 0)).sub(this.groundAt(dx, dy));
+    pan(this.target, this.zoom, dx, dy);
     this.aim();
   }
 
   // The point on the ground (height 0) that is drawn px, py screen pixels from the middle of the canvas.
   private groundAt(px: number, py: number): THREE.Vector3 {
-    const right = px / this.zoom;
-    const away = -py / (this.zoom * Math.sin(TILT));    // a step away from the viewer looks shorter, because of the tilt
-    return new THREE.Vector3(
-      this.target.x + right * Math.cos(TURN) - away * Math.sin(TURN),
-      0,
-      this.target.z - right * Math.sin(TURN) - away * Math.cos(TURN),
-    );
+    return groundAt(this.target, this.zoom, px, py);
   }
 
   // Puts the camera where target and zoom say.

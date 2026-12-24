@@ -36,7 +36,7 @@ Nothing else moves the world. There is no script that says what should happen in
 
 **Try it.** Press the "One day" button (the triangle with a bar) a few times and watch the title card. Each press is one tick: "day 1" becomes "day 2", and the line below counts the days since the start.
 
-**Measured.** The engine runs 150 to 162 ticks each second with about 2,900 creatures in Node, on the cloud machine that ran the checks on 2026-12-24 (check 11). On your laptop it was about 150 when the laptop was cool, and about 45 after an hour of full load, because a hot laptop slows itself down. The two laptop numbers are from the build, before the last changes of the rules (note H).
+**Measured.** The engine runs 98 to 162 ticks each second with about 2,900 creatures in Node, on the cloud machine that ran the checks on 2026-12-24 (check 11). That machine is shared, so its speed moves from minute to minute. On your laptop it was about 150 when the laptop was cool, and about 45 after an hour of full load, because a hot laptop slows itself down. The two laptop numbers are from the build, before the last changes of the rules (note H).
 
 ## 2. Chance with a seed
 
@@ -322,7 +322,7 @@ It also saves the numbers of every run as CSV files in `results/`.
 
 ## 19. The picture
 
-**The idea.** The island is a 3D picture of the state. With one exception (day and night, below), no thing on it is decoration. The brush strokes and the ink lines are only the style of the drawing. What each thing shows:
+**The idea.** The island is a 3D picture of the state. With one exception (day and night, below), each thing on it shows a part of the state. The brush strokes and the ink lines are only the style of the drawing. What each thing shows:
 
 | Picture | Shows |
 |---|---|

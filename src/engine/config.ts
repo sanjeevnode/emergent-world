@@ -47,7 +47,10 @@ export const SPECIES: Species[] = [
 
 export const FIXED = {
   plantCap: 20,          // the most plants one cell can hold
-  yearLength: 120,       // ticks in one year
+  // Tuned after the first build (design value: 120). A body can go about 100 ticks without food. With a dry half-year
+  // of 60 ticks everybody simply waited it out, and the lever "Season strength" changed nothing. With 180 ticks the dry
+  // season is longer than a body lasts, so stores decide who gets through it. One tick is now about one day.
+  yearLength: 360,       // ticks in one year
   // Tuned in step 5 (design value: 0.01). With slow fading, one family kept several fields and walked between them,
   // and nobody settled. With 0.05 a field is only worth having if somebody stays on it.
   tilledFade: 0.05,      // share of a field's "tilled" that fades each tick without work
@@ -61,6 +64,9 @@ export const FIXED = {
   hungryBelow: 0.9,      // a meat eater hunts when its energy is below this share of its maximum
   storeDrag: 50,         // each 50 units of stored food make a step cost one more time its normal cost
   ideaStep: 0.1,         // how much one idea adds to skill
+  // Tuned after the first build (first value: 0.5). With a half, a child had copied back within a few years what its
+  // parent had failed to teach it, and the lever "Teaching loss" changed nothing.
+  copyStep: 0.1,         // share of the gap to a more skilled person that one look at that person closes
   crowdFree: 10,         // disease starts when more than this many of the own kind are near
   crowdReach: 2,         // "near" for disease: this many cells in each direction
   settleTicks: 20,       // a person that has not moved for this many ticks counts as settled
@@ -164,7 +170,7 @@ export const LEVERS: Lever[] = [
   // skilled person, so skill only goes up. With the design values the fields grew four times as much food within
   // 1,500 ticks and the world filled up to its limit of 20,000 creatures.
   { name: 'ideaChance',     label: 'Idea chance',     hint: 'Chance that work on a field gives a new idea.',                           group: 'People',  min: 0,    max: 0.01,   step: 0.0001,   def: 0.0005,  applies: 'now' },
-  { name: 'teachLoss',      label: 'Teaching loss',   hint: 'Share of a parent\'s skill that a child does not get. It shows only when people copy little: copying brings the skill back.', group: 'People',  min: 0,    max: 0.5,    step: 0.01,     def: 0.1,     applies: 'now' },
+  { name: 'teachLoss',      label: 'Teaching loss',   hint: 'Share of a parent\'s skill that a child does not get.', group: 'People',  min: 0,    max: 0.5,    step: 0.01,     def: 0.1,     applies: 'now' },
   { name: 'copyChance',     label: 'Copy chance',     hint: 'Chance each tick that a person learns from the most skilled person it sees.', group: 'People', min: 0,  max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
   { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows, for each point of skill.',  group: 'People',  min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
 

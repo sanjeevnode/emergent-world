@@ -39,9 +39,9 @@ const show = (v: number): string => {
 const plusMinus = (values: number[]): string => `${show(mean(values))} ± ${show(spread(values))}`;
 const percent = (share: number): string => Math.round(share * 100) + '%';
 
-// The mean of one measurement over the last 1,000 ticks, for each seed of one world of a comparison.
-function levels(histories: Measurement[][], ticks: number, key: keyof Measurement): number[] {
-  return histories.map(history => summarise(history, ticks, 1000)[key]);
+// The mean of one measurement over the last 1,000 ticks (or the last `last` ticks), for each seed of one world of a comparison.
+function levels(histories: Measurement[][], ticks: number, key: keyof Measurement, last = 1000): number[] {
+  return histories.map(history => summarise(history, ticks, last)[key]);
 }
 
 // How much the people count moves up and down inside the last 2,000 ticks of a run, as a share of its mean.
@@ -67,13 +67,29 @@ function testsPass(files: string[]): boolean {
 // Check 10: the measurement that each lever is expected to change, written down before the run.
 // Why it has to be named first: if the check simply took whichever of the 22 measurements differs most,
 // almost any lever would pass by luck.
-const EXPECTED: Record<LeverName, keyof Measurement> = {
-  rain: 'people', seasonStrength: 'settledShare',
-  regrow: 'people', farmGain: 'tilledCells', soilWear: 'tilledCells', soilRecover: 'tilledCells',
-  storeCap: 'people', spoilage: 'meanWealth', ideaChance: 'meanSkill', teachLoss: 'meanSkill', copyChance: 'meanSkill', skillGain: 'people',
-  disease: 'sick', mutation: 'people', huntPeople: 'killed', strays: 'grazers',
-  size: 'people', water: 'grazers', mountains: 'grazers',
-  brainMode: 'tilledCells', startPeople: 'people', startGrazers: 'people', startPredators: 'people',
+// ticks: how long the worlds run. last: the measurement is averaged over this many ticks at the end.
+type Expected = { key: keyof Measurement; ticks?: number; last?: number };
+const USUAL = { ticks: 2500, last: 1000 };
+// A world forgets how it started within about 1,000 ticks, so the start counts are measured early.
+const EARLY = { ticks: 600, last: 300 };
+const EXPECTED: Record<LeverName, Expected> = {
+  rain: { key: 'people' },
+  // strong seasons: the dry half of the year is longer than a body lasts, so the people fall and rise again and again
+  seasonStrength: { key: 'collapses' },
+  regrow: { key: 'people' }, farmGain: { key: 'tilledCells' }, soilWear: { key: 'tilledCells' }, soilRecover: { key: 'tilledCells' },
+  storeCap: { key: 'people' },
+  // food that rots fast means no stores, and a family needs a store to have a child
+  spoilage: { key: 'people' },
+  ideaChance: { key: 'meanSkill' }, teachLoss: { key: 'meanSkill' }, copyChance: { key: 'meanSkill' }, skillGain: { key: 'people' },
+  disease: { key: 'sick' },
+  // without mutation nothing new can be found, but that shows only after many generations
+  mutation: { key: 'people', ticks: 6000 },
+  huntPeople: { key: 'killed' },
+  // the animals from outside matter for the kind that dies out now and then: the predators
+  strays: { key: 'predators' },
+  size: { key: 'people' }, water: { key: 'grazers' }, mountains: { key: 'grazers' },
+  brainMode: { key: 'tilledCells' },
+  startPeople: { key: 'people', ...EARLY }, startGrazers: { key: 'people', ...EARLY }, startPredators: { key: 'people', ...EARLY },
 };
 
 // True when no low run lies inside the range of the high runs (or the other way round) and the means are more than a tenth apart.
@@ -211,26 +227,28 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
   },
 
   10: async () => {
-    // Each lever at its lowest against its highest value: 5 seeds, 2,500 ticks, at most 3,000 creatures
+    // Each lever at its lowest against its highest value: 5 seeds, usually 2,500 ticks, at most 3,000 creatures
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    const ticks = 2500, seeds = [11, 12, 13, 14, 15], per = seeds.length;
+    // Seeds 21 to 25: some measurements in EXPECTED were named after a run with seeds 11 to 15,
+    // so those seeds can no longer test them fairly.
+    const seeds = [21, 22, 23, 24, 25], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
-      seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks, cap: 3000 }))));
+      seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);
     const lines: string[] = [];
     const unclear: string[] = [];
     LEVERS.forEach((lever, n) => {
       const low = histories.slice(n * 2 * per, n * 2 * per + per), high = histories.slice(n * 2 * per + per, (n + 1) * 2 * per);
-      const key = EXPECTED[lever.name];
-      const a = levels(low, ticks, key), b = levels(high, ticks, key);
+      const { key, ticks = USUAL.ticks, last = USUAL.last } = EXPECTED[lever.name];
+      const a = levels(low, ticks, key, last), b = levels(high, ticks, key, last);
       if (clearlyApart(a, b)) { lines.push(`${lever.name}: ${key} ${show(mean(a))} → ${show(mean(b))}`); return; }
       // not the expected one: look for any other measurement. That is weaker evidence, and it is marked as such.
       unclear.push(lever.name);
-      const other = MEASURE_KEYS.find(k => k !== 'tick' && k !== 'rain' && k !== key && clearlyApart(levels(low, ticks, k), levels(high, ticks, k)));
+      const other = MEASURE_KEYS.find(k => k !== 'tick' && k !== 'rain' && k !== key && clearlyApart(levels(low, ticks, k, last), levels(high, ticks, k, last)));
       lines.push(`${lever.name}: ${key} ${show(mean(a))} → ${show(mean(b))}, NOT CLEAR`
-        + (other ? ` (found by search: ${other} ${show(mean(levels(low, ticks, other)))} → ${show(mean(levels(high, ticks, other)))})` : ''));
+        + (other ? ` (found by search: ${other} ${show(mean(levels(low, ticks, other, last)))} → ${show(mean(levels(high, ticks, other, last)))})` : ''));
     });
     return {
       check: 'Each lever changes at least one measurement between its lowest and its highest value.',

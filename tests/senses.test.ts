@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { GRAZER, PERSON, PREDATOR } from '../src/engine/config.ts';
+import { FIXED, GRAZER, PERSON, PREDATOR } from '../src/engine/config.ts';
 import { think } from '../src/engine/brain.ts';
 import { spawn } from '../src/engine/creatures.ts';
 import { season } from '../src/engine/land.ts';
@@ -29,7 +29,7 @@ test('it senses what is around it', () => {
   expect(s.inputs[8]).toBeCloseTo(0.5, 12);      // predator 3 cells away: (4 + 1 - 3) / 4
   expect(s.inputs[9]).toBe(-1);                  // none of its own kind
   expect(s.inputs[10]).toBe(season(17));
-  expect(s.inputs[11]).toBe(season(17 + 30));
+  expect(s.inputs[11]).toBe(season(17 + FIXED.yearLength / 4));      // a quarter of a year later
   expect(s.inputs[12]).toBe(-1);                 // no skill
 
   expect(s.has[T_PLANTS]).toBe(1);

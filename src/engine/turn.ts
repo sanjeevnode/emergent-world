@@ -82,11 +82,11 @@ function maybeIdea(w: World, i: number): void {
   if (rand(w.rng) < w.settings.ideaChance / harder) w.skill[i] += FIXED.ideaStep;
 }
 
-// Now and then a person looks at the most skilled person it can see and closes half of the gap.
+// Now and then a person looks at the most skilled person it can see and closes a part of the gap (FIXED.copyStep).
 // So skill spreads inside a village, and a lonely family has nobody to learn from.
 function maybeCopy(w: World, i: number, bestSkillInView: number): void {
   if (bestSkillInView <= w.skill[i]) return;
-  if (rand(w.rng) < w.settings.copyChance) w.skill[i] += (bestSkillInView - w.skill[i]) / 2;
+  if (rand(w.rng) < w.settings.copyChance) w.skill[i] += (bestSkillInView - w.skill[i]) * FIXED.copyStep;
 }
 
 // Eats plants from its own cell: up to its bite, up to what is there, up to what it can hold.

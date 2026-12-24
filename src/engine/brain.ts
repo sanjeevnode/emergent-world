@@ -27,7 +27,7 @@ export const WEIGHTS = OUTPUT_BIAS + OUTPUTS;     // 246
 
 export const INPUT_NAMES = [
   'energy', 'store', 'plants here', 'richest plants in view', 'soil here', 'field here',
-  'person near', 'grazer near', 'predator near', 'own kind in view', 'season', 'season, 30 ticks on', 'skill',
+  'person near', 'grazer near', 'predator near', 'own kind in view', 'season', 'season, a quarter year on', 'skill',
 ];
 export const OUTPUT_NAMES = ['to plants', 'to people', 'to grazers', 'to predators', 'keep walking', 'work the land'];
 

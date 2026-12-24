@@ -53,13 +53,15 @@ test('a child learns from its parent', () => {
   expect(w.skill[parent]).toBe(1);
 });
 
-test('copying closes half the gap', () => {
+// A tenth, not a half: learning from a neighbour takes a large part of a life.
+// So what a parent teaches its child matters (the lever "Teaching loss"), and skill does not only go up.
+test('one look at a more skilled person closes a tenth of the gap', () => {
   const w = flatWorld(9, { copyChance: 1 });
   setPlants(w, 20);
   const novice = spawn(w, PERSON, 4, 4, 50), master = spawn(w, PERSON, 5, 4, 50);
   w.skill[master] = 1;
   turn(w, novice);
-  expect(w.skill[novice]).toBe(0.5);
+  expect(w.skill[novice]).toBeCloseTo(0.1, 12);
   turn(w, master);                        // the master sees only a less skilled person: nothing to copy
   expect(w.skill[master]).toBe(1);
 });

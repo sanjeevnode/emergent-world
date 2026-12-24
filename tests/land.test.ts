@@ -4,22 +4,26 @@ import { growLand, rainNow, season } from '../src/engine/land.ts';
 import { stepWorld } from '../src/engine/step.ts';
 import { cellAt, flatWorld } from './helpers.ts';
 
-test('season is a triangle wave', () => {
+// A year has 360 ticks, so one tick is about one day. The dry half (180 ticks) is longer than a body can go without
+// food (about 100 ticks), and that is what gives the seasons their force. With the design's 120 ticks they had none.
+test('season is a triangle wave over a year of 360 ticks', () => {
+  expect(FIXED.yearLength).toBe(360);
   expect(season(0)).toBe(-1);
-  expect(season(30)).toBe(0);
-  expect(season(60)).toBe(1);
   expect(season(90)).toBe(0);
-  expect(season(120)).toBe(-1);
+  expect(season(180)).toBe(1);
+  expect(season(270)).toBe(0);
+  expect(season(360)).toBe(-1);
 });
 
 test('rain follows the formula', () => {
   const w = flatWorld(8, { rain: 1, seasonStrength: 0.5 });
-  w.tick = 60;
+  const wettest = FIXED.yearLength / 2;
+  w.tick = wettest;
   expect(rainNow(w)).toBeCloseTo(1.5, 12);
   w.tick = 0;
   expect(rainNow(w)).toBeCloseTo(0.5, 12);
-  w.tick = 60;
-  w.droughtUntil = 100;
+  w.tick = wettest;
+  w.droughtUntil = wettest + 40;
   expect(rainNow(w)).toBeCloseTo(1.5 * FIXED.droughtFactor, 12);
   w.droughtUntil = 0;
   w.settings.seasonStrength = 1;

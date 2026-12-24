@@ -121,7 +121,7 @@ A birth is a split: the child gets half of the energy and half of the store, and
 | richest plants in view | the best cell it can see |
 | person near, grazer near, predator near | how close the nearest one of each kind is (0 if none in view) |
 | own kind in view | how crowded it is |
-| season, season 30 ticks on | where the year is. Two numbers, so that "getting wetter" and "getting drier" are different. |
+| season, season a quarter year on | where the year is. Two numbers, so that "getting wetter" and "getting drier" are different. |
 
 A creature sees a square around it: 4 cells for people, 3 for grazers, 6 for predators. It knows nothing else. It has no memory of earlier ticks.
 

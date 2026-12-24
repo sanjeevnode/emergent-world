@@ -1,5 +1,5 @@
 // The sky over the island: the light of day and night, and the clouds.
-// Day and night are only for the eye. The rules of the world do not know them: one tick is longer than a day.
+// Day and night are only for the eye. The rules of the world do not know them: one tick is a whole day.
 // The clouds do mean something: the more it rains now, the more of them there are.
 
 import * as THREE from 'three';

@@ -13,11 +13,11 @@ Words that come up often:
 
 | Word | Meaning |
 |---|---|
-| tick | One step of time. The whole world moves forward by one tick. A year is 120 ticks. |
+| tick | One step of time. The whole world moves forward by one tick. A year is 360 ticks, so one tick is one day. The page says "day" where this document says "tick". |
 | cell | One square of the map. The default map has 128 by 128 cells. |
 | creature | A person, a grazer or a predator. One person stands for one family group. |
 | seed | A number that fixes all chance. The same seed gives the same world and the same history. |
-| lever | A number of the world that you can change while it runs. |
+| lever | A number of the world that you can change. Most levers change the world while it runs. The levers under "Map" and "Start" are used when you press "New world". |
 | weight | One number inside a creature's brain. A brain has 246 of them. |
 
 ## 1. One tick of the world
@@ -34,9 +34,9 @@ Nothing else moves the world. There is no script that says what should happen in
 
 **In the code.** `src/engine/step.ts`, function `stepWorld`. It is about 30 lines and calls the other parts.
 
-**Try it.** Press the "One tick" button (the triangle with a bar) a few times and watch the tick number in the title card.
+**Try it.** Press the "One day" button (the triangle with a bar) a few times and watch the title card. Each press is one tick: "day 1" becomes "day 2", and the line below counts the days since the start.
 
-**Measured.** The engine runs about 150 ticks each second with about 2,900 creatures in Node when the laptop is cool, and about 45 after an hour of full load, because a hot laptop slows itself down (check 11, note H).
+**Measured.** The engine runs 98 to 162 ticks each second with about 2,900 creatures in Node, on the cloud machine that ran the checks on 2026-12-24 (check 11). That machine is shared, so its speed moves from minute to minute. On your laptop it was about 150 when the laptop was cool, and about 45 after an hour of full load, because a hot laptop slows itself down. The two laptop numbers are from the build, before the last changes of the rules (note H).
 
 ## 2. Chance with a seed
 
@@ -46,15 +46,15 @@ The program never uses the browser's own random numbers, because those cannot be
 
 **In the code.** `src/engine/rng.ts`. `makeRng` makes a generator from a seed. `rand` gives the next number between 0 and 1. The generator is only 4 whole numbers, so it can be copied and compared.
 
-**Try it.** Type seed 7, press "New world", press play and note the people count at year 5. Do it again. The count is the same. Then try seed 8.
+**Try it.** Type seed 7, press "New world", press play, and press pause in year 3. Write down the day and the people count. Do it again and stop on the same day (the "One day" button helps). The count is the same. Then try seed 8.
 
-**Measured.** Two runs with the same seed and settings are equal in every number at tick 2,000. A run that was steered by hand (rain changed at tick 100, a drought at tick 400) is equal to its replay (check 1, tests `determinism.test.ts` and `events.test.ts`).
+**Measured.** Two runs with the same seed and settings are equal in every number at tick 2,000. A run that was steered by hand (rain changed at tick 100, a drought at tick 400) is equal to its replay (check 1, tests `determinism.test.ts` and `events.test.ts`). And a cloud machine gave exactly the numbers that the laptop had given for the same five seeds (the row of check 9).
 
 ## 3. The map
 
 **The idea.** The map is made from the seed. First each cell gets a height from "noise": soft random hills, made by blending random numbers on a coarse grid. Then the lowest 20% of the cells become water and the highest 8% become mountain. Creatures walk on land only.
 
-Each land cell has a fertility from 0 to 1 that never changes. Land next to water is the most fertile. This one fact decides later where villages appear.
+Each land cell has a fertility from 0.2 to 1 that never changes. Land next to water is the most fertile. This one fact decides later where villages appear.
 
 **In the code.** `src/engine/map.ts`. `addNoise` makes one layer of hills, `distanceToWater` measures how far each cell is from water, `makeMap` puts it together.
 
@@ -68,21 +68,21 @@ Each land cell has a fertility from 0 to 1 that never changes. Land next to wate
 growth = regrowth × rain now × fertility × soil × field bonus
 ```
 
-- **Rain now** goes up and down over the year: a dry half and a wet half. A drought multiplies it by 0.2 for 300 ticks.
+- **Rain now** goes up and down over the year: a dry half and a wet half, 180 ticks each. A drought multiplies it by 0.2 for 300 ticks (ten months).
 - **Soil** is the health of the cell's soil, from 0.05 to 1. It gets well by itself and a worked field wears it.
-- **Field bonus** is 1 for wild land. For a worked field it is up to 51 (the lever "Farming gain" is 50).
+- **Field bonus** is 1 for wild land. For a fully worked field it is 51 (the lever "Farming gain" is 50), and more if a skilled person worked it (section 13).
 
-So wild land grows slowly. One person who lives from wild plants needs about 40 cells. A well-worked field on good land feeds one family from one cell.
+So wild land grows slowly. One person who lives from wild plants needs about 60 cells: the default map has about 11,800 land cells, and about 190 people live on them without farming and without animals. A well-worked field on good land feeds one family from one cell.
 
 **In the code.** `src/engine/land.ts`. `season` is the wave of the year, `rainNow` the rain of this tick, `growLand` the growth of every cell.
 
 **Try it.** Set "Rain" to 0.25 and watch the lawn turn pale. The colour of the lawn is the amount of plants.
 
-**Measured.** In `rules` mode (fixed rules, with farming), about 6,300 people live at rain 1.0 and about 1,900 at rain 0.5 (check 3). Without farming the numbers are about 190 and about 100, and at rain 0.5 the count rises and falls in waves of about 8 years: the people eat the plants faster than they grow back, starve, and the plants recover (note A).
+**Measured.** In `rules` mode (fixed rules, with farming, no animals), about 5,000 people live at rain 1.0 and about 1,500 at rain 0.5 (check 3). The count goes up and down with the seasons of each year: by 16% at rain 1.0 and by 11% at rain 0.5. Without farming, about 190 people live at rain 1.0 on average, and their number rises and falls in waves of about three and a half years, between about 20 and about 500: the people eat the plants faster than they grow back, starve, and the plants recover. With rain 0.5 and no farming, all people died within three years, on 5 of 5 seeds (note A).
 
 ## 5. Creatures are rows of numbers
 
-**The idea.** All three species run on the same code. A species is one row in a table: what it eats, how far it sees, how fast it walks, what living costs, how strong it is. No rule names a species. (The program is written for exactly these three. A fourth would also need its own sense and its own drive.)
+**The idea.** All three species run on the same code. A species is one row in a table: what it eats, how far it sees, how fast it walks, what living costs, how strong it is. Almost no rule names a species. The exceptions: the lever "Predators hunt people", the animals from outside (a grazer or a predator), and skill, which is copied from people only. (The program is written for exactly these three. A fourth would also need its own sense and its own drive.)
 
 A creature is not an object with methods. The world keeps one long list for each property: all x positions in one list, all energies in another. A creature is a "slot": the same place in every list. This is the fastest way to loop over thousands of creatures.
 
@@ -98,7 +98,7 @@ Each cell also keeps a chain of the creatures that stand on it. So "who is near 
 
 1. **Work or walk.** If the brain's work switch is on (people only), it works its cell and does not move. Otherwise it walks (section 8 says where).
 2. **Eat** plants from its own cell: up to its bite, up to what is there, up to what it can hold.
-3. **Hunt** if it eats meat and prey is on a neighbour cell (section 13).
+3. **Hunt** if it eats meat, has room for more food, and prey that it can beat is on its own cell or a neighbour cell (section 15).
 4. **Pay** the costs of the tick: for living, for each step, for work, for an attack.
 5. **Die** if its energy is gone, if it is too old, or of disease. Or **split** in two if it has enough energy.
 
@@ -143,7 +143,7 @@ The brain itself is a neural network with three layers: 13 inputs, 12 hidden neu
 
 The squeeze function here is `x / (1 + |x|)`. Most networks use a function called tanh. This one needs only a division, which gives exactly the same result on every computer.
 
-**In the code.** `src/engine/brain.ts`. `forward` runs the network (20 lines), `squash` is the squeeze function. The walking is in `walk` in `src/engine/turn.ts`.
+**In the code.** `src/engine/brain.ts`. `forward` runs the network (14 lines), `squash` is the squeeze function. The walking is in `walk` in `src/engine/turn.ts`.
 
 **Try it.** Click a person and look at "What it wants". A bar to the right means toward, a bar to the left means away.
 
@@ -161,7 +161,7 @@ That is all. No rule says which behaviour is good. Behaviour that keeps a creatu
 
 **Try it.** Under "Start", set "Brains" to "blank" and press "New world". Now every brain starts with random weights. Most people walk away from food and starve. A few are lucky. Watch the people count fall and then recover.
 
-**Measured.** In a world without farming, the blank world has 180 ± 11 people after 10,000 ticks. The world with fixed, hand-written rules has 216 ± 26. So brains that start random learn to find food almost as well as the rules, on 5 of 5 seeds (check 4).
+**Measured.** In a world without farming and without animals, the blank world has 183 ± 10 people after 10,000 ticks. The world with fixed, hand-written rules has 188 ± 67. So brains that start random learn to find food as well as the rules, on 5 of 5 seeds (check 4). They even do one thing better. Their number stays between about 135 and 235 through the year. The number of the rule people swings between about 20 and about 500 (section 4).
 
 ## 10. Three ways to start the brains
 
@@ -171,24 +171,24 @@ That is all. No rule says which behaviour is good. Behaviour that keeps a creatu
 | blank | The networks start fully random. |
 | rules | No network. Fixed drives and one fixed farming rule. Nothing evolves. It is the baseline to compare the networks against. |
 
-**In the code.** `initBrain` (instinct and blank) and `rulesOutputs` (rules) in `src/engine/brain.ts`. The numbers of the instincts are `INSTINCT_START` and `RULES_DRIVES` in `src/engine/config.ts`.
+**In the code.** `initBrain` (instinct and blank) and `rulesOutputs` (rules) in `src/engine/brain.ts`. The numbers of the instincts are `INSTINCT_START`, and the numbers of the fixed rules are `RULES_DRIVES`. Both are in `src/engine/config.ts`.
 
-**Measured.** The fixed rules and the evolved networks farm in different ways. With the rules, a person tills whatever cell it stands on and walks on: the island becomes one loosely worked field with about 5,800 people and nobody settled. The networks end up with fewer people, most of them settled on the best land (note C).
+**Measured.** The fixed rules and the evolved networks farm in different ways. With the rules, a person tills whatever cell it stands on and walks on: the island becomes one loosely worked field (about 8,400 tilled cells) with about 5,000 people and nobody settled. The networks have far fewer people at tick 10,000, about 600 in a world without animals. But 41% of them are settled, in about 6 villages on the best land (note C).
 
 ## 11. Farming, soil and why people settle
 
-**The idea.** A person whose work switch is on works the cell it stands on. The cell's "tilled" value goes up by 0.25 (up to 1). A tilled cell grows up to 51 times more food. But there are two costs:
+**The idea.** A person whose work switch is on works the cell it stands on. The cell's "tilled" value goes up by 0.25 (up to 1). A fully tilled cell grows 51 times as much food as wild land, and more if the worker has skill. But there are two costs:
 
 - The field **fades**: each tick without work it loses 5% of its tilled value. A field is only worth having while somebody keeps working it.
 - The field **wears its soil**. Worn soil grows less.
 
-Staying in one place is not a rule. It pays, on good land: a family that sits on a fertile cell and works it gets enough food from that one cell. On poor land the same family starves, so it stays a wanderer. That is why the huts stand along the water.
+Staying in one place is not a rule. On good land it is worth staying: a family that stays on a fertile cell and works it gets enough food from that one cell. On poor land the same family starves, so it stays a wanderer. That is why the huts stand along the water.
 
 **In the code.** `work` in `src/engine/turn.ts`. The growth and the fading are in `growLand` in `src/engine/land.ts`.
 
-**Try it.** Let the default world run to about year 10. Then set "Farming gain" to 0. The fields stop paying, the villages die, and the survivors go back to wandering. Set "Soil wear" to its highest value and watch the fields move.
+**Try it.** Let the default world run to about year 10 (the speed "Fast" takes about a minute). Then set "Farming gain" to 0. The fields no longer give more food than wild land, the villages die, and the survivors go back to wandering. Or set "Soil wear" to its highest value: a field then ruins its soil within a year, and almost all fields disappear.
 
-**Measured.** In the default world, 42% of the people are settled at tick 10,000, and there are about 2,200 people. With farming gain 0 nobody is settled, and the people almost die out: next to grazers and predators, wild plants alone do not feed them (check 5). In a world without animals the numbers are 59% settled and about 2,100 people with farming, and about 185 wandering people without it.
+**Measured.** In the default world, 37% of the people are settled at tick 10,000, and there are about 1,400 people. With farming gain 0 nobody is settled, and the people almost die out: next to grazers and predators, wild plants alone do not feed them (check 5). In a world without animals the numbers are 41% settled and about 600 people with farming, and about 190 wandering people without it. So the world with animals has more people. One likely reason is that people also eat grazers. This was not tested.
 
 Three numbers had to be tuned to get there. With the design's first numbers, a family did best by keeping several fields and walking between them, and only 5% were settled. The fast fading of unworked fields is what made staying worth it (note B).
 
@@ -200,6 +200,8 @@ Three numbers had to be tuned to get there. With the design's first numbers, a f
 
 **Try it.** Set "Storage size" to 0. No family can reach 160 any more, so no child is born and the people die out within one lifetime.
 
+**Measured.** With "Storage size" at 0 nobody is left after 2,500 ticks, on 5 of 5 seeds. With the fastest "Spoilage" there are almost no villages: 0.2 on average, against 4.6 with no spoilage. Without a store that lasts, the people become few, or they live as wanderers (check 10, note F).
+
 ## 13. Skill
 
 **The idea.** Each person has a skill number that starts at 0. A field grows more when a skilled person worked it. Skill changes in three ways:
@@ -208,15 +210,15 @@ Three numbers had to be tuned to get there. With the design's first numbers, a f
 |---|---|
 | Idea | Each tick of work has a small chance to raise skill by 0.1. The higher the skill, the rarer the next idea. |
 | Teaching | A child starts with its parent's skill minus 10%. |
-| Copying | Now and then a person looks at the most skilled person it can see and closes half of the gap. |
+| Copying | Now and then a person looks at the most skilled person it can see and closes a tenth of the gap. |
 
-Inside a village, skill only goes up: somebody has an idea, the neighbours copy it, and a child gets back what it lost in teaching within a few years. A family that lives alone has nobody to copy from.
+Copying is slow. With the default copy chance a person looks at a better neighbour about once in 50 ticks, so about 18 times in its life, and 18 looks close about 85% of the gap. So what a parent teaches its child matters, and skill is built up over many generations. A family that lives alone has nobody to copy from.
 
 **In the code.** `maybeIdea` and `maybeCopy` in `src/engine/turn.ts`. Teaching is one line in `split`.
 
 **Try it.** Set "Copy chance" to 0 at the start of a world and compare the "Skill" chart with a normal run. Then, in a normal run, turn "Skill gain" up to 0.5 and watch the people count.
 
-**Measured.** At tick 10,000 mean skill is 3.0 with the default copy chance and below 0.1 with copy chance 0. There are about 2,200 people with copying and about 230 without (check 7). The lever "Teaching loss" shows almost nothing as long as people copy: a child copies back what it lost (note F). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller (note D).
+**Measured.** At tick 10,000 mean skill is 0.76 with the default copy chance and 0.10 with copy chance 0. There are about 1,400 people with copying and about 600 without, with a wide spread between seeds (check 7). The lever "Teaching loss" matters: after 4,000 ticks mean skill is 0.46 when a child gets all of its parent's skill, and 0.18 when it gets half (check 10). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller. Later one look was made to close a tenth of the gap, where it had closed a half (note D).
 
 ## 14. Villages are a measurement, not a thing
 
@@ -228,11 +230,11 @@ The huts on the island are the same kind of thing. The rules have no buildings. 
 
 **Try it.** Watch the tags on the island: each shows a village's square on the map (like C7) and its number of people.
 
-**Measured.** In the default world, 4 to 10 villages stand at tick 10,000 on every one of 5 seeds. With farming gain 0 there are none (check 6).
+**Measured.** In the default world, 7 to 22 villages stand at tick 10,000 on every one of 5 seeds. The largest one has 53 to 217 people. With farming gain 0 there are none (check 6).
 
 ## 15. Animals, hunting and teamwork
 
-**The idea.** Grazers eat plants. Predators eat grazers and people. People eat plants and grazers. A meat eater that has room for more food attacks prey on a neighbour cell. The chance of a kill is:
+**The idea.** Grazers eat plants. Predators eat grazers and people. People eat plants and grazers. A meat eater that has room for more food looks at the prey on its own cell and on the cells next to it. For each one, its chance of a kill is:
 
 ```
 A = attack  × (1 + teamwork × friends next to the attacker)
@@ -240,19 +242,35 @@ D = defence × (1 + teamwork × friends next to the defender)
 chance = A / (A + D)
 ```
 
-A friend is one of the own kind at most 1 cell away. People have the highest teamwork, so a person among neighbours is hard to kill and a person alone is not. Nobody tells people to stay together.
+A friend is one of the own kind at most 1 cell away. The hunter takes the prey with the best chance. If even that chance is below 4.5%, it does not attack at all: an attack costs energy, also when it fails.
 
-Now and then an animal walks in at the edge of the map (lever "Animals from outside"). Without this, the animals of such a small island die out sooner or later and never come back.
+A predator gets no help from other predators (its teamwork is 0). So for every predator (attack 2) this means:
+
+| Prey | Chance for each try | What the predator does |
+|---|---|---|
+| A grazer alone | 9.1% | attacks |
+| A grazer with 3 others beside it | 5.0% | attacks |
+| A grazer with 4 others beside it | 4.3% | leaves it alone |
+| A person alone | 4.8% | attacks |
+| Two people side by side | 2.4% | leaves them alone |
+
+So a tight herd is a safe place, and so is the cell next to another person. People have the highest teamwork: a person with a neighbour is safe, and a person alone is not. Nobody tells the creatures to stay together.
+
+A predator has a cheap body. A tick costs it 0.3 energy and a step 0.1 (a person pays 1.0 and 0.3). It can hold 200 energy and has young only when it has 180. So it can go many months without a kill.
+
+Now and then an animal walks in at the edge of the map (lever "Animals from outside"). Without this, the predators of such a small island die out sooner or later and never come back.
 
 **In the code.** `hunt` and `hitChance` in `src/engine/turn.ts`. The newcomers are in `strays` in `src/engine/step.ts`.
 
 **Try it.** Set "Predators hunt people" to "no" and compare. Or set "Animals from outside" to 0 for a closed island and see how long the predators last.
 
-**Measured.** People and grazers were alive at tick 10,000 on 5 of 5 seeds. The predators come and go: in one full run of the checks all three species were there on 3 of 5 seeds, in the next on 2 of 5. The target was 3 of 5, so check 9 is listed as a miss (note E). Three findings from the tuning:
+**Measured.** People, grazers and predators were all alive at tick 10,000 on 5 of 5 seeds, and on 5 more seeds too (check 9, note E). At that tick there were 739 to 3,079 people, 183 to 354 grazers and 2 to 21 predators. What the tuning and the measurements found:
 
 - With the design's first numbers the predators grew from 8 to 98 in 100 ticks, killed every grazer and nine people in ten, and then starved.
-- The world has two stable states. With many people, the people hunt the grazers down. With few people, the grazers multiply, eat the land bare and raid the fields, and the people stay small for thousands of ticks.
-- A predator is twice as fast as a person, so it stays next to its prey and tries again each tick. It stops hunting people only when a kill costs more tries than the meat is worth.
+- With the first hunting rule ("attack the nearest prey") the predators starved among hundreds of grazers. With a cheaper body and the same rule they lived, but on 2 of 3 seeds they killed all the people in the first 2,000 ticks.
+- The limit of 4.5% leaves little room. With 4% the grazers died out on 2 of 5 seeds, and with 6% the predators became few again.
+- Where the people became very many, the predators became few: on one seed they fell from 38 to 2 while the people grew from 134 to 3,079.
+- On a closed island the predators died out on 4 of 5 seeds, on 3 of them before tick 3,800 (year 11).
 
 ## 16. Disease, drought, plague
 
@@ -268,7 +286,7 @@ So up to ten neighbours cost nothing, and a dense village pays for its size. The
 
 **Try it.** Press "Plague" when the villages are large, and watch the "Creatures" chart. Press "Drought" in a dry season.
 
-**Measured.** A drought of 300 ticks at tick 9,000 leaves about 180 of about 2,200 people, on 5 of 5 seeds (check 8, note G). A farming society lives from its fields, and the stores last only a few months.
+**Measured.** A drought of 300 ticks (ten months) at tick 9,000 almost ends the people. About 1,250 lived before it. In the 700 ticks after it (almost two years) about 30 people were alive on average. On 1 of 5 seeds everybody died, and on 3 seeds only 1 to 4 people were alive at the lowest point (check 8, note G). A farming society lives from its fields, and the stores last only a few months.
 
 ## 17. Levers, events and replay
 
@@ -276,9 +294,11 @@ So up to ten neighbours cost nothing, and a dense village pays for its size. The
 
 When you move a lever, the world does not change at once. The change is written down as an event with the number of the next tick, and it is applied when that tick starts. So a whole session is described by three things: the seed, the settings at the start, and the list of events. With these three the session can be run again exactly.
 
+The levers under "Map" and "Start" are different. They write no event. They are used when you press "New world".
+
 **In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
 
-**Measured.** Check 10 names one measurement for each lever and compares 5 runs at the lever's lowest value with 5 at its highest. 17 of the 23 levers clearly change their measurement, and 2 more change another one very strongly. For 4 levers the test shows no clear change. Note F says which, and what is known about them.
+**Measured.** Check 10 names one measurement for each lever and compares 5 runs at the lever's lowest value with 5 at its highest. All 23 levers clearly change their measurement. That took one round of tuning. On the first run with the final rules, 3 levers were not clear. Then 8 rows of the check's table were changed (another measurement, another running time or another window), the lever "Mutation" got a higher top value (1, where it was 0.3), and the check ran once on seeds that nobody had looked at. Note F has the numbers of all 23 levers and says what was changed and why.
 
 ## 18. Measurements, and why one run proves nothing
 
@@ -302,7 +322,7 @@ It also saves the numbers of every run as CSV files in `results/`.
 
 ## 19. The picture
 
-**The idea.** The island is a 3D picture of the state. With one exception (day and night, below), nothing on it is decoration:
+**The idea.** The island is a 3D picture of the state. With one exception (day and night, below), each thing on it shows a part of the state. The brush strokes and the ink lines are only the style of the drawing. What each thing shows:
 
 | Picture | Shows |
 |---|---|
@@ -311,11 +331,11 @@ It also saves the numbers of every run as CSV files in `results/`.
 | Brown bed with crops | a tilled cell. The crop is as high as the plants on it. |
 | Hut | a cell where somebody is settled |
 | Figure with a straw hat, pale animal, dark animal | person, grazer, predator |
-| Tag | one village and its number of people |
+| Tag | one village and its number of people (the 12 largest villages have one). The creature that you clicked has a tag too. |
 | Clouds, and their shadows on the land | the rain now. Normal rain gives half of the 14 clouds, a drought almost none. |
 | Lit windows at night | nothing new: a hut still means "somebody is settled here" |
 
-**Day and night are only for the eye.** A day and a night together take 2 minutes of real time while the world runs, at every speed. The rules of the world do not know them, because one tick is longer than a day. If your system is set to "less motion", the sun stays at noon and the clouds stand still.
+**Day and night are only for the eye.** A day and a night together take 2 minutes of real time while the world runs, at every speed. The rules of the world do not know them: one tick is one whole day, so the rules have no morning and no night. The sun on the screen follows real time, not the days of the world. At the speed "Normal", 1,440 days of the world (4 years) pass during one day and night of the picture. If your system is set to "less motion", the sun stays at noon and the clouds stand still.
 
 The engine moves a creature from cell to cell in one jump. The picture makes that look natural with a little mathematics:
 
@@ -343,8 +363,8 @@ The engine moves a creature from cell to cell in one jump. The picture makes tha
 | 3. Genetics and evolution | Mean and standard deviation ("spread"). Mutation. Natural selection. Carrying capacity (about 190 people on wild land). Trade-offs (work costs energy, a store slows you down). | sections 9, 4, 18 | Crossover: a child has one parent. An explicit fitness function and selection methods (tournament, roulette, elitism): here, selection is only "who lives long enough to split". Genetic drift is present but not measured. |
 | 4. Neural networks | Vectors and weighted sums. Weights and bias. Activation function. Forward propagation. Weight initialisation (the three brain modes). Inference. | section 8 | **Backpropagation, gradient descent, loss functions, the chain rule, training, PyTorch.** No network is trained here. The weights change only by mutation. |
 | 5. Neuroevolution | Neuroevolution. Network weights as a genome. Input normalisation (every sense is scaled to about -1 to 1). | sections 7, 8, 9 | Action selection with argmax (here the outputs are added as arrows). NEAT, evolution strategies. |
-| 6. Reinforcement learning | Nothing. | | **Q-learning, DQN, rewards, policies.** No creature gets a reward and none learns during its life. |
-| 7. Ecosystem | Logistic growth and carrying capacity (seen in the charts). Predator-prey cycles. Competition between species. Extinction. Population bottleneck (the people after the predators' first wave). Co-evolution (hunters and hunted both evolve). | section 15, notes A and E | The Lotka-Volterra equations themselves, the Euler method: the program simulates single creatures, it solves no equations. |
+| 6. Reinforcement learning | Nothing. | | **Q-learning, DQN, rewards, policies.** No creature gets a reward, and no network changes during a life. |
+| 7. Ecosystem | Logistic growth and carrying capacity (seen in the charts). Predator-prey cycles. Competition between species. Extinction. Population bottleneck (the people after a drought). Co-evolution (hunters and hunted both evolve). | sections 15 and 16, notes A, E and G | The Lotka-Volterra equations themselves, the Euler method: the program simulates single creatures, it solves no equations. |
 | 8. Experiments | Controlled experiment (same seeds, one change). Independent and dependent variable (lever and measurement). Reproducibility. Ablation (switch one thing off: farming gain 0, copy chance 0). | sections 17, 18 | Confidence intervals, p-values, permutation tests: the compare command shows mean ± spread and leaves the judgement to you. |
 
 ## 21. Limits, said plainly
@@ -353,5 +373,5 @@ The engine moves a creature from cell to cell in one jump. The picture makes tha
 - A network does not learn during a life. It changes only from parent to child.
 - A creature can only choose among the actions the program gives it: go toward or away from four things, keep walking, work the land. It cannot invent a new action.
 - Villages, huts and "settled" are measurements and pictures. The rules have no buildings, no trade, no families of two parents, no fights between groups of people.
-- Several numbers were tuned by hand until the checks passed (notes B, D and E). Other numbers would give another world. The levers are there so that you can find out.
-- The numbers in this document come from 3 to 5 seeds each. That is enough to see large effects and too few for small ones.
+- Several numbers were tuned by hand until the checks passed (notes B, D, E and F). Two rules were added on the way: the animals from outside, and the hunter that takes the easiest prey and leaves a strong group alone. Other numbers would give another world. The levers are there so that you can find out.
+- The numbers in this document come from 5 seeds each, a few from 10 or 15. That is enough to see large effects and too few for small ones.

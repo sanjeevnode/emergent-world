@@ -19,7 +19,7 @@ test('each lever has a sound row', () => {
   }
 });
 
-// The numbers of the design, with the five that were tuned in step 7 (see config.ts).
+// The numbers of the design, with the ones that were tuned in step 7 and after the build (see config.ts).
 test('the species table', () => {
   const row = (s: number) => {
     const k = SPECIES[s];
@@ -33,4 +33,14 @@ test('the species table', () => {
   expect(SPECIES[PREDATOR].eats).toEqual([GRAZER, PERSON]);
   expect(SPECIES.map(k => k.canWork)).toEqual([true, false, false]);
   expect(SPECIES.map(k => k.eatsPlants)).toEqual([true, true, false]);
+});
+
+// The top of the lever was 0.3 at first. Between 0 and 0.3 no measurement of the world was clearly apart on all three sets of five seeds that were tried.
+// With 1, a child's network is almost a new one, and that shows early: more fields and more people (results/notes.md, note F).
+// The default stays where it was, so the default world is the same as before.
+test('the mutation lever goes up to 1', () => {
+  const lever = LEVERS.find(l => l.name === 'mutation')!;
+  expect(lever.min).toBe(0);
+  expect(lever.max).toBe(1);
+  expect(lever.def).toBe(0.05);
 });

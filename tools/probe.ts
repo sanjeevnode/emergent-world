@@ -6,6 +6,7 @@
 // First the number of ticks, then name=value pairs: a lever name sets a lever. P.x, G.x and D.x set a number in the
 // row of the person, the grazer and the predator (the letter D is for the dark animal). F.x sets a FIXED number,
 // I.x an INSTINCT_START number, R.x a RULES_DRIVES number. seeds=3 runs seeds 1 to 3, rows=5 prints 5 lines for each.
+// R.ownKind, R.prey and R.flee change nothing here: the engine reads those three once, when it is loaded.
 // shortcut: it writes into the constants of config.ts with a cast, so it is not type-checked. A tool for tuning only.
 import { FIXED, INSTINCT_START, RULES_DRIVES, SPECIES, defaultSettings } from '../src/engine/config.ts';
 import { runWorld } from '../src/engine/run.ts';

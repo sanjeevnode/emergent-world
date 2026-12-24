@@ -30,7 +30,8 @@ export type Species = {
   canWork: boolean;      // can work land, store food and learn skill
 };
 
-// A species is one row of numbers. The rules never name a species: they only read its row.
+// A species is one row of numbers. The rules almost never name a species: they read its row. The exceptions are the
+// lever "Predators hunt people", the animals from outside (a grazer or a predator), and skill, which only people have.
 // (The engine is written for exactly these three. A fourth would also need its own sense, its own drive and its own start count.)
 //
 // Numbers that were tuned (design values in brackets): defence of people 40 (3), defence of grazers 20 (1),
@@ -73,7 +74,7 @@ export const FIXED = {
   hungryBelow: 0.9,      // a meat eater hunts when its energy is below this share of its maximum
   storeDrag: 50,         // each 50 units of stored food make a step cost one more time its normal cost
   ideaStep: 0.1,         // how much one idea adds to skill
-  // Tuned after the first build (first value: 0.5). With a half, a child had copied back within a few years what its
+  // Tuned after the first build (first value: 0.5). With a half, a child had copied back within a year what its
   // parent had failed to teach it, and the lever "Teaching loss" changed nothing.
   copyStep: 0.1,         // share of the gap to a more skilled person that one look at that person closes
   crowdFree: 10,         // disease starts when more than this many of the own kind are near
@@ -184,7 +185,11 @@ export const LEVERS: Lever[] = [
   { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows, for each point of skill.',  group: 'People',  min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
 
   { name: 'disease',        label: 'Disease',         hint: 'Chance of death each tick, for each neighbour above ten.',                group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
-  { name: 'mutation',       label: 'Mutation',        hint: 'Size of the random change in a child\'s network.',                        group: 'Life',    min: 0,    max: 0.3,    step: 0.01,     def: 0.05,    applies: 'now' },
+  // The top of mutation was tuned after the build (first value: 0.3). Between 0 and 0.3 no measurement of the world
+  // was clearly apart on all three sets of five seeds that were tried. With 1, each weight of a child changes by about 1, and the weights themselves are
+  // about that large. So a child's network is almost a new one. That shows early: more fields and more people than
+  // with no mutation.
+  { name: 'mutation',       label: 'Mutation',        hint: 'Size of the random change in a child\'s network.',                        group: 'Life',    min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
   { name: 'huntPeople',     label: 'Predators hunt people', hint: 'If predators may attack people.',                                   group: 'Life',    min: 0,    max: 1,      step: 1,        def: 1,       applies: 'now', choices: ['no', 'yes'] },
   // Added in step 7, as the design's section 16 allows: in a world this small the animals die out now and then,
   // and without newcomers they would be gone for good.

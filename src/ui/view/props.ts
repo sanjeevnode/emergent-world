@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { FIXED, LAND, MOUNTAIN, PERSON } from '../../engine/config.ts';
 import type { World } from '../../engine/world.ts';
-import { bush, crop, fieldBed, hut, pineTree, rock, roundTree } from './models.ts';
+import { bush, crop, fieldBed, hut, hutLights, pineTree, rock, roundTree } from './models.ts';
+import { PAINT } from './palette.ts';
+import { follower, inked, painted } from './paint.ts';
 import { fleck } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
@@ -29,13 +31,22 @@ export function place(mesh: THREE.InstancedMesh, at: number, x: number, y: numbe
 }
 
 // smooth: false gives the faceted look of the trees and rocks, true the soft look of the creatures.
+// Every mesh is painted with brush strokes and gets a thin ink line around each copy.
 export function instanced(shape: THREE.BufferGeometry, count: number, smooth = false): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(shape, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !smooth }), Math.max(1, count));
+  const material = painted(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: !smooth }));
+  const mesh = new THREE.InstancedMesh(shape, material, Math.max(1, count));
   mesh.count = count;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;   // the copies move and change size, so three.js cannot know the bounds
+  inked(mesh);
   return mesh;
+}
+
+// Shadows and ink lines take time to draw. With very many copies of one mesh both are left out.
+export function setFine(mesh: THREE.InstancedMesh, fine: boolean): void {
+  mesh.castShadow = fine;
+  mesh.children[0].visible = fine;      // its ink line
 }
 
 type Plant = { mesh: THREE.InstancedMesh; cells: number[] };
@@ -47,6 +58,8 @@ export class Props {
   private beds: THREE.InstancedMesh;      // one on each cell that is a field
   private crops: THREE.InstancedMesh;     // and the crop on it
   private huts: THREE.InstancedMesh;      // one on each cell where somebody has settled
+  private lamps = new THREE.MeshBasicMaterial({ color: PAINT.glow, transparent: true, opacity: 0 });
+  private lit: THREE.InstancedMesh;       // their windows, lit at night
   private hasHut: Uint8Array;             // working space: 1 for a cell that already got its hut in this update
   private tint = new THREE.Color();
   private terrain: Terrain;
@@ -88,6 +101,7 @@ export class Props {
     this.beds = instanced(fieldBed(), land);
     this.crops = instanced(crop(), land);
     this.huts = instanced(hut(), land);
+    this.lit = follower(this.huts, hutLights(), this.lamps);
     this.hasHut = new Uint8Array(size * size);
     this.beds.castShadow = false;           // a flat bed throws no shadow worth drawing
     this.group.add(this.beds, this.crops, this.huts);
@@ -149,7 +163,15 @@ export class Props {
     this.huts.instanceMatrix.needsUpdate = true;
   }
 
+  // dark: 0 in the day, 1 in the night. The windows of the huts are lit when it is dark.
+  setDark(dark: number): void {
+    this.lamps.opacity = dark;
+    this.lamps.visible = dark > 0.02;
+  }
+
   dispose(): void {
+    this.lamps.dispose();
+    this.lit.geometry.dispose();
     for (const mesh of [...this.plants.map(p => p.mesh), this.rocks, this.beds, this.crops, this.huts]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();

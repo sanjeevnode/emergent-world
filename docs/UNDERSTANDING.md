@@ -302,7 +302,7 @@ It also saves the numbers of every run as CSV files in `results/`.
 
 ## 19. The picture
 
-**The idea.** The island is a 3D picture of the state. Nothing on it is decoration:
+**The idea.** The island is a 3D picture of the state. With one exception (day and night, below), nothing on it is decoration:
 
 | Picture | Shows |
 |---|---|
@@ -312,15 +312,25 @@ It also saves the numbers of every run as CSV files in `results/`.
 | Hut | a cell where somebody is settled |
 | Figure with a straw hat, pale animal, dark animal | person, grazer, predator |
 | Tag | one village and its number of people |
+| Clouds, and their shadows on the land | the rain now. Normal rain gives half of the 14 clouds, a drought almost none. |
+| Lit windows at night | nothing new: a hut still means "somebody is settled here" |
+
+**Day and night are only for the eye.** A day and a night together take 2 minutes of real time while the world runs, at every speed. The rules of the world do not know them, because one tick is longer than a day. If your system is set to "less motion", the sun stays at noon and the clouds stand still.
 
 The engine moves a creature from cell to cell in one jump. The picture makes that look natural with a little mathematics:
 
 - **Easing.** A step starts slowly and ends slowly. The curve is `t × t × (3 − 2t)`.
 - **A hop.** During a step the creature rises and falls like a thrown ball: `height = 4 × top × t × (1 − t)`, a parabola.
 - **Squash and stretch.** In the middle of a hop it is a little taller and thinner. Its width changes by `1 / square root of the stretch`, so its volume stays the same, like a soft real body.
+- **Ink lines.** The thin dark line around a thing is the thing itself, drawn a second time: a little larger, in a dark version of its own colour, and only its far side. The real thing covers all of it but a thin rim. "Larger" means that every corner is pushed outward on the screen by the width of the line. Corners that lie at one place are pushed in one common direction (`outward`), so the line stays closed around sharp edges. Zoomed out, the line gets thinner and then disappears.
+- **Brush strokes.** Each colour is multiplied by a number near 1 that changes slowly along one direction and fast across it. That gives long streaks, like a flat brush. The number comes from "value noise": fixed random numbers on a grid, blended smoothly between the grid points. Streaks that would be thinner than a pixel are left out, because they would flicker.
+- **The light of the day.** One function, `daylight`, sets the lamps for each moment: the direction, colour and power of the sun, the light of the sky, the colour of the paper. Sun and moon change places while their power is 0, so the light never jumps. A test checks that.
+- **Moving the picture.** A drag moves the camera so that the ground under the pointer stays under the pointer (`pan`). A test checks that too, because the first version got it wrong.
 - **Smooth shapes.** The creatures are built from balls and capsules. Each point of such a shape carries the direction of the surface there, and the light is blended between the points. That is why they look round, while the trees and rocks (which give each flat face one direction) look cut from paper.
 
-**In the code.** `src/ui/view/`: `terrain.ts` (ground and water), `props.ts` (plants, fields, huts), `critters.ts` (creatures and their motion), `models.ts` (the shapes), `island.ts` (camera, light, pointer).
+**In the code.** `src/ui/view/`: `terrain.ts` (ground and water), `props.ts` (plants, fields, huts), `critters.ts` (creatures and their motion), `models.ts` (the shapes), `paint.ts` (brush strokes and ink lines: `painted`, `inked`, `outward`), `sky.ts` (day and night, clouds: `daylight`, `cloudCover`), `aim.ts` (the camera's arithmetic: `groundAt`, `pan`), `island.ts` (camera, light, pointer).
+
+**Measured.** With 1,496 people and 193 grazers on the island, one picture takes 3 to 5 thousandths of a second on the RTX 2050 of the machine it was built on. The ink lines are about 1 of them. The clouds cost almost nothing.
 
 ## 20. Which topics of the course this program covers
 

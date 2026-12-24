@@ -5,7 +5,7 @@ import { SPECIES } from '../../engine/config.ts';
 import type { World } from '../../engine/world.ts';
 import { grazer, person, predator } from './models.ts';
 import { PAINT } from './palette.ts';
-import { instanced, place } from './props.ts';
+import { instanced, place, setFine } from './props.ts';
 import { fleck } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
@@ -14,7 +14,7 @@ import type { Terrain } from './terrain.ts';
 const DRAWN_SIZE = [0.8, 0.9, 1.0];
 // How high each species hops during one step, in cells.
 const HOP = [0.1, 0.07, 0.11];
-// Above this many creatures of one species their shadows are left out, to keep the picture fast.
+// Above this many creatures of one species their shadows and ink lines are left out, to keep the picture fast.
 const MOST_SHADOWS = 4000;
 // How much of the way to its new heading a creature turns in one frame.
 const TURN_SHARE = 0.25;
@@ -115,7 +115,7 @@ export class Critters {
     }
     for (let k = 0; k < this.meshes.length; k++) {
       this.meshes[k].count = this.used[k];
-      this.meshes[k].castShadow = this.used[k] <= MOST_SHADOWS;
+      setFine(this.meshes[k], this.used[k] <= MOST_SHADOWS);
       this.meshes[k].instanceMatrix.needsUpdate = true;
     }
   }

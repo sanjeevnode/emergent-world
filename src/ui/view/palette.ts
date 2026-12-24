@@ -48,10 +48,19 @@ export const PAINT = {
   predator: 0x4a4658,
   predatorDark: 0x2f2c3a,
 
-  // light
+  cloud: 0xffffff,
+  glow: 0xffd98a,         // a window with a lamp behind it
+
+  // light in the day
   sun: 0xfff0d6,          // warm
   sky: 0xc9ccff,          // cool violet: this is what the shadows are lit by
   ground: 0xf0e2c8,
+  // and at its ends and in the night
+  dawn: 0xffb46e,         // the sun when it stands low
+  moon: 0xb7c5ff,
+  nightSky: 0x8494dd,
+  nightGround: 0x3d4468,
+  nightPaper: 0x98a3ca,   // the sheet around the island at night
 };
 
 export type Rgb = [number, number, number];

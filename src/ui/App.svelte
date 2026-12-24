@@ -25,6 +25,8 @@
       return;
     }
     const island = view;
+    // While developing, the picture and the world can be reached from the browser's console, to measure and to try things.
+    if (import.meta.env.DEV) (window as unknown as { dev: unknown }).dev = { island, getWorld };
     newWorld(sim.seed);
     island.onPick = slot => select(slot);
 
@@ -46,6 +48,7 @@
         shownVersion = sim.worldVersion;
       }
       const alpha = advance(ms);
+      if (sim.playing) island.pass(ms);
       island.setSelected(selected());
       island.sync(world, alpha);
       if (island.needsRender) island.render();

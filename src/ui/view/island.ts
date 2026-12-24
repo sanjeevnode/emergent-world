@@ -1,18 +1,23 @@
 // The picture of the world: a small 3D island on white paper, seen from above at a slant.
-// This file owns the renderer, the light, the camera and the pointer (drag to move, wheel to zoom).
+// This file owns the renderer, the light, the sky, the camera and the pointer (drag to move, wheel to zoom).
 // It only reads the world. It never changes it.
 
 import * as THREE from 'three';
+import { rainNow } from '../../engine/land.ts';
 import type { World } from '../../engine/world.ts';
 import { TILT, TURN, groundAt, pan } from './aim.ts';
 import { Critters } from './critters.ts';
 import { PAINT } from './palette.ts';
+import { setInk } from './paint.ts';
 import { Props } from './props.ts';
+import { Clouds, DAY_MS, NOON, cloudCover, daylight, newLight } from './sky.ts';
 import { Terrain } from './terrain.ts';
 
 const FAR = 600;                          // distance of the camera. With no perspective it only has to be "outside the island".
 const MAX_ZOOM = 130;                     // screen pixels for one cell, at most
 const REPAINT_MS = 100;                   // the ground colours follow the world at most this often
+const INK_WIDE = 1.5;                     // the ink line in screen pixels when zoomed in. Zoomed out it gets thinner.
+const MORNING = 0.2;                      // a new world starts at this part of the day
 
 export class IslandView {
   needsRender = true;                     // true when the picture on screen is out of date
@@ -23,9 +28,15 @@ export class IslandView {
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, FAR * 2);
   private sun = new THREE.DirectionalLight(PAINT.sun, 2.5);
+  private skyLamp = new THREE.HemisphereLight(PAINT.sky, PAINT.ground, 1.7);
+  private light = newLight();
+  private skyClock = MORNING * DAY_MS;    // the time of the sky, in milliseconds. It runs only while the world runs.
+  // Someone who has asked their system for less motion gets a sun that stays at noon and clouds that stand still.
+  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private terrain: Terrain | null = null;
   private props: Props | null = null;
   private critters: Critters | null = null;
+  private clouds: Clouds | null = null;
   private shownTick = -1;                 // what the creatures on screen were last drawn from
   private shownAlpha = -1;
   private world: World | null = null;
@@ -49,10 +60,10 @@ export class IslandView {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(PAINT.paper, 1);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     // Warm sun from the upper left, cool light from the sky. A place in shadow gets only the sky, so shadows are violet.
-    this.scene.add(new THREE.HemisphereLight(PAINT.sky, PAINT.ground, 1.7));
+    this.scene.add(this.skyLamp);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0006;
@@ -109,12 +120,13 @@ export class IslandView {
     this.terrain = new Terrain(w);
     this.props = new Props(w, this.terrain);
     this.critters = new Critters(w, this.terrain);
-    this.scene.add(this.terrain.group, this.props.group, this.critters.group);
+    this.clouds = new Clouds(w.size, w.seed);
+    this.scene.add(this.terrain.group, this.props.group, this.critters.group, this.clouds.mesh);
     this.shownTick = -1;
+    this.skyClock = MORNING * DAY_MS;
 
     // the sun's shadow picture has to cover the whole island
     const reach = w.size * 0.75;
-    this.sun.position.set(-1, 1.25, 0.35).normalize().multiplyScalar(w.size * 1.5);
     this.sun.target.position.set(0, 0, 0);
     const box = this.sun.shadow.camera;
     box.left = -reach; box.right = reach; box.top = reach; box.bottom = -reach;
@@ -123,6 +135,34 @@ export class IslandView {
 
     this.paintedTick = w.tick;
     this.fit();
+    this.showSky(99);
+  }
+
+  // Lets the time of the sky go on: the sun moves and the clouds drift.
+  // The page calls it for each frame while the world runs. ms: time since the last frame.
+  pass(ms: number): void {
+    if (!this.calm) this.skyClock += ms;
+    this.showSky(ms / 1000);
+  }
+
+  // Sets the lamps, the lit windows and the clouds from the sky's clock. step: seconds since the last time.
+  private showSky(step: number): void {
+    const w = this.world;
+    if (!w || !this.props || !this.clouds) return;
+    const light = this.light;
+    daylight(this.calm ? NOON : this.skyClock / DAY_MS, light);
+    this.sun.position.copy(light.sun).multiplyScalar(this.size * 1.5);
+    this.sun.color.copy(light.sunColour);
+    this.sun.intensity = light.sunPower;
+    this.skyLamp.color.copy(light.skyColour);
+    this.skyLamp.groundColor.copy(light.groundColour);
+    this.skyLamp.intensity = light.skyPower;
+    this.renderer.setClearColor(light.paper, 1);
+    this.props.setDark(light.dark);
+    // Zoomed in, the clouds fade. Their shadows stay, but they do not hide what the user looks at.
+    const see = 1 - Math.min(1, Math.max(0, (this.zoom / this.fitZoom - 1.5) / 2.5));
+    this.clouds.update(cloudCover(rainNow(w)), this.skyClock / 1000, step, see);
+    this.needsRender = true;
   }
 
   // Copies the state of the world into the picture.
@@ -250,6 +290,7 @@ export class IslandView {
     if (this.terrain) { this.scene.remove(this.terrain.group); this.terrain.dispose(); this.terrain = null; }
     if (this.props) { this.scene.remove(this.props.group); this.props.dispose(); this.props = null; }
     if (this.critters) { this.scene.remove(this.critters.group); this.critters.dispose(); this.critters = null; }
+    if (this.clouds) { this.scene.remove(this.clouds.mesh); this.clouds.dispose(); this.clouds = null; }
   }
 
   // Moves the picture by this many screen pixels.
@@ -279,6 +320,8 @@ export class IslandView {
     const halfW = this.width / (2 * this.zoom), halfH = this.height / (2 * this.zoom);
     this.camera.left = -halfW; this.camera.right = halfW; this.camera.top = halfH; this.camera.bottom = -halfH;
     this.camera.updateProjectionMatrix();
+    setInk(Math.min(INK_WIDE, this.zoom * 0.04), this.width, this.height);
+    this.showSky(0);
     this.needsRender = true;
   }
 }

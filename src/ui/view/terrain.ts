@@ -10,6 +10,7 @@ import { FIXED, LAND, MOUNTAIN, WATER } from '../../engine/config.ts';
 import { rainNow } from '../../engine/land.ts';
 import type { World } from '../../engine/world.ts';
 import { PAINT, hexToRgb, lawnColour } from './palette.ts';
+import { painted } from './paint.ts';
 import type { Rgb } from './palette.ts';
 
 export const WATER_LEVEL = 0;
@@ -107,7 +108,7 @@ export class Terrain {
     geometry.setAttribute('color', this.colours);
     geometry.setIndex(new THREE.BufferAttribute(index, 1));
     geometry.computeBoundingSphere();
-    this.ground = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    this.ground = new THREE.Mesh(geometry, painted(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
     this.ground.receiveShadow = true;
     this.ground.castShadow = true;
 
@@ -122,7 +123,7 @@ export class Terrain {
 
     this.water = new THREE.Mesh(
       new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
-      new THREE.MeshLambertMaterial({ color: PAINT.water, transparent: true, opacity: 0.8 }),
+      painted(new THREE.MeshLambertMaterial({ color: PAINT.water, transparent: true, opacity: 0.8 })),
     );
     this.water.position.y = WATER_LEVEL;
     this.water.receiveShadow = true;
@@ -179,7 +180,7 @@ export class Terrain {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
     geometry.setIndex(index);
-    return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
+    return new THREE.Mesh(geometry, painted(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })));
   }
 
   // Colours the ground from the state of the world: plants, soil and rain.

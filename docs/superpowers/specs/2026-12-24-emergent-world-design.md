@@ -317,9 +317,9 @@ What the reference looks like, and what this program takes from it:
 
 **(my call)** The island is drawn with the three.js library, because the reference is made with it and this look needs real 3D light and shadow.
 
-**(my call)** The reference paints brush strokes and thin brown outlines with its own large paint program. Version 1 does not rebuild that. It has flat matte colours and soft shadows. See section 17.
+**Added on 2026-12-24, after the first build, because you asked for it.** The picture has brush strokes in every colour and a thin ink line around trees, rocks, huts, fields and creatures. Both are written for this program (`src/ui/view/paint.ts`). Nothing is taken from the reference's own paint program.
 
-**Each picture shows state.** Nothing on the island is decoration:
+**Each picture shows state.** Nothing on the island is decoration, with one exception (day and night, under the table):
 
 | Picture | Comes from |
 |---|---|
@@ -332,6 +332,9 @@ What the reference looks like, and what this program takes from it:
 | Hut | a cell where at least one person is settled (section 10). The rules have no buildings. The hut is only a picture of that measurement. |
 | Pale animal, dark animal | grazer, predator |
 | Tag with a name and a number | one village of the village measurement (section 10) and its number of people. The name is made from the village's place on the map. |
+| Clouds, and their shadows on the land | rain now. Normal rain gives half of the 14 clouds, no rain gives none. Zoomed in, the clouds fade so that they do not hide the creatures. |
+
+**Day and night (added on 2026-12-24, you asked for it) are only for the eye.** A day and a night together take 2 minutes of real time while the world runs, at every speed. The windows of the huts are lit at night. The rules do not know day and night: one tick is longer than a day. With the system setting "less motion" the sun stays at noon and the clouds stand still.
 
 **Layout.** The island fills the window. Paper panels float over it:
 
@@ -427,7 +430,7 @@ Each of these is one new sense, action, lever or species row. None is needed for
 - Body features that evolve (vision, size). More species.
 - A compare panel in the page with spread bands. Two worlds side by side from the same start.
 - Save, load and a link to share a world. Putting it online.
-- Brush strokes and thin brown outlines like the reference. Turning the camera.
+- Turning the camera. A switch for day and night.
 
 ## 18. Left to the builder
 

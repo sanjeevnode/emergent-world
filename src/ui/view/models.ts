@@ -140,11 +140,37 @@ export function crop(): THREE.BufferGeometry {
   return mergeGeometries(shoots);
 }
 
+// The two windows of a hut: one beside the door, one in the side wall. `out`: how far they stand out of the wall.
+function windows(colour: number, out: number): THREE.BufferGeometry[] {
+  return [
+    part(box(0.1, 0.09, 0.02), colour, { x: 0.16, y: 0.2, z: 0.22 + out }),
+    part(box(0.02, 0.09, 0.12), colour, { x: 0.25 + out, y: 0.2, z: -0.03 }),
+  ];
+}
+
 // A hut. It is drawn where a person has settled. The world's rules have no buildings: this is only a picture of "settled".
 export function hut(): THREE.BufferGeometry {
   return mergeGeometries([
     part(box(0.5, 0.32, 0.44), PAINT.hutWall, { y: 0.16 }),
     part(new THREE.ConeGeometry(0.46, 0.3, 4), PAINT.hutRoof, { y: 0.47, turn: Math.PI / 4 }),
     part(box(0.12, 0.2, 0.03), PAINT.hutDoor, { y: 0.1, z: 0.225 }),
+    ...windows(PAINT.hutDoor, 0.004),
+  ]);
+}
+
+// The light in the windows of a hut at night. It lies just in front of the dark windows.
+export function hutLights(): THREE.BufferGeometry {
+  return mergeGeometries(windows(PAINT.glow, 0.008));
+}
+
+// A cloud: a few soft balls side by side, wider than high.
+export function cloud(): THREE.BufferGeometry {
+  const puff = (radius: number) => new THREE.IcosahedronGeometry(radius, 2);
+  return mergeGeometries([
+    part(puff(1.5), PAINT.cloud, { y: 0.9, sy: 0.72 }),
+    part(puff(1.15), PAINT.cloud, { x: 1.7, y: 0.62, z: 0.2, sy: 0.7 }),
+    part(puff(1.0), PAINT.cloud, { x: -1.6, y: 0.56, z: -0.15, sy: 0.7 }),
+    part(puff(0.8), PAINT.cloud, { x: 0.6, y: 0.5, z: 0.9, sy: 0.7 }),
+    part(puff(0.7), PAINT.cloud, { x: -0.5, y: 0.5, z: -0.9, sy: 0.7 }),
   ]);
 }

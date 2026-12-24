@@ -140,7 +140,9 @@ function friendsNear(w: World, i: number): number {
   return friends;
 }
 
-// A meat eater that has room for more food attacks the nearest creature it can eat, if one is at most 1 cell away.
+// A meat eater that has room for more food attacks a creature it can eat, if one is at most 1 cell away.
+// Of several it takes the one that is easiest to kill. If even that one is too strong (a herd, or people who stand
+// together), it does not attack: an attack costs energy, and no animal fights a group that it cannot beat.
 // One attempt each tick. Returns what the attempt costs (0 if there was none). On a kill the prey dies
 // and the hunter gets a share of the prey's energy, as much as it can hold.
 export function hunt(w: World, i: number): number {
@@ -151,30 +153,25 @@ export function hunt(w: World, i: number): number {
   const hasRoom = w.energy[i] < kind.maxEnergy * FIXED.hungryBelow || (kind.canWork && w.store[i] < w.settings.storeCap);
   if (!hasRoom) return 0;
 
-  // the nearest prey on its own cell or a neighbour cell
-  let prey = -1, preyDist = 2;
+  // the prey on its own cell or a neighbour cell that it has the best chance to kill
+  let prey = -1, chance = 0, friends = -1;
   for (let y = w.y[i] - 1; y <= w.y[i] + 1; y++) {
     for (let x = w.x[i] - 1; x <= w.x[i] + 1; x++) {
       if (x < 0 || y < 0 || x >= w.size || y >= w.size) continue;
-      const dist = x === w.x[i] && y === w.y[i] ? 0 : 1;
-      if (dist >= preyDist) continue;
       for (let j = w.cellHead[y * w.size + x]; j >= 0; j = w.nextInCell[j]) {
         const other = w.species[j];
         if (!kind.eats.includes(other)) continue;
         // the lever 'Predators hunt people' can protect the people
         if (other === PERSON && species === PREDATOR && w.settings.huntPeople === 0) continue;
-        prey = j; preyDist = dist;
-        break;
+        if (friends < 0) friends = kind.teamwork > 0 ? friendsNear(w, i) : 0;
+        const victim = SPECIES[other];
+        const odds = hitChance(kind.attack, kind.teamwork, friends, victim.defence, victim.teamwork, victim.teamwork > 0 ? friendsNear(w, j) : 0);
+        if (odds > chance) { chance = odds; prey = j; }
       }
     }
   }
-  if (prey < 0) return 0;
+  if (prey < 0 || chance < FIXED.attackAbove) return 0;
 
-  const victim = SPECIES[w.species[prey]];
-  const chance = hitChance(
-    kind.attack, kind.teamwork, kind.teamwork > 0 ? friendsNear(w, i) : 0,
-    victim.defence, victim.teamwork, victim.teamwork > 0 ? friendsNear(w, prey) : 0,
-  );
   if (rand(w.rng) < chance) {
     const won = w.energy[prey] * FIXED.meatShare;
     remove(w, prey, KILLED);

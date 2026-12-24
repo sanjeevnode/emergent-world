@@ -41,11 +41,11 @@ test('a kill cannot overfill the hunter', () => {
   for (let n = 0; n < 200; n++) {
     const w = flatWorld(9);
     w.rng[0] += n;
-    const hunter = spawn(w, PREDATOR, 4, 4, 100), prey = spawn(w, GRAZER, 4, 4, 60);
+    const hunter = spawn(w, PREDATOR, 4, 4, 170), prey = spawn(w, GRAZER, 4, 4, 60);
     hunt(w, hunter);
     if (!w.alive[prey]) {
-      expect(w.energy[hunter]).toBe(120);             // 36 were won, 20 fitted
-      expect(w.ledger.preyEaten).toBe(20);
+      expect(w.energy[hunter]).toBe(200);             // 36 were won, 30 fitted
+      expect(w.ledger.preyEaten).toBe(30);
       return;
     }
   }
@@ -54,7 +54,7 @@ test('a kill cannot overfill the hunter', () => {
 
 test('a fed hunter does not hunt', () => {
   const w = flatWorld(9);
-  const hunter = spawn(w, PREDATOR, 4, 4, 115), prey = spawn(w, GRAZER, 5, 4, 40);   // 115 is above 90% of 120
+  const hunter = spawn(w, PREDATOR, 4, 4, 185), prey = spawn(w, GRAZER, 5, 4, 40);   // 185 is above 90% of 200
   for (let n = 0; n < 50; n++) expect(hunt(w, hunter)).toBe(0);
   expect(w.alive[prey]).toBe(1);
 
@@ -100,3 +100,29 @@ test('the books still balance with all three species', () => {
   const turnover = w.ledger.start + w.ledger.plantsEaten + w.ledger.preyEaten;
   expect(Math.abs(livingEnergy(w) - booksEnergy(w))).toBeLessThan(turnover * 1e-9);
 }, 60_000);
+
+test('a hunter goes for the prey that is easiest to kill', () => {
+  // A predator between a lone person and a lone grazer. The grazer has the weaker defence.
+  for (let n = 0; n < 200; n++) {
+    const w = flatWorld(9);
+    w.rng[0] += n;
+    const hunter = spawn(w, PREDATOR, 4, 4, 50);
+    const person = spawn(w, PERSON, 3, 3, 50), grazer = spawn(w, GRAZER, 5, 5, 40);
+    for (let k = 0; k < 40 && w.alive[grazer]; k++) hunt(w, hunter);
+    expect(w.alive[person]).toBe(1);
+  }
+});
+
+test('a hunter leaves prey alone when its chance of a kill is too small', () => {
+  const w = flatWorld(9);
+  const hunter = spawn(w, PREDATOR, 4, 4, 50);
+  // a person with three friends next to it: together they are far too strong
+  const person = spawn(w, PERSON, 5, 4, 50);
+  spawn(w, PERSON, 6, 3, 50); spawn(w, PERSON, 6, 4, 50); spawn(w, PERSON, 6, 5, 50);
+  const lone = hitChance(SPECIES[PREDATOR].attack, 0, 0, SPECIES[PERSON].defence, SPECIES[PERSON].teamwork, 0);
+  const guarded = hitChance(SPECIES[PREDATOR].attack, 0, 0, SPECIES[PERSON].defence, SPECIES[PERSON].teamwork, 3);
+  expect(lone).toBeGreaterThanOrEqual(FIXED.attackAbove);     // a person alone is still in danger
+  expect(guarded).toBeLessThan(FIXED.attackAbove);
+  for (let n = 0; n < 200; n++) expect(hunt(w, hunter)).toBe(0);      // no attack, so it costs nothing
+  expect(w.alive[person]).toBe(1);
+});

@@ -33,14 +33,19 @@ export type Species = {
 // A species is one row of numbers. The rules never name a species: they only read its row.
 // (The engine is written for exactly these three. A fourth would also need its own sense, its own drive and its own start count.)
 //
-// Five numbers were tuned in step 7 (design values in brackets): defence of people 40 (3), defence of grazers 20 (1),
-// attack of predators 2 (3), birth energy of predators 115 (100), cost of a tick for predators 0.5 (0.8).
-// With the design values the predators grew from 8 to 98 in the first 100 ticks, killed every grazer and nine people
-// in ten, and then starved. And where people did well, they hunted the grazers out.
+// Numbers that were tuned (design values in brackets): defence of people 40 (3), defence of grazers 20 (1),
+// attack of predators 2 (3). With the design values the predators grew from 8 to 98 in the first 100 ticks, killed every
+// grazer and nine people in ten, and then starved. And where people did well, they hunted the grazers out.
+//
+// The body of the predator was tuned a second time, together with the rule "a hunter does not attack a group that is
+// too strong" (FIXED.attackAbove): a tick costs it 0.3 (0.8), a step 0.1 (0.15), it holds up to 200 energy (120) and
+// splits at 180 (100). Before that, predators starved even among hundreds of grazers: a hunt brought in less than
+// living and running cost. Now a predator eats little, can go a long time without a kill, and has young only when
+// it is well fed. On 10 seeds all three kinds were alive at tick 10,000.
 export const SPECIES: Species[] = [
   { name: 'person',   eatsPlants: true,  eats: [GRAZER],         vision: 4, steps: 1, costTick: 1.0, costStep: 0.3,  bite: 4, maxEnergy: 100, startEnergy: 60, birthAt: 160, maxAge: 900, attack: 2, defence: 40, teamwork: 1.0, canWork: true },
   { name: 'grazer',   eatsPlants: true,  eats: [],               vision: 3, steps: 1, costTick: 0.4, costStep: 0.1,  bite: 2, maxEnergy: 60,  startEnergy: 36, birthAt: 50,  maxAge: 500, attack: 0, defence: 20, teamwork: 0.3, canWork: false },
-  { name: 'predator', eatsPlants: false, eats: [GRAZER, PERSON], vision: 6, steps: 2, costTick: 0.5, costStep: 0.15, bite: 0, maxEnergy: 120, startEnergy: 72, birthAt: 115, maxAge: 700, attack: 2, defence: 4, teamwork: 0,   canWork: false },
+  { name: 'predator', eatsPlants: false, eats: [GRAZER, PERSON], vision: 6, steps: 2, costTick: 0.3, costStep: 0.1,  bite: 0, maxEnergy: 200, startEnergy: 72, birthAt: 180, maxAge: 700, attack: 2, defence: 4, teamwork: 0,   canWork: false },
 ];
 
 // ---------------------------------------------------------------------------------------------- fixed numbers
@@ -60,6 +65,10 @@ export const FIXED = {
   workGain: 0.25,        // how much one tick of work adds to "tilled"
   workCost: 0.5,         // energy for one tick of work
   attackCost: 0.5,       // energy for one attack, hit or miss
+  // A lone predator has this chance against a lone person (4.8%) and against a grazer with up to 3 others beside it.
+  // A grazer in a herd of 5 and two people side by side are safe from it. That is the safe place the grazers
+  // need: without it the predators hunted them out.
+  attackAbove: 0.045,    // a hunter attacks only if its chance of a kill is at least this
   meatShare: 0.6,        // share of the prey's energy that the hunter gets
   hungryBelow: 0.9,      // a meat eater hunts when its energy is below this share of its maximum
   storeDrag: 50,         // each 50 units of stored food make a step cost one more time its normal cost

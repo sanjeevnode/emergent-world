@@ -1,0 +1,433 @@
+# Emergent World: design
+
+Date: 2026-12-24
+Status: approved on 2026-12-24 (you said "help me build"), with one change: the look of the screen (section 13). The build follows `docs/superpowers/plans/2026-12-24-emergent-world.md`.
+
+Lines marked **(my call)** are decisions I made for you. Tell me if you want a different one.
+
+All numbers in this document are **starting values**. I did not run any code. The build tunes them until the checks in section 14 pass, and the final values go into the code with a comment.
+
+## 1. What this is and why
+
+Emergent World is a world simulator that runs in the browser. A map has land, water, plants and three kinds of creatures: people, grazers and predators. Each creature decides what to do with its own small neural network. A child gets a copy of its parent's network with small random changes, so behaviour evolves while the world runs.
+
+You change the conditions of the world, such as rain, seasons, soil, disease and how ideas spread. Then you watch what happens to the people: how many live, whether they settle, farm, form villages, gain skill, or collapse.
+
+What you asked for, in your words:
+
+- "a world simulator ... where changing different things affect the civilization"
+- "like full human and world simulations ... use neural network to see what happens"
+- "neural networks for various species or things"
+- "I want you to build. I will understand later. After building you prepare understanding doc."
+
+So: I write all the code. You steer and experiment. After the build I write a document that explains each part in plain English.
+
+The Python course in `docs/learn/` stays as it is. It is optional reading. This program does not follow it step by step.
+
+## 2. Goals
+
+1. You change a lever and see a clear, measurable change in the society.
+2. Nothing is scripted. No rule names an outcome. Creatures follow local rules only, and their networks choose the actions.
+3. Every creature of every species decides with a neural network that evolves.
+4. You can look inside. Click a creature and see what its network senses and what it decides.
+5. The same seed and the same settings give the same history.
+6. It runs live on your laptop. No server, no account, no paid service.
+7. A compare command runs "baseline" against "one change" over many seeds and reports the mean and the spread.
+8. After the build: an understanding document in plain English.
+
+## 3. Not in version 1
+
+These are possible later (section 17). They are out now to keep version 1 small enough to finish.
+
+- Real history, real maps, named cultures.
+- Thirst, two parents for one child, trade, fights between groups of people, buildings, language.
+- Networks that learn during one life. In version 1 a network changes only from parent to child.
+- Training with backpropagation or reinforcement learning. PyTorch. The GPU.
+- AI chat models that drive or narrate the people. They cost money for each step and never give the same run twice.
+- Save and load, phone layout, more than one user. (3D graphics moved into version 1 on 2026-12-24, see section 13.)
+- A compare panel inside the page. Version 1 has a command for it.
+
+## 4. What would make this a failure
+
+Even if the program runs, it failed if one of these is true:
+
+- A rule names a result, for example "found a village" or "start farming at tick 2000".
+- A lever has no cost or no effect.
+- A chart or picture does not come from the simulated state.
+- A claim rests on one run.
+- You cannot learn from the code: clever tricks, numbers without a name, rules without a comment that says why.
+- It copies an existing game (its name, look or units). The Kudos Garden artifact is a style reference that you gave me. The program follows its style and copies nothing from it: no code, no pictures, no texts.
+
+## 5. Constraints
+
+| Area | Constraint |
+|---|---|
+| Platform | Browser. TypeScript, Svelte 5, Vite 8: the same tools and versions as your Airtone project. The island is drawn in 3D with the three.js library (WebGL). The charts use canvas 2D. **(my call)** |
+| Engine | Pure TypeScript with no use of the page (no DOM) and no library. So it also runs in Node for tests and for the compare command. |
+| Dependencies | What Airtone's setup already uses: `svelte`, `vite`, `@sveltejs/vite-plugin-svelte`, `typescript`, `svelte-check`, `vitest`. Added on 2026-12-24 for the new look: `three` with its types `@types/three`, and the two fonts `@fontsource-variable/bricolage-grotesque` and `@fontsource-variable/instrument-sans`. Added so that the compare command is type-checked: `@types/node`. No chart library, no neural network library, no state library. |
+| Machine | Your laptop: 16 GB RAM, 12 logical processors, Node 26. CPU only. |
+| TypeScript in Node | Node 26 runs TypeScript files directly, with no build step. Checked on your machine on 2026-12-24. So the engine and the compare command use only type syntax that Node can remove: no `enum`, no `namespace`. Imports name the file with its `.ts` ending. The compiler option `erasableSyntaxOnly` checks this. |
+| Speed target | At least 60 ticks each second with 3,000 creatures in Chrome. Not measured yet. The build measures it early (section 15, step 2). |
+| Size limit | At most 20,000 creatures alive. When the limit is reached, no births happen and the page shows a warning. |
+| Same seed, same run | One seeded random generator. `Math.random` is never used. The engine uses only plus, minus, times, divide, comparisons and whole-number operations. It does not use `Math.sin`, `Math.exp`, `Math.tanh` or similar functions, because browsers may differ in their last digit. |
+| Readable code | Plain loops. Each rule is one small function with a comment that says why it exists. Each number has a name and lives in one config file. |
+| Git | A local git repository in `projects/emergent-world`, one commit after each build step. Nothing is pushed. **(my call)** |
+
+## 6. Approaches
+
+### Platform
+
+| Way | Good | Bad |
+|---|---|---|
+| A. Python, NumPy, Matplotlib (the course) | Matches the course. All installed. | No live view: you run a script and look at pictures after. Loops over single creatures are slow in Python, and the fast way (array tricks) is hard to read. Nobody else can open it. |
+| **B. Browser: TypeScript, Svelte, canvas (picked)** | Live map and sliders with no extra tools. Plain loops are fast enough, so the code stays easy to read. Same tools as Airtone. It can go online later. The same engine runs in Node for tests. | It leaves the course's Python. No NumPy, no PyTorch. The neural network is written by hand (it is small). |
+| C. Python engine plus a web page | Keeps Python for the engine. | Two languages and a server between them. More code for the same result. |
+
+### Brains
+
+| Way | Good | Bad |
+|---|---|---|
+| A. The network outputs raw moves and must learn everything | The most "pure". | The course itself expects such brains to only get near a simple rule for finding food. Farming would not appear in a reasonable time. |
+| **B. The network sets drives and switches (picked)** | The network says how much the creature wants to go toward or away from each thing it senses, and whether to work the land. Evolution can learn this. Nothing is scripted: no rule says when to flee, herd or farm. | The network picks among actions that I provide. It cannot invent a new kind of action. |
+| C. Fixed rules, no network | Simple and predictable. | Not what you asked for. Kept only as a switch, to compare against. |
+
+## 7. The world
+
+**Grid.** 128 × 128 cells by default **(my call)**. The edges are walls. Each cell has:
+
+| Value | Meaning |
+|---|---|
+| `terrain` | water, land or mountain. Creatures walk on land only. |
+| `fertility` | 0 to 1. Fixed by the map. Higher near water. |
+| `soil` | 0.05 to 1. Health of the soil now. Starts at 1. |
+| `plants` | 0 to `plantCap`. Food on the cell. |
+| `tilled` | 0 to 1. How well the cell is worked as a field. |
+| `fieldSkill` | The skill of the person who last worked the cell. |
+
+**Map.** Made from the seed with a simple noise function. Low places become water, high places become mountain. The water level and the amount of mountain are levers.
+
+**Time.** One step is one tick. A year is `yearLength` ticks (120). The season is a triangle wave from −1 (dry) to +1 (wet) over one year.
+
+**Rain.**
+
+```
+rain(t) = rain × (1 + seasonStrength × season(t)) × droughtFactor(t)      never below 0
+```
+
+**Plants,** each tick, each land cell:
+
+```
+growth = regrow × rain(t) × fertility × soil × (1 + farmGain × tilled × (1 + skillGain × fieldSkill))
+plants = min(plantCap, plants + growth)
+```
+
+**Soil and fields,** each tick:
+
+```
+soil   = soil + soilRecover × (1 − soil) − soilWear × tilled       kept between 0.05 and 1
+tilled = tilled × (1 − tilledFade)
+```
+
+Starting values: `plantCap` 20, `regrow` 0.05, `farmGain` 40, `skillGain` 1, `soilRecover` 0.002, `soilWear` 0.0005, `tilledFade` 0.01, `seasonStrength` 0.5.
+
+What these numbers mean, by hand: wild land grows slowly, so one person who lives from wild plants needs about 40 cells. A well-worked field on good land grows about 40 times faster, so one cell can feed one person. With the starting values, a field that is worked all the time keeps its soil near 0.75. With four times more soil wear, the soil dies and farmers must move their fields.
+
+## 8. Creatures
+
+All three species use the same code. A species is one row of numbers in a table. To add a species later, add a row.
+
+| | People | Grazers | Predators |
+|---|---|---|---|
+| Eats | plants, grazers | plants | grazers, people |
+| Start count | 200 | 300 | 20 |
+| Vision (cells in each direction) | 4 | 3 | 6 |
+| Steps each tick | 1 | 1 | 2 |
+| Cost each tick | 1.0 | 0.4 | 0.8 |
+| Cost each step | 0.3 | 0.1 | 0.15 |
+| Bite (plants each tick) | 4 | 2 | none |
+| Maximum energy | 100 | 60 | 120 |
+| Gives birth when energy plus store reaches | 160 | 50 | 100 |
+| Maximum age (ticks) | 900 | 500 | 700 |
+| Attack | 2 | 0 | 3 |
+| Defence | 3 | 1 | 4 |
+| Teamwork | 1.0 | 0.3 | 0 |
+| Can work land, store food, learn skill | yes | no | no |
+
+Each person stands for one family group. More than one creature can stand on one cell.
+
+**One tick,** for the whole world:
+
+```
+apply the lever changes and events for this tick
+the world grows (section 7)
+for each living creature, in a new random order:
+    sense -> network -> act (work the land, or move, or stay)
+    eat plants on its cell; attack if it eats meat and prey is next to it
+    pay the energy costs; put surplus in the store; eat from the store
+    people: maybe get an idea, maybe copy skill from a neighbour
+    die (no energy, old age, disease) or give birth
+every 10 ticks: record the measurements (section 12)
+```
+
+**Eating plants.** A plant eater takes plants from its own cell, up to its bite and up to what it can hold. Creatures on the same cell share: the one that acts first eats first.
+
+**Hunting.** A meat eater that has room for more food (energy below 90% of its maximum, or a store that is not full) attacks the nearest creature that it can eat, if that creature is at most 1 cell away. One attempt each tick, cost 0.5 energy.
+
+```
+A = attack  × (1 + teamwork × friends next to the attacker)
+D = defence × (1 + teamwork × friends next to the defender)
+chance of success = A / (A + D)
+```
+
+A friend is a creature of the same species at most 1 cell away. On success the prey dies and the attacker gets 60% of the prey's energy. A lever turns "predators hunt people" on or off.
+
+**Costs.** Each tick: the cost each tick, plus the cost for each step, plus the cost of work or attack.
+
+**Birth.** When energy plus store reaches the birth value, the creature splits. People need a store for this, because 160 is above their maximum energy of 100: a family must put food aside before it has a child. The child gets half of the energy and half of the store. It gets a copy of the network with mutation (section 9). It starts on the same cell or a free cell next to it.
+
+**Death.** Energy at 0, or age above the creature's own lifespan (the maximum age, changed by up to 20% at birth so that creatures do not all die together), or disease, or a predator. Each cause is counted.
+
+**Disease.** Each tick a creature can die with this chance:
+
+```
+chance = disease × max(0, own kind within 2 cells − 10)
+```
+
+So crowded places are dangerous. `disease` starts at 0.00001.
+
+## 9. Brains
+
+Each creature has one network: 13 inputs, 12 hidden neurons, 6 outputs. That is 246 numbers (weights) for each creature. The function in each neuron is `x / (1 + |x|)`, which gives a value between −1 and 1.
+
+**Inputs** (what the creature senses, each scaled to about −1 to 1):
+
+| # | Input |
+|---|---|
+| 1 | Own energy |
+| 2 | Own store |
+| 3 | Plants on its cell |
+| 4 | The most plants it can see on one cell |
+| 5 | Soil on its cell |
+| 6 | How well its cell is tilled |
+| 7 to 9 | How close the nearest person, grazer and predator are (0 if none in view) |
+| 10 | How many of its own kind it can see |
+| 11, 12 | The season, as two numbers, so that "getting wetter" and "getting drier" are different |
+| 13 | Own skill |
+
+**Outputs:**
+
+| # | Output | Meaning |
+|---|---|---|
+| 1 | Plant drive | Go toward the richest cell in view (positive) or away (negative) |
+| 2 to 4 | Drive for each species | Go toward or away from the nearest person, grazer, predator |
+| 5 | Wander | Keep going in the current direction |
+| 6 | Work switch | Above 0: work the land this tick and do not move. People only. |
+
+**Movement.** Each drive is an arrow toward its target, with the output as its length (negative lengths point away). The creature adds the arrows and steps to the neighbour cell (8 directions) that fits the sum best. If the sum is very small, it stays. Water, mountains and the map edge block the step.
+
+**Nobody tells a creature what is food and what is danger.** The network has one drive for each species. That grazers should run from predators, or that people do better near other people, must come from evolution. You can watch these drives change in the inspector.
+
+**Inheritance.** The child's network is the parent's network, plus a small random number on each weight. The size of that number is the `mutation` lever (0.05).
+
+**Three brain modes** (one lever, applied when a new world starts):
+
+| Mode | What it is |
+|---|---|
+| `instinct` (default) | Networks start with basic instincts: go to food, go to prey, run from what eats you, stay near your own kind. Then they evolve freely. The work switch starts random for each person, so farming is not an instinct. |
+| `blank` | Networks start fully random. Expect many deaths at the start. This shows learning from nothing. |
+| `rules` | No network. Fixed instincts plus one fixed farming rule. Nothing evolves. This is the baseline to compare the networks against. |
+
+**Limits, said plainly.** A network reacts to what it senses now. It has no memory of earlier ticks. It does not learn during a life. It picks among the actions above and cannot invent new ones. These are small evolved reflexes, not thinking people.
+
+## 10. People: farming, storage, skill
+
+**Working the land.** When the work switch is on, the person tends its cell: `tilled` rises by 0.25 (up to 1), and the cell's `fieldSkill` becomes the person's skill. Cost 0.5 energy. The field then grows more food (section 7), but only while someone keeps tending it, and it wears the soil.
+
+**Storage.** Food above the maximum energy goes into the person's store, up to `storeCap` (200). Each tick 0.2% of the store spoils. A person pays more for each step when it carries a store:
+
+```
+cost of one step = cost each step × (1 + store / 50)
+```
+
+So a rich family is slow to move. Staying in one place is not a rule. It becomes cheaper than moving.
+
+**Skill.** Each person has a skill number that starts at 0.
+
+| Event | Rule |
+|---|---|
+| Idea | Each time a person tends a field, there is a chance of `ideaChance / (1 + skill)²` that its skill rises by 0.1. Ideas get harder as skill rises. `ideaChance` 0.02. |
+| Teaching | A child starts with the parent's skill minus `teachLoss` (10%). |
+| Copying | Each tick, with chance `copyChance` (0.02), a person looks at the most skilled person in view and closes half of the gap. |
+
+**A village** is not a thing in the rules. It is only a measurement: a group of at least 8 settled people whose cells are at most 2 cells apart. A person is settled when it has not moved for 20 ticks.
+
+**What I expect to emerge.** These are guesses to test, not promises:
+
+- People who live from wild plants fill the map to a low number and stop growing.
+- On good land, families that tend fields stop moving and multiply. Villages appear there.
+- Large villages gain skill faster than they lose it. Small, isolated groups lose skill.
+- Strong seasons and droughts favour families that store.
+- Crowding brings disease, which limits the size of a village.
+- When people hunt the grazers down, they depend more on fields.
+
+## 11. Levers and events
+
+All levers are rows in one table in the code (name, hint, lowest, highest, default). The page builds its sliders from that table. About 18 levers in groups:
+
+| Group | Levers | Applies |
+|---|---|---|
+| Map | size, water level, mountains, seed | on "New world" |
+| Climate | rain, season strength | at once |
+| Land | plant regrowth, farming gain, soil wear, soil recovery | at once |
+| People | storage size, spoilage, idea chance, teaching loss, copy chance, skill gain | at once |
+| Life | disease, mutation, predators hunt people | at once |
+| Start | brain mode, start count of each species | on "New world" |
+
+Two buttons: **Drought** (rain × 0.2 for 300 ticks) and **Plague** (disease × 20 for 100 ticks).
+
+Each lever change and each button press is stored as an event with its tick. A run is fully described by: seed, settings, list of events. So a session that you steered by hand can be replayed exactly.
+
+## 12. Measurements
+
+Recorded every 10 ticks:
+
+- Number of creatures of each species. Births, and deaths by cause.
+- People: number of villages, size of the largest village, share that is settled, share of time spent working the land.
+- People: mean skill and highest skill.
+- People: mean wealth (energy plus store) and the gap between rich and poor (Gini index: 0 is equal, 1 is one family owns all).
+- Number of tilled cells. Rain now.
+- Collapses: how many times the number of people fell by 40% or more within 300 ticks.
+
+## 13. The screen and the compare command
+
+**Changed on 2026-12-24.** You asked for the look and feel of the Kudos Garden artifact (your copy is in `docs/Kudos Garden/`). The plain flat map of the first draft is replaced by the look below.
+
+What the reference looks like, and what this program takes from it:
+
+| In the reference | In Emergent World |
+|---|---|
+| A small 3D island that floats on white paper. You look at it from above at a slant, with no perspective. | The world is one square island. Drag to move, scroll to zoom. |
+| Matte paint colours, warm sunlight, cool violet shadows. | The same kind of colours and light. |
+| Trees, bushes, ponds, rocks, garden beds, a hut, small animals. | The same kinds of objects. Each one is a picture of the simulated state (table below). |
+| White paper panels with sharp corners and a soft shadow. Nothing is rounded. | The same for every panel. |
+| Name tags that stand on the lawn. | A tag on each village and on the creature that you inspect. |
+| Fonts: Bricolage Grotesque for titles, Instrument Sans for text. | The same fonts. They are installed with the program, so it needs no internet. |
+
+**(my call)** The island is drawn with the three.js library, because the reference is made with it and this look needs real 3D light and shadow.
+
+**(my call)** The reference paints brush strokes and thin brown outlines with its own large paint program. Version 1 does not rebuild that. It has flat matte colours and soft shadows. See section 17.
+
+**Each picture shows state.** Nothing on the island is decoration:
+
+| Picture | Comes from |
+|---|---|
+| Lawn colour, from pale straw to deep green | `plants` and `soil` of the cells |
+| Trees and bushes that grow and shrink | `plants` of the cell they stand on. Only about one land cell in twelve has one, so that the creatures stay visible. |
+| Paler lawn in the dry season and in a drought | rain now |
+| Blue water, grey rock | `terrain` |
+| Brown bed with rows of crops | `tilled` of the cell (the bed) and its `plants` (the height of the crops) |
+| Small figure | one person (one family group) |
+| Hut | a person that is settled (section 10). The rules have no buildings. The hut is only a picture of that measurement. |
+| Pale animal, dark animal | grazer, predator |
+| Tag with a name and a number | one village of the village measurement (section 10) and its number of people. The name is made from the village's place on the map. |
+
+**Layout.** The island fills the window. Paper panels float over it:
+
+```
++--------------------------------------------------------------------+
+| [Emergent World     ]              [people 212] [grazers 280] [..] |
+| [seed 7  New world  ]                               +------------+ |
+| [year 35  tick 4,210]                               | LEVERS     | |
+|                                                     |  Rain --o- | |
+|                the island                           |  ...       | |
+|          (tags stand on the villages)               | [Drought]  | |
+| +-----------------+                                 | [Plague]   | |
+| | CREATURE        |                                 +------------+ |
+| |  person, age 212|                                                |
+| |  senses  drives |   [play step  speed | levers charts]     [+][-] |
++--------------------------------------------------------------------+
+| CHARTS (open or closed): creatures | villages | settled | skill    |
+|                          rich-poor gap | rain                      |
++--------------------------------------------------------------------+
+```
+
+- Click a creature to inspect it. The creature panel shows its 13 senses and 6 drives as small bars.
+- The lever panel and the chart panel open and close with buttons in the bottom bar.
+
+Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do).
+
+**Compare command:**
+
+```
+npm run compare -- rain=0.5 --seeds 8 --ticks 10000
+```
+
+The npm script is `node src/cli/compare.ts`. It runs the default settings and the changed settings with the same seeds. It prints one table: each measurement as mean ± spread for both, taken over the last 1000 ticks. It saves the numbers of each run as CSV in `results/`, with the settings next to them. `rain=0.5@2000` makes the change at tick 2000.
+
+## 14. Done when
+
+Version 1 is done when all of these hold. Checks 3 to 9 use the compare command with at least 5 seeds.
+
+**When a check misses its target (my call).** I change numbers only, never rules, for at most 5 rounds for that check. If it still misses, I write the measured number into `results/CHECKS.md`, tell you at the end of that step, and go on to the next step. I do not hide a miss and I do not add a scripted rule to force a result. I stop the build and ask you only if people cannot stay alive with any numbers I tried, because then no later step can work.
+
+| # | Check |
+|---|---|
+| 1 | Same seed, settings and events give the same state at tick 2000. A replay of a hand-steered session gives the same state too. |
+| 2 | No energy from nothing: over a run, all energy that creatures gain is counted as plants eaten or prey eaten. |
+| 3 | `rules` mode, people and plants only: the number of people settles at a level, and that level is lower with rain 0.5 than with rain 1.0. |
+| 4 | `blank` mode, people and plants only, farming gain 0: by tick 10,000 the number of people is at least 70% of the `rules` level with the same settings, on 4 of 5 seeds. This checks that networks learn to find food from nothing. |
+| 5 | Farming appears only when it pays. With the default farming gain, more than 30% of people are settled by tick 10,000, and there are more people than with farming gain 0. With farming gain 0, fewer than 5% are settled. (A farmer works a field only now and then, so time spent working is a poor sign of farming. Staying in one place is a good sign: wild plants cannot feed a person who does not move.) |
+| 6 | Villages appear with the default settings on 4 of 5 seeds, and do not appear with farming gain 0. |
+| 7 | Mean skill at the end is higher with the default copy chance than with copy chance 0. |
+| 8 | A drought of 300 ticks lowers the number of people, compared with the same seeds without it. |
+| 9 | With the default settings, all three species are alive at tick 10,000 on 3 of 5 seeds. |
+| 10 | Each lever changes at least one measurement between its lowest and highest value. A lever that changes nothing is removed or repaired. |
+| 11 | Speed: at least 60 ticks each second with 3,000 creatures in Chrome on your laptop. |
+| 12 | The understanding document exists and each section points to the code it explains. |
+
+## 15. Build order
+
+Each step ends with something that runs, with tests, and with one commit.
+
+| Step | What |
+|---|---|
+| 1 | Project setup (same tools as Airtone). Random generator, settings, map, rain, plants. A page that shows the island in the look of section 13 and has play, pause, speed, seed. |
+| 2 | Creatures in `rules` mode, people only: move, eat, store food (with spoilage and carry cost), pay costs, split, die. Measurements and charts. Check 1 (same seed, same state) and check 2. Measure the speed. |
+| 3 | The lever panel, events, and the compare command. Check 1 (replay of a steered session) and check 3. |
+| 4 | Networks: senses, network, drives, inheritance with mutation, `instinct` and `blank` modes. The creature inspector. Check 4. |
+| 5 | Working the land and soil. The village measurement. Checks 5, 6. |
+| 6 | Skill: ideas, teaching, copying. Check 7. |
+| 7 | Grazers and predators, hunting, teamwork. Check 9. |
+| 8 | Disease, drought and plague buttons. Checks 8, 10. |
+| 9 | Speed check 11. Final tuning of the starting values. |
+| 10 | The understanding document: `docs/UNDERSTANDING.md`. |
+
+The understanding document explains each idea in plain English: what it is, where it is in the code, one thing to try on the page, and what the measured result was. It marks which topics of `docs/learn/TOPICS.md` the program covers, and which it does not (backpropagation, PyTorch, Q-learning).
+
+## 16. Risks
+
+| Risk | What I do |
+|---|---|
+| Farming or villages do not appear with the first numbers. | This is the main work of steps 5 and 6. I tune the numbers, not the rules. If it still fails, I report it (section 14). |
+| Three species do not stay alive together. Small worlds often lose the predators. | Tune first. If needed: a larger default map, or a few animals that walk in from outside the map at a low rate. |
+| The speed is lower than the target. | Measure in step 2. Profile before any change. |
+| The 3D island is slow on the laptop's built-in graphics chip. | Measure in step 1. If needed: fewer trees, smaller shadow picture, lower resolution. |
+| Evolved networks do no better than the fixed rules. | The `rules` mode stays as the baseline. The understanding document reports the real numbers. |
+
+## 17. Later
+
+Each of these is one new sense, action, lever or species row. None is needed for version 1.
+
+- Thirst and rivers. Two parents and mixing of networks. Trade. Raids and war between groups. Walls and storehouses on the map.
+- Memory inside the network. Learning during life by copying a successful neighbour's network.
+- Body features that evolve (vision, size). More species.
+- A compare panel in the page with spread bands. Two worlds side by side from the same start.
+- Save, load and a link to share a world. Putting it online.
+- Brush strokes and thin brown outlines like the reference. Turning the camera.
+
+## 18. Left to the builder
+
+- All starting values, within the meaning given here.
+- The noise function for the map, the colours, how the charts are drawn.
+- How files are split inside these folders: `src/engine/` (no page code), `src/ui/` (Svelte, three.js and canvas), `src/cli/` (compare), `tests/`, `results/`.
+- The fixed farming rule of `rules` mode.

@@ -14,7 +14,7 @@ The same world without fields shows what the seasons do to people who live from 
 | Farming gain (`farmGain`) | 40 | 60 (50 since step 6, note D) |
 | Soil wear (`soilWear`) | 0.0005 | 0.0003 |
 
-With the design values, farming appeared and the people grew from about 190 to more than 1,000. But a family did best when it kept several fields and walked between them, so only about 5% of the people were settled, and the settled ones died out when the soil wore down. A field that fades fast is only worth having if somebody stays on it, and with a little more gain and a little less wear one good field feeds one family that works it all the time. Result in step 5, in a world without animals and before skill existed: 62% settled, 5 to 8 villages on every seed, all of them on the fertile land near water. Today's numbers are in checks 5 and 6. Also tried and not kept: a smaller bite for people (foragers then died out without farming), and dearer steps for families with a store.
+With the design values, farming appeared and the people grew from about 190 to more than 1,000. But a family did best when it kept several fields and walked between them, so only about 5% of the people were settled, and the settled ones died out when the soil wore down. A field that fades fast is only worth having if somebody stays on it, and with a little more gain and a little less wear one good field feeds one family that works it all the time. Result in step 5, in a world without animals and before skill existed: 62% settled, 5 to 8 villages on every seed, all of them on the fertile land near water. The numbers of the final rules are in checks 5 and 6. Also tried and not kept: a smaller bite for people (foragers then died out without farming), and dearer steps for families with a store.
 
 **C. The fixed rules do not settle.** In `rules` mode a person tills whatever cell it stands on and walks on. In a world without animals the whole island becomes one loosely worked field of about 8,400 cells, with about 5,000 people and nobody settled. The evolved networks do it differently: far fewer people at tick 10,000 (about 600, and still growing), but 41% of them settled, in about 6 villages on the best land. So "more people" and "settled life" are not the same thing here (`npm run compare brainMode=rules base=startGrazers=0,startPredators=0,strays=0`).
 
@@ -49,7 +49,7 @@ What the tuning tried, so that nobody tries it twice. These runs were made on th
 
 What is true in the world as it is now (seeds 1 to 10, `node tools/predators.ts 10000 seeds=5` and the same with `first=6`):
 
-- A lone predator can kill a lone grazer (its chance is 9.1% for each try), a grazer with up to 3 others beside it (5.0%) and a lone person (4.8%). It leaves alone a grazer with 4 others beside it (4.3%) and two people side by side (2.4%). So a herd and a village are safe places. Nobody tells the creatures to make one.
+- A lone predator can kill a lone grazer (its chance is 9.1% for each try), a grazer with up to 3 others beside it (5.0%) and a lone person (4.8%). It leaves alone a grazer with 4 others beside it (4.3%) and two people side by side (2.4%). So a tight herd is a safe place, and so is the cell next to another person. Nobody tells the creatures to stay together.
 - On 7 of 10 seeds there were predators at every moment of the 10,000 ticks, typically 10 to 55 of them. On the other 3 seeds there were times without any, between 750 and 1,200 ticks in all, until the next one walked in.
 - Where the people become very many, the predators become few: at tick 10,000 there were 2 predators next to 1,886 people, and 2 next to 3,079.
 - Grazers and predators rise and fall against each other. When the grazers get rare, the predators live on lone people.
@@ -86,7 +86,7 @@ Result on seeds 31 to 35: all 23 levers pass.
 | Grazers at the start | people | 301 to 600 | 459 | 197 |
 | Predators at the start | people | 301 to 600 | 328 | 36.3 |
 
-How it got there. The first run on today's rules used the table of the laptop session and seeds 21 to 25. It was a miss: 20 of 23 levers. Not clear were "Soil recovery", "Spoilage" and "Mutation". The two levers that were expected to fail, "Animals from outside" and "Predators hunt people", passed. Before anything was changed, the same table was run on ten more seeds. Seeds 101 to 105 gave 20 of 23 (not clear: "Soil recovery", "Mutation", "Predators hunt people"). Seeds 106 to 110 gave 21 of 23 (not clear: "Mutation", "Map size"). So the miss was not bad luck with three levers. Five levers had a real effect that their row caught only on some seeds, and one lever, "Mutation", had no steady effect at all.
+How it got there. The first run on the rules of 2026-12-24 used the table of the laptop session and seeds 21 to 25. It was a miss: 20 of 23 levers. Not clear were "Soil recovery", "Spoilage" and "Mutation". The two levers that were expected to fail, "Animals from outside" and "Predators hunt people", passed. Before anything was changed, the same table was run on ten more seeds. Seeds 101 to 105 gave 20 of 23 (not clear: "Soil recovery", "Mutation", "Predators hunt people"). Seeds 106 to 110 gave 21 of 23 (not clear: "Mutation", "Map size"). So the miss was not bad luck with three levers. Five levers had a real effect that their row caught only on some seeds, and one lever, "Mutation", had no steady effect at all.
 
 One round of tuning changed 8 rows of the table and one number of the rules:
 
@@ -120,7 +120,7 @@ People who live from wild plants only are hit as hard. In a world without farmin
 
 | Where | Ticks each second | Creatures |
 |---|---|---|
-| Cloud machine (4 cores, Intel Xeon at 2.3 GHz), engine alone in Node 24, today's rules, nothing else running | 150 to 162, in six runs of `npm run bench` | 2,935 |
+| Cloud machine (4 cores, Intel Xeon at 2.3 GHz), engine alone in Node 24, the rules of 2026-12-24, nothing else running | 150 to 162, in six runs of `npm run bench` | 2,935 |
 | The same cloud machine while other runs used all its cores | 112 | 2,935 |
 | Laptop, engine alone in Node 26, cool | 154 (first measured: 120) | 2,938 |
 | Laptop, engine alone in Node 26, after an hour of full load | 42 to 49 | 2,938 |
@@ -166,7 +166,7 @@ You said "I want you to build. I will understand later", so the build did not st
 | 27 | The page shows the time as "Year 4, day 143", and the step button is called "One day". | One tick is one day now, and "day" is an easier word than "tick". | The documents and the commands still say "tick". Both words mean the same step. |
 | 28 | Check 10 names for each lever one measurement, one running time and one window, and uses seeds 21 to 25. | Some levers show only early (the start counts) or only late. And some measurements had been named after a look at runs with seeds 11 to 15, so those seeds could no longer test them fairly. | The rows of the table were chosen by looking at results. Only seeds that nobody has looked at make the test fair. |
 | 29 | The lever "Mutation" goes up to 1 (it went up to 0.3). | Between 0 and 0.3 no measurement of the world changed clearly, on 15 seeds, at any time up to 6,000 ticks. The design says that a lever without effect is removed or repaired. With 1 the effect was clear on every set of seeds that was tried (note F). | The default (0.05) is the same, so the default world did not change. But the slider is longer, and the default now sits near its left end. At the top value the people do better, not worse, so this lever shows no cost: what a very large mutation costs was not found. |
-| 30 | Check 10 was tuned in one round: 8 of the 23 rows of its table name another measurement, another running time or another window, and the check uses seeds 31 to 35. | The first run on today's rules gave 20 of 23 levers. Ten more seeds showed that five levers had a real effect which their row caught only on some seeds (note F). | The rows were again chosen by looking at results. Only the one run on seeds 31 to 35 is a fair test, and a row with a thin margin can come out unclear on other seeds. The longer runs make check 10 take about 8 minutes on 4 cores, where it took about 6. |
+| 30 | Check 10 was tuned in one round: 8 of the 23 rows of its table name another measurement, another running time or another window, and the check uses seeds 31 to 35. | The first run on the rules of 2026-12-24 gave 20 of 23 levers. Ten more seeds showed that five levers had a real effect which their row caught only on some seeds (note F). | The rows were again chosen by looking at results. Only the one run on seeds 31 to 35 is a fair test, and a row with a thin margin can come out unclear on other seeds. The longer runs make check 10 take about 8 minutes on 4 cores, where it took about 6. |
 
 Smaller things that the code review found and that were left as they are:
 

@@ -244,7 +244,7 @@ chance = A / (A + D)
 
 A friend is one of the own kind at most 1 cell away. The hunter takes the prey with the best chance. If even that chance is below 4.5%, it does not attack at all: an attack costs energy, hit or miss.
 
-For a predator that hunts alone (attack 2), this means:
+A predator gets no help from other predators (its teamwork is 0). So for every predator (attack 2) this means:
 
 | Prey | Chance for each try | What the predator does |
 |---|---|---|
@@ -254,7 +254,7 @@ For a predator that hunts alone (attack 2), this means:
 | A person alone | 4.8% | attacks |
 | Two people side by side | 2.4% | leaves them alone |
 
-So a herd and a village are safe places. People have the highest teamwork, so a person among neighbours is safe and a person alone is not. Nobody tells the creatures to stay together.
+So a tight herd is a safe place, and so is the cell next to another person. People have the highest teamwork: a person with a neighbour is safe, and a person alone is not. Nobody tells the creatures to stay together.
 
 A predator has a cheap body. A tick costs it 0.3 energy and a step 0.1 (a person pays 1.0 and 0.3). It can hold 200 energy and has young only when it has 180. So it can go many months without a kill.
 
@@ -267,7 +267,7 @@ Now and then an animal walks in at the edge of the map (lever "Animals from outs
 **Measured.** People, grazers and predators were all alive at tick 10,000 on 5 of 5 seeds, and on 5 more seeds too (check 9, note E). At that tick there were 739 to 3,079 people, 183 to 354 grazers and 2 to 21 predators. What the tuning and the measurements found:
 
 - With the design's first numbers the predators grew from 8 to 98 in 100 ticks, killed every grazer and nine people in ten, and then starved.
-- With the first hunting rule ("attack the nearest prey") the predators starved among hundreds of grazers. With a cheaper body and the same rule they lived, but they hunted lone people until none were left.
+- With the first hunting rule ("attack the nearest prey") the predators starved among hundreds of grazers. With a cheaper body and the same rule they lived, but on 2 of 3 seeds they killed all the people in the first 2,000 ticks.
 - The limit of 4.5% is thin. With 4% the grazers died out on 2 of 5 seeds, and with 6% the predators became few again.
 - Where the people become very many, the predators become few: 2 predators next to 1,886 people, and 2 next to 3,079.
 - On a closed island the predators died out on 4 of 5 seeds, on 3 of them before tick 3,800 (year 11).
@@ -298,7 +298,7 @@ The levers under "Map" and "Start" are different. They write no event. They are 
 
 **In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
 
-**Measured.** Check 10 names one measurement for each lever and compares 5 runs at the lever's lowest value with 5 at its highest. All 23 levers clearly change their measurement. That took one round of tuning. On the first run with today's rules 3 levers were not clear. Then 8 rows of the check's table got a better measurement or a longer run, the lever "Mutation" got a higher top value (1, where it was 0.3), and the check ran once on seeds that nobody had looked at. Note F has the numbers of all 23 levers and says what was changed and why.
+**Measured.** Check 10 names one measurement for each lever and compares 5 runs at the lever's lowest value with 5 at its highest. All 23 levers clearly change their measurement. That took one round of tuning. On the first run with the rules of 2026-12-24, 3 levers were not clear. Then 8 rows of the check's table got a better measurement or a longer run, the lever "Mutation" got a higher top value (1, where it was 0.3), and the check ran once on seeds that nobody had looked at. Note F has the numbers of all 23 levers and says what was changed and why.
 
 ## 18. Measurements, and why one run proves nothing
 

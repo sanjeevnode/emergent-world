@@ -84,6 +84,18 @@ export const RULES_DRIVES = {
   wanderBelow: 0.05,     // ... but only while its own cell has less than this share of the plants a cell can hold
 } as const;
 
+// What the networks of the 'instinct' brain mode start with. After the start, evolution changes all of it freely.
+export const INSTINCT_START = {
+  plants: 1.5,           // bias of the drive to the richest cell
+  ownKind: 0.3,          // bias of the drive to the own kind
+  prey: 1.0,             // ... to what it eats
+  flee: -1.5,            // ... to what eats it (negative: away)
+  wander: 0.4,           // bias of the wander drive
+  hiddenSpread: 0.5,     // the weights into the hidden neurons start as random numbers up to this size
+  driveSpread: 0.1,      // the weights from the hidden neurons to the five drives: small, so that the instincts rule at first
+  workSpread: 1,         // the weights and the bias of the work switch: large and random, so that each person works by its own habit
+} as const;
+
 // ---------------------------------------------------------------------------------------------- levers
 
 export type LeverName =
@@ -136,7 +148,7 @@ export const LEVERS: Lever[] = [
   { name: 'water',          label: 'Water',           hint: 'Share of the map that is water. Land near water is more fertile.',        group: 'Map',     min: 0.05, max: 0.5,    step: 0.01,     def: 0.2,     applies: 'newWorld' },
   { name: 'mountains',      label: 'Mountains',       hint: 'Share of the map that is rock. Nothing grows or walks there.',            group: 'Map',     min: 0,    max: 0.3,    step: 0.01,     def: 0.08,    applies: 'newWorld' },
 
-  { name: 'brainMode',      label: 'Brains',          hint: 'instinct: networks start with basic instincts. blank: networks start random. rules: fixed rules and no network.', group: 'Start', min: 0, max: 2, step: 1, def: RULES, applies: 'newWorld', choices: ['instinct', 'blank', 'rules'] },
+  { name: 'brainMode',      label: 'Brains',          hint: 'instinct: networks start with basic instincts. blank: networks start random. rules: fixed rules and no network.', group: 'Start', min: 0, max: 2, step: 1, def: INSTINCT, applies: 'newWorld', choices: ['instinct', 'blank', 'rules'] },
   { name: 'startPeople',    label: 'People at the start',    hint: 'Each person stands for one family group.',                         group: 'Start',   min: 0,    max: 1000,   step: 10,       def: 200,     applies: 'newWorld' },
   { name: 'startGrazers',   label: 'Grazers at the start',   hint: 'Animals that eat plants.',                                         group: 'Start',   min: 0,    max: 2000,   step: 10,       def: 0,       applies: 'newWorld' },
   { name: 'startPredators', label: 'Predators at the start', hint: 'Animals that eat grazers and people.',                             group: 'Start',   min: 0,    max: 200,    step: 1,        def: 0,       applies: 'newWorld' },

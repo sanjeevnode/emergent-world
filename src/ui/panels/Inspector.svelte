@@ -1,0 +1,80 @@
+<script lang="ts">
+  import { INPUT_NAMES, OUTPUT_NAMES } from '../../engine/brain.ts';
+  import { FIXED } from '../../engine/config.ts';
+  import { ICONS } from '../icons.ts';
+  import { select, sim } from '../sim.svelte.ts';
+
+  const it = $derived(sim.inspected);
+  const title = (name: string) => name[0].toUpperCase() + name.slice(1);
+  const years = (ticks: number) => (ticks / FIXED.yearLength).toFixed(1);
+</script>
+
+{#if it}
+  <aside id="inspector" class="panel" aria-label="The creature you clicked">
+    <header>
+      <h2 class="title">{title(it.species)}</h2>
+      <button class="ib" aria-label="Close" title="Close" onclick={() => select(-1)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.close} /></svg>
+      </button>
+    </header>
+    <p class="quiet num">
+      {years(it.age)} years old, generation {it.generation}, {it.doing}
+    </p>
+    <p class="facts num">
+      <span>Energy <b>{it.energy.toFixed(0)}</b> of {it.maxEnergy}</span>
+      {#if it.canWork}
+        <span>Store <b>{it.store.toFixed(0)}</b></span>
+        <span>Skill <b>{it.skill.toFixed(2)}</b></span>
+      {/if}
+    </p>
+
+    <div class="columns">
+      <section>
+        <h3>What it senses</h3>
+        <ul>
+          {#each it.senses as value, k}
+            <li>
+              <span>{INPUT_NAMES[k]}</span>
+              <i class={['bar', { minus: value < 0 }]} style:--size={Math.min(1, Math.abs(value))}></i>
+            </li>
+          {/each}
+        </ul>
+      </section>
+      <section>
+        <h3>What it wants</h3>
+        <ul>
+          {#each it.drives as value, k}
+            <li>
+              <span>{OUTPUT_NAMES[k]}</span>
+              <i class={['bar', { minus: value < 0 }]} style:--size={Math.min(1, Math.abs(value))}></i>
+            </li>
+          {/each}
+        </ul>
+        <p class="key quiet">A bar to the right: toward it, or yes. To the left: away from it, or no.</p>
+      </section>
+    </div>
+  </aside>
+{/if}
+
+<style>
+  #inspector {
+    position: fixed; z-index: 5; left: var(--edge); bottom: calc(var(--edge) + 60px); width: 452px; max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 260px); overflow-y: auto; padding: 4px 16px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; font-size: 14px; }
+  .facts b { font: 650 16px/1 var(--display); }
+  .columns { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: 10px; }
+  h3 { margin: 0 0 4px; font: 650 14.5px/1.2 var(--display); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 8px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); white-space: nowrap; }
+  li span { overflow: hidden; text-overflow: ellipsis; }
+
+  /* a bar that grows from the middle: to the right for a positive number, to the left for a negative one */
+  .bar { position: relative; height: 8px; background: var(--wash); }
+  .bar::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--rule); }
+  .bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--size) * 50%); background: var(--leaf); }
+  .bar.minus::after { left: auto; right: 50%; background: var(--person); }
+  .key { margin-top: 8px; font-size: 12.5px; line-height: 1.35; }
+  @media (max-width: 560px) { .columns { grid-template-columns: 1fr; } }
+</style>

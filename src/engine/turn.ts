@@ -2,7 +2,7 @@
 // Each rule is one small function.
 
 import { FIXED, OLD, SPECIES, STARVED } from './config.ts';
-import { O_WANDER } from './brain.ts';
+import { O_WANDER, inheritBrain } from './brain.ts';
 import { DIR_X, DIR_Y, moveTo, remove, spawn, walkable } from './creatures.ts';
 import { randInt } from './rng.ts';
 import type { Senses } from './senses.ts';
@@ -131,6 +131,7 @@ export function split(w: World, i: number): number {
   w.store[i] = halfStore;
   w.store[child] = halfStore;
   w.generation[child] = w.generation[i] + 1;
+  inheritBrain(w, i, child);
   w.tally.births[w.species[i]]++;
   return child;
 }

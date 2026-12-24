@@ -17,6 +17,7 @@ const REPAINT_MS = 100;                   // the ground colours follow the world
 
 export class IslandView {
   needsRender = true;                     // true when the picture on screen is out of date
+  onPick: ((slot: number) => void) | null = null;   // called after a click on the island, with the creature under it or -1
 
   private canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -28,6 +29,9 @@ export class IslandView {
   private critters: Critters | null = null;
   private shownTick = -1;                 // what the creatures on screen were last drawn from
   private shownAlpha = -1;
+  private world: World | null = null;
+  private selected = -1;                  // slot of the creature that is being inspected
+  private spot = new THREE.Vector3();
 
   private target = new THREE.Vector3();   // the point on the ground in the middle of the screen
   private zoom = 4;                       // screen pixels for one cell
@@ -37,7 +41,7 @@ export class IslandView {
   private height = 1;
   private paintedTick = -1;
   private paintedAt = 0;
-  private drag: { id: number; x: number; y: number } | null = null;
+  private drag: { id: number; x: number; y: number; moved: number } | null = null;
   private stop: (() => void)[] = [];
 
   // Throws if the browser has no WebGL. The page shows a sentence then.
@@ -62,16 +66,21 @@ export class IslandView {
     };
     on('pointerdown', e => {
       canvas.setPointerCapture(e.pointerId);
-      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
     });
     on('pointermove', e => {
       if (!this.drag || this.drag.id !== e.pointerId) return;
       this.moveBy(e.clientX - this.drag.x, e.clientY - this.drag.y);
+      this.drag.moved += Math.abs(e.clientX - this.drag.x) + Math.abs(e.clientY - this.drag.y);
       this.drag.x = e.clientX; this.drag.y = e.clientY;
     });
-    const release = (e: PointerEvent) => { if (this.drag?.id === e.pointerId) this.drag = null; };
-    on('pointerup', release);
-    on('pointercancel', release);
+    on('pointerup', e => {
+      if (this.drag?.id !== e.pointerId) return;
+      // a press that did not move is a click: it picks the creature under it
+      if (this.drag.moved < 5) this.onPick?.(this.pick(e.clientX, e.clientY));
+      this.drag = null;
+    });
+    on('pointercancel', e => { if (this.drag?.id === e.pointerId) this.drag = null; });
     on('wheel', e => {
       e.preventDefault();
       this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
@@ -95,6 +104,8 @@ export class IslandView {
   // Builds the ground and everything on it for a new world.
   setWorld(w: World): void {
     this.clear();
+    this.world = w;
+    this.selected = -1;
     this.size = w.size;
     this.terrain = new Terrain(w);
     this.props = new Props(w, this.terrain);
@@ -120,7 +131,7 @@ export class IslandView {
   sync(w: World, alpha: number): void {
     if (!this.terrain || !this.props || !this.critters) return;
     if (w.tick !== this.shownTick || alpha !== this.shownAlpha) {
-      this.critters.update(w, alpha);
+      this.critters.update(w, alpha, this.selected);
       this.shownTick = w.tick;
       this.shownAlpha = alpha;
       this.needsRender = true;
@@ -138,6 +149,64 @@ export class IslandView {
   render(): void {
     this.renderer.render(this.scene, this.camera);
     this.needsRender = false;
+  }
+
+  // Marks one creature with a ring. -1 takes the ring away.
+  setSelected(slot: number): void {
+    if (slot === this.selected) return;
+    this.selected = slot;
+    this.shownTick = -1;        // so that the next sync redraws the creatures
+  }
+
+  // The creature that is drawn nearest to this point of the window, or -1 if none is close.
+  pick(clientX: number, clientY: number): number {
+    const w = this.world;
+    if (!w || !this.critters) return -1;
+    const box = this.canvas.getBoundingClientRect();
+    const px = clientX - box.left, py = clientY - box.top;
+    const ground = this.groundAt(px - this.width / 2, py - this.height / 2);
+    const cx = Math.floor(ground.x + this.size / 2), cy = Math.floor(ground.z + this.size / 2);
+
+    // A creature stands a little above height 0, so it is drawn a little higher than its cell.
+    // So this looks at all creatures a few cells around and takes the one whose picture is nearest to the click.
+    let best = -1, nearest = Math.max(16, this.zoom * 0.9);
+    for (let y = cy - 3; y <= cy + 3; y++) {
+      for (let x = cx - 3; x <= cx + 3; x++) {
+        if (x < 0 || y < 0 || x >= w.size || y >= w.size) continue;
+        for (let j = w.cellHead[y * w.size + x]; j >= 0; j = w.nextInCell[j]) {
+          this.critters.positionOf(w, j, this.shownAlpha < 0 ? 1 : this.shownAlpha, this.spot);
+          this.spot.y += 0.45;
+          this.spot.project(this.camera);
+          const far = Math.hypot((this.spot.x * 0.5 + 0.5) * this.width - px, (-this.spot.y * 0.5 + 0.5) * this.height - py);
+          if (far < nearest) { nearest = far; best = j; }
+        }
+      }
+    }
+    return best;
+  }
+
+  // Where a creature is on the page, in pixels from the canvas's top left corner. False if it is outside the canvas.
+  creatureOnScreen(slot: number, out: { x: number; y: number }): boolean {
+    const w = this.world;
+    if (!w || !this.critters || !w.alive[slot]) return false;
+    this.critters.positionOf(w, slot, this.shownAlpha < 0 ? 1 : this.shownAlpha, this.spot);
+    this.spot.y += 1.25;
+    return this.onScreen(out);
+  }
+
+  // The same for the middle of a cell.
+  cellOnScreen(x: number, y: number, lift: number, out: { x: number; y: number }): boolean {
+    if (!this.terrain) return false;
+    const cell = Math.floor(y) * this.size + Math.floor(x);
+    this.spot.set(x + 0.5 - this.size / 2, this.terrain.cellHeight[cell] + lift, y + 0.5 - this.size / 2);
+    return this.onScreen(out);
+  }
+
+  private onScreen(out: { x: number; y: number }): boolean {
+    this.spot.project(this.camera);
+    out.x = (this.spot.x * 0.5 + 0.5) * this.width;
+    out.y = (-this.spot.y * 0.5 + 0.5) * this.height;
+    return out.x >= 0 && out.y >= 0 && out.x <= this.width && out.y <= this.height;
   }
 
   // Call when the canvas has a new size on the page.

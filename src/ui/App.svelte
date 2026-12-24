@@ -3,15 +3,19 @@
   import Charts from './panels/Charts.svelte';
   import Counts from './panels/Counts.svelte';
   import Dock from './panels/Dock.svelte';
+  import Inspector from './panels/Inspector.svelte';
   import Levers from './panels/Levers.svelte';
+  import Tags from './panels/Tags.svelte';
   import TitleCard from './panels/TitleCard.svelte';
   import ZoomCard from './panels/ZoomCard.svelte';
-  import { advance, getWorld, newWorld, refresh, sim } from './sim.svelte.ts';
+  import { advance, getWorld, newWorld, refresh, select, selected, sim } from './sim.svelte.ts';
   import { IslandView } from './view/island.ts';
 
   let canvas: HTMLCanvasElement;
   let view: IslandView | null = null;
   let noWebgl = $state(false);
+  let tags: Tags | undefined = $state();
+  const point = { x: 0, y: 0 };
 
   onMount(() => {
     try {
@@ -22,6 +26,7 @@
     }
     const island = view;
     newWorld(sim.seed);
+    island.onPick = slot => select(slot);
 
     const watcher = new ResizeObserver(() => island.resize());
     watcher.observe(canvas);
@@ -41,9 +46,15 @@
         shownVersion = sim.worldVersion;
       }
       const alpha = advance(ms);
+      island.setSelected(selected());
       island.sync(world, alpha);
       if (island.needsRender) island.render();
       refresh(now);
+      // the paper tags follow their creature or stand on their cell
+      for (const tag of sim.tags) {
+        const shown = tag.slot >= 0 ? island.creatureOnScreen(tag.slot, point) : island.cellOnScreen(tag.x, tag.y, 2.6, point);
+        tags?.place(tag.key, point.x, point.y, shown);
+      }
     };
     frame = requestAnimationFrame(loop);
 
@@ -66,7 +77,9 @@
 {#if noWebgl}
   <p id="no-webgl" class="panel">The island is drawn with WebGL, and this browser has WebGL turned off.</p>
 {:else}
+  <Tags bind:this={tags} />
   <TitleCard />
+  <Inspector />
   <Counts />
   {#if sim.showCharts}
     <Charts />

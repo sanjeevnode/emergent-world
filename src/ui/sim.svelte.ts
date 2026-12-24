@@ -1,10 +1,12 @@
 // The page's side of the simulation: which world runs, how fast, and the numbers that the panels show.
 
-import { FIXED, GRAZER, LEVERS, PERSON, PREDATOR, defaultSettings } from '../engine/config.ts';
+import { OUTPUTS, think } from '../engine/brain.ts';
+import { FIXED, GRAZER, LEVERS, PERSON, PREDATOR, SPECIES, defaultSettings } from '../engine/config.ts';
 import type { LeverName } from '../engine/config.ts';
 import { addEvent } from '../engine/events.ts';
 import { season } from '../engine/land.ts';
 import type { Measurement } from '../engine/measure.ts';
+import { makeSenses, sense } from '../engine/senses.ts';
 import { stepWorld } from '../engine/step.ts';
 import { createWorld } from '../engine/world.ts';
 import type { World } from '../engine/world.ts';
@@ -24,6 +26,19 @@ const FRAME_MS_MAX = 24;
 
 // The charts keep at most this many records. Above it, the history keeps every second one.
 const MOST_RECORDS = 4000;
+
+// What the creature panel shows about the creature that was clicked.
+export type Inspected = {
+  slot: number; id: number; species: string; age: number; generation: number;
+  energy: number; maxEnergy: number; store: number; skill: number; canWork: boolean;
+  doing: string;
+  senses: number[];      // the 13 inputs of its brain
+  drives: number[];      // the 6 outputs
+};
+
+// A small paper tag that stands on the island: on the inspected creature, and (from step 5) on each village.
+// slot >= 0: it follows that creature. Otherwise it stands on the cell x, y.
+export type Tag = { key: string; title: string; detail: string; slot: number; x: number; y: number };
 
 // What the panels show. Only plain values. The world itself is kept outside:
 // Svelte would wrap its large arrays to watch them, and that would make every read slow.
@@ -46,12 +61,18 @@ export const sim = $state({
   levers: defaultSettings(),   // what the sliders show. A new world starts with these values.
   droughtLeft: 0,        // ticks until the drought ends, 0 if there is none
   plagueLeft: 0,
+  inspected: null as Inspected | null,
+  tags: [] as Tag[],
 });
 
 let world: World | null = null;
 let owed = 0;            // ticks that are due but have not run yet. Can be a part of a tick.
 let ranSince = 0;        // ticks run since the speed was last measured
 let measuredAt = 0;
+let selectedSlot = -1;   // the creature that is being inspected ...
+let selectedId = 0;      // ... and its id, to notice when it died and another creature took its slot
+const senses = makeSenses();
+const drives = new Float64Array(OUTPUTS);
 
 export function getWorld(): World | null {
   return world;
@@ -73,6 +94,7 @@ export function newWorld(seed: number): void {
   sim.seed = world.seed;
   sim.worldVersion++;
   owed = 0;
+  selectedSlot = -1;
   showNumbers();
 }
 
@@ -104,6 +126,18 @@ export function drought(): void {
 
 export function plague(): void {
   if (world) addEvent(world, { kind: 'plague' });
+}
+
+// Chooses the creature to inspect. -1 closes the creature panel.
+export function select(slot: number): void {
+  selectedSlot = world && slot >= 0 && world.alive[slot] ? slot : -1;
+  selectedId = selectedSlot >= 0 && world ? world.id[selectedSlot] : 0;
+  showNumbers();
+}
+
+// The slot of the inspected creature, or -1.
+export function selected(): number {
+  return selectedSlot;
 }
 
 export function setSpeed(i: number): void {
@@ -152,4 +186,30 @@ function showNumbers(): void {
   thin(world.history, MOST_RECORDS);
   const records = world.history;
   sim.lastRecord = records.length > 0 ? records[records.length - 1].tick : 0;
+  showInspected(world);
+}
+
+// Reads the inspected creature. sense() and think() only read the world, so this changes nothing in the run.
+function showInspected(w: World): void {
+  const i = selectedSlot;
+  if (i < 0 || !w.alive[i] || w.id[i] !== selectedId) {
+    // nobody is selected, or the creature died
+    selectedSlot = -1;
+    sim.inspected = null;
+    sim.tags = sim.tags.filter(tag => tag.key !== 'creature');
+    return;
+  }
+  const kind = SPECIES[w.species[i]];
+  sense(w, i, senses);
+  think(w, i, senses.inputs, drives);
+  const doing = w.worked[i] ? 'working the land' : w.still[i] >= FIXED.settleTicks ? 'settled here' : w.still[i] > 0 ? 'standing' : 'walking';
+  sim.inspected = {
+    slot: i, id: w.id[i], species: kind.name, age: w.age[i], generation: w.generation[i],
+    energy: w.energy[i], maxEnergy: kind.maxEnergy, store: w.store[i], skill: w.skill[i], canWork: kind.canWork,
+    doing,
+    senses: Array.from(senses.inputs),
+    drives: Array.from(drives),
+  };
+  const tag: Tag = { key: 'creature', title: kind.name, detail: doing, slot: i, x: 0, y: 0 };
+  sim.tags = [...sim.tags.filter(t => t.key !== 'creature'), tag];
 }

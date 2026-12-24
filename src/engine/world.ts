@@ -6,6 +6,7 @@
 
 import { FIXED, GRAZER, LAND, PERSON, PREDATOR, SPECIES } from './config.ts';
 import type { Settings } from './config.ts';
+import { WEIGHTS, initBrain } from './brain.ts';
 import { spawn } from './creatures.ts';
 import type { SimEvent } from './events.ts';
 import { makeMap } from './map.ts';
@@ -85,6 +86,7 @@ export type World = {
   freeCount: number;
   order: Int32Array;          // the order in which the creatures act in the current tick
   speciesCount: Int32Array;   // creatures alive of each species
+  weights: Float32Array;      // the brains: WEIGHTS numbers for each slot
 
   // ---- things that last some ticks
   droughtUntil: number;       // a drought runs while tick < droughtUntil
@@ -162,6 +164,7 @@ export function createWorld(seed: number, settings: Settings, cap: number = FIXE
     freeCount: cap,
     order: new Int32Array(cap),
     speciesCount: new Int32Array(SPECIES.length),
+    weights: new Float32Array(cap * WEIGHTS),
 
     droughtUntil: 0,
     plagueUntil: 0,
@@ -197,6 +200,7 @@ function populate(w: World): void {
       if (i < 0) return;
       w.age[i] = randInt(w.rng, Math.floor(w.lifespan[i] / 2));
       w.born[i] = -1;
+      initBrain(w, i);
       w.ledger.start += w.energy[i];
     }
   }

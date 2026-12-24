@@ -74,6 +74,21 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     };
   },
 
+  4: async () => {
+    const ticks = 10000;
+    // baseline: the fixed rules. changed: networks that start fully random. No farming, no animals.
+    const r = await experiment(`brainMode=blank --base brainMode=rules,farmGain=0,startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const rules = levels(r.histories[0], ticks, 'people'), blank = levels(r.histories[1], ticks, 'people');
+    const needed = 0.7 * mean(rules);
+    const good = blank.filter(people => people >= needed).length;
+    return {
+      check: '`blank` mode (networks start random), people and plants only, farming gain 0: the networks learn to find food.',
+      target: 'at tick 10,000 at least 70% of the people of `rules` mode, on 4 of 5 seeds',
+      measured: `rules: ${plusMinus(rules)} people. blank: ${plusMinus(blank)} people (${blank.map(show).join(', ')}). ${good} of 5 seeds reach ${show(needed)}.`,
+      pass: good >= 4,
+    };
+  },
+
   11: () => {
     const speed = measureSpeed();
     return {

@@ -3,6 +3,7 @@
 
 export const PAINT = {
   paper: 0xffffff,        // the sheet the island floats on
+  ink: 0x2b2a27,
 
   // the lawn, from no plants to as many as a cell can hold
   straw: 0xdccd88,

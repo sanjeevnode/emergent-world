@@ -65,7 +65,7 @@
 
 <style>
   #charts {
-    position: fixed; z-index: 4; left: var(--edge); right: calc(var(--edge) + 60px); bottom: calc(var(--edge) + 60px);
+    position: fixed; z-index: 6; left: var(--edge); right: calc(var(--edge) + 60px); bottom: calc(var(--edge) + 60px);
     display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 18px; padding: 12px 16px 10px;
   }
   figure { margin: 0; min-width: 0; }

@@ -20,6 +20,13 @@
     "pass": true,
     "when": "2026-12-24"
   },
+  "4": {
+    "check": "`blank` mode (networks start random), people and plants only, farming gain 0: the networks learn to find food.",
+    "target": "at tick 10,000 at least 70% of the people of `rules` mode, on 4 of 5 seeds",
+    "measured": "rules: 190 ± 8.65 people. blank: 182 ± 7.82 people (176, 181, 185, 174, 194). 5 of 5 seeds reach 133.",
+    "pass": true,
+    "when": "2026-12-24"
+  },
   "11": {
     "check": "Speed: at least 60 ticks each second with 3,000 creatures.",
     "target": "60 or more",

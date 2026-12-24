@@ -2,6 +2,7 @@
 // Two worlds with the same text are the same (for all practical purposes). The tests use it to prove
 // that the same seed, settings and events give the same run.
 
+import { WEIGHTS } from './brain.ts';
 import { LEVERS } from './config.ts';
 import type { World } from './world.ts';
 
@@ -29,5 +30,9 @@ export function stateHash(w: World): string {
     w.age, w.lifespan, w.generation, w.headX, w.headY, w.still,
   ];
   for (const a of arrays) h = stir(h, bytesOf(a));
+  // the brains of the living
+  for (let i = 0; i < w.cap; i++) {
+    if (w.alive[i]) h = stir(h, bytesOf(w.weights.subarray(i * WEIGHTS, (i + 1) * WEIGHTS)));
+  }
   return (h >>> 0).toString(16).padStart(8, '0');
 }

@@ -1,7 +1,7 @@
 # Emergent World: design
 
 Date: 2026-12-24
-Status: approved on 2026-12-24 (you said "help me build"), with one change: the look of the screen (section 13). The build follows `docs/superpowers/plans/2026-12-24-emergent-world.md`.
+Status: approved on 2026-12-24 (you said "help me build"), with one change: the look of the screen (section 13). The build followed `docs/superpowers/plans/2026-12-24-emergent-world.md` and was finished on 2026-12-24. What was measured: `results/CHECKS.md`. How the program works: `docs/UNDERSTANDING.md`.
 
 Lines marked **(my call)** are decisions I made for you. Tell me if you want a different one.
 

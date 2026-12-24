@@ -154,7 +154,7 @@ export const LEVERS: Lever[] = [
   // skilled person, so skill only goes up. With the design values the fields grew four times as much food within
   // 1,500 ticks and the world filled up to its limit of 20,000 creatures.
   { name: 'ideaChance',     label: 'Idea chance',     hint: 'Chance that work on a field gives a new idea.',                           group: 'People',  min: 0,    max: 0.01,   step: 0.0001,   def: 0.0005,  applies: 'now' },
-  { name: 'teachLoss',      label: 'Teaching loss',   hint: 'Share of a parent\'s skill that a child does not get.',                   group: 'People',  min: 0,    max: 0.5,    step: 0.01,     def: 0.1,     applies: 'now' },
+  { name: 'teachLoss',      label: 'Teaching loss',   hint: 'Share of a parent\'s skill that a child does not get. It shows only when people copy little: copying brings the skill back.', group: 'People',  min: 0,    max: 0.5,    step: 0.01,     def: 0.1,     applies: 'now' },
   { name: 'copyChance',     label: 'Copy chance',     hint: 'Chance each tick that a person learns from the most skilled person it sees.', group: 'People', min: 0,  max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
   { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows, for each point of skill.',  group: 'People',  min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
 

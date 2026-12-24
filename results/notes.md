@@ -27,4 +27,25 @@ What the tuning showed on the way:
 - The world has two stable states. With many people, the people hunt the grazers down and have the wild plants and their fields to themselves. With few people (after predators killed most of them early), the grazers multiply, eat the land bare and raid the fields, and the people stay in one village of about 250 for thousands of ticks. Which state a world ends in is decided in its first 1,000 ticks.
 - Where people do well, they hunt the grazers out, unless a grazer is hard to kill. That is why the defence of grazers ended at 20.
 - Grazers and predators rise and fall in waves: many grazers, then many predators, then few grazers, then few predators.
-- The balance is thin. Check 9 passes on 3 of 5 seeds, which is the lowest number that counts as a pass. On the other two seeds one of the animals was gone at tick 10,000 (it comes back when the next one walks in).
+- The balance is thin, and check 9 sits right at its target. In one full run of the checks all three species were alive at tick 10,000 on 3 of 5 seeds (a pass), in the next run, after disease was added, on 2 of 5 (a miss). People and grazers were there on all 5 seeds. The predators are the ones that come and go: a few walk in, hunt for a while, and die out until the next ones come. Turn "Animals from outside" up to have them around more often.
+
+**F. One lever does almost nothing at the default settings: Teaching loss (check 10).** Every other lever clearly changes at least one measurement between its lowest and highest value. Teaching loss does not, because of copying: a child that got only half of its parent's skill copies the rest back from its neighbours within a few years.
+
+| | Teaching loss 0 | Teaching loss 0.5 |
+|---|---|---|
+| Mean skill, default copy chance | 1.77 ± 0.38 | 1.52 ± 0.22 |
+| Mean skill, copy chance 0 | 0.121 ± 0.034 | 0.021 ± 0.002 |
+
+(5 seeds, 6,000 ticks, people only.) So the lever works, but copying hides it. The design says that a lever without effect is removed or repaired. It was kept, with a hint that says when it shows. This is a decision for you: keep it as it is, remove it, or make copying slower by default so that teaching matters more (that would change how fast skill grows, and the other numbers would need tuning again).
+
+**G. A drought is a catastrophe for a farming society (check 8).** A drought of 300 ticks (two and a half years with a fifth of the rain) at tick 9,000 leaves about 180 of about 2,200 people. The fields give a fifth of their food, the stores last a few months, and the villages starve. The wild-plant foragers of the same world lose far fewer, because there are so few of them.
+
+**H. Speed (check 11).** The target is 60 ticks each second with 3,000 creatures.
+
+| Where | Ticks each second | Creatures |
+|---|---|---|
+| Engine alone, in Node 26 | 120 | 2,938 |
+| Engine alone, in the browser pane of the Claude app (Chromium 156, on the RTX 2050) | 114 | 2,938 |
+| Whole page at "Max", with the island drawn | about 49, seen once | 3,664 people |
+
+The engine is fast enough. The number for the whole page is one reading from the title card while the island was on screen, not a careful measurement: when I tried to measure it properly, the browser pane was in the background and got only one picture each second, which makes any reading wrong. After that reading, the time the page spends on ticks at "Max" was raised from 24 to 40 milliseconds for each picture, which should bring the page above 60. Please read the line "ticks each second" in the title card on your own screen, at "Max" with about 3,000 creatures.

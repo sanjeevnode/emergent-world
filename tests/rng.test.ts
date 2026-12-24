@@ -15,12 +15,15 @@ test('same seed, same numbers', () => {
 
 test('numbers stay in range', () => {
   const r = makeRng(7);
-  let sum = 0;
+  let sum = 0, lowest = 1, highest = 0;
   for (let i = 0; i < 100_000; i++) {
     const x = rand(r);
-    expect(x >= 0 && x < 1).toBe(true);
+    if (x < lowest) lowest = x;
+    if (x > highest) highest = x;
     sum += x;
   }
+  expect(lowest).toBeGreaterThanOrEqual(0);
+  expect(highest).toBeLessThan(1);
   expect(Math.abs(sum / 100_000 - 0.5)).toBeLessThan(0.01);
 
   const seen = new Set<number>();
@@ -31,12 +34,15 @@ test('numbers stay in range', () => {
   }
   expect(seen.size).toBe(8);
 
-  let triSum = 0;
+  let triSum = 0, triLowest = 0, triHighest = 0;
   for (let i = 0; i < 100_000; i++) {
     const t = randTri(r);
-    expect(t >= -1 && t <= 1).toBe(true);
+    if (t < triLowest) triLowest = t;
+    if (t > triHighest) triHighest = t;
     triSum += t;
   }
+  expect(triLowest).toBeGreaterThanOrEqual(-1);
+  expect(triHighest).toBeLessThanOrEqual(1);
   expect(Math.abs(triSum / 100_000)).toBeLessThan(0.01);
 });
 

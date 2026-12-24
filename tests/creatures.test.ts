@@ -55,10 +55,12 @@ test('a full world refuses births', () => {
   expect(spawn(w, PERSON, w.x[0], w.y[0], 50)).toBe(-1);
   expect(w.full).toBe(true);
   expect(w.count).toBe(50);
+  let most = 0;
   for (let t = 0; t < 2000; t++) {
     stepWorld(w);
-    expect(w.count).toBeLessThanOrEqual(50);
+    if (w.count > most) most = w.count;
   }
+  expect(most).toBeLessThanOrEqual(50);
 });
 
 test('a map with no room still starts', () => {

@@ -21,9 +21,10 @@ export const SPEEDS = [
 ];
 
 // The longest time one frame may spend on ticks, in milliseconds.
-// At Max the page gives up some smoothness to run more ticks.
+// At Max the page gives up smoothness to run more ticks: it draws about 20 pictures each second
+// and spends the rest of the time on ticks.
 const FRAME_MS = 12;
-const FRAME_MS_MAX = 24;
+const FRAME_MS_MAX = 40;
 
 // The charts keep at most this many records. Above it, the history keeps every second one.
 const MOST_RECORDS = 4000;

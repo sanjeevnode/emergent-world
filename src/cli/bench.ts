@@ -6,10 +6,12 @@ import { stepWorld } from '../engine/step.ts';
 import { createWorld } from '../engine/world.ts';
 
 const TICKS = 300;
+const CREATURES = 3000;
 
 export function measureSpeed(): { ticksPerSecond: number; alive: number; size: number } {
-  // Plenty of rain and fast plants, so that the creatures do not starve during the measurement.
-  const w = createWorld(7, { ...defaultSettings(), startPeople: 2000, startGrazers: 900, startPredators: 100, rain: 2, regrow: 0.2 });
+  // A world that can hold 3,000 creatures at most and starts full. Plenty of rain and fast plants,
+  // so that they do not starve during the measurement: every death is soon followed by a birth.
+  const w = createWorld(7, { ...defaultSettings(), startPeople: 2000, startGrazers: 900, startPredators: 100, rain: 2, regrow: 0.2 }, CREATURES);
   for (let t = 0; t < 20; t++) stepWorld(w);        // let the engine warm up before the clock starts
 
   let alive = 0;

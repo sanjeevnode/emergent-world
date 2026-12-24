@@ -178,34 +178,35 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
   },
 
   10: async () => {
-    // Each lever at its lowest against its highest value: 3 seeds, 3,000 ticks, at most 6,000 creatures (so that a lever
-    // that makes the people explode does not take an hour). For each lever: the measurement that differs most.
-    const ticks = 3000, seeds = [1, 2, 3];
+    // Each lever at its lowest against its highest value: 3 seeds, 2,500 ticks, at most 3,000 creatures (so that a lever
+    // that makes the people explode does not take an hour).
+    // A measurement counts as changed when its three low runs and its three high runs do not overlap at all,
+    // and their means are more than a tenth apart. For each lever the changed measurement with the largest gap is listed.
+    const ticks = 2500, seeds = [1, 2, 3];
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
-      seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks, cap: 6000 }))));
+      seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);
     const lines: string[] = [];
-    let weakest = Infinity;
+    const unchanged: string[] = [];
     LEVERS.forEach((lever, n) => {
       const low = histories.slice(n * 6, n * 6 + 3), high = histories.slice(n * 6 + 3, n * 6 + 6);
-      let best = '', bestSignal = 0, bestLow = 0, bestHigh = 0;
+      let best = '', bestGap = 0, bestLow = 0, bestHigh = 0;
       for (const key of MEASURE_KEYS) {
         if (key === 'tick' || key === 'rain') continue;       // rain would only repeat the rain levers themselves
         const a = levels(low, ticks, key), b = levels(high, ticks, key);
-        const gap = Math.abs(mean(b) - mean(a));
+        const apart = Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a);
         const size = Math.max(Math.abs(mean(a)), Math.abs(mean(b)));
-        if (size === 0 || gap / size < 0.1) continue;         // less than a tenth apart: not counted as a change
-        const signal = gap / (spread(a) + spread(b) + size * 0.01);
-        if (signal > bestSignal) { bestSignal = signal; best = key; bestLow = mean(a); bestHigh = mean(b); }
+        const gap = size > 0 ? Math.abs(mean(b) - mean(a)) / size : 0;
+        if (apart && gap > 0.1 && gap > bestGap) { bestGap = gap; best = key; bestLow = mean(a); bestHigh = mean(b); }
       }
-      weakest = Math.min(weakest, bestSignal);
-      lines.push(best ? `${lever.name}: ${best} ${show(bestLow)} → ${show(bestHigh)} (${show(bestSignal)})` : `${lever.name}: NO CHANGE`);
+      if (best) lines.push(`${lever.name}: ${best} ${show(bestLow)} → ${show(bestHigh)}`);
+      else { lines.push(`${lever.name}: NO CLEAR CHANGE`); unchanged.push(lever.name); }
     });
     return {
       check: 'Each lever changes at least one measurement between its lowest and its highest value.',
-      target: 'for each lever, one measurement differs by more than a tenth and by more than twice the difference between seeds (the number in brackets)',
-      measured: lines.join('; ') + '.',
-      pass: weakest >= 2,
+      target: 'for each lever, one measurement whose 3 low runs and 3 high runs do not overlap and whose means are more than a tenth apart',
+      measured: lines.join('; ') + (unchanged.length > 0 ? `. Without a clear change: ${unchanged.join(', ')} (see note F).` : '.'),
+      pass: unchanged.length === 0,
     };
   },
 
@@ -214,7 +215,7 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     return {
       check: 'Speed: at least 60 ticks each second with 3,000 creatures.',
       target: '60 or more',
-      measured: `${speed.ticksPerSecond} ticks each second in Node, with ${speed.alive} creatures alive on average. The number in the browser is measured by hand (see below).`,
+      measured: `${speed.ticksPerSecond} ticks each second in Node, with ${speed.alive} creatures alive on average. The numbers in the browser were measured by hand (note H).`,
       pass: speed.ticksPerSecond >= 60,
     };
   },

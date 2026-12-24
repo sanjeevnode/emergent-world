@@ -36,7 +36,7 @@ Nothing else moves the world. There is no script that says what should happen in
 
 **Try it.** Press the "One tick" button (the triangle with a bar) a few times and watch the tick number in the title card.
 
-**Measured.** The engine runs about 220 ticks each second with about 3,900 creatures in Node (check 11).
+**Measured.** The engine runs about 120 ticks each second with about 2,900 creatures in Node (check 11, note H).
 
 ## 2. Chance with a seed
 
@@ -78,7 +78,7 @@ So wild land grows slowly. One person who lives from wild plants needs about 40 
 
 **Try it.** Set "Rain" to 0.25 and watch the lawn turn pale. The colour of the lawn is the amount of plants.
 
-**Measured.** With the fixed rules and no farming benefit from animals, 190 ± 9 people live at rain 1.0 and 99 ± 3 at rain 0.5. At rain 0.5 the count also rises and falls in waves of about 8 years: the people eat the plants faster than they grow back, starve, and the plants recover (check 3, note A).
+**Measured.** In `rules` mode (fixed rules, with farming), about 6,300 people live at rain 1.0 and about 1,900 at rain 0.5 (check 3). Without farming the numbers are about 190 and about 100, and at rain 0.5 the count rises and falls in waves of about 8 years: the people eat the plants faster than they grow back, starve, and the plants recover (note A).
 
 ## 5. Creatures are rows of numbers
 
@@ -161,7 +161,7 @@ That is all. No rule says which behaviour is good. Behaviour that keeps a creatu
 
 **Try it.** Under "Start", set "Brains" to "blank" and press "New world". Now every brain starts with random weights. Most people walk away from food and starve. A few are lucky. Watch the people count fall and then recover.
 
-**Measured.** After 10,000 ticks the blank world has 182 ± 8 people. The world with fixed, hand-written rules has 190 ± 9. So random brains learn to find food about as well as the rules, on 5 of 5 seeds (check 4).
+**Measured.** In a world without farming, the blank world has 180 ± 11 people after 10,000 ticks. The world with fixed, hand-written rules has 216 ± 26. So brains that start random learn to find food almost as well as the rules, on 5 of 5 seeds (check 4).
 
 ## 10. Three ways to start the brains
 
@@ -188,7 +188,7 @@ Staying in one place is not a rule. It pays, on good land: a family that sits on
 
 **Try it.** Let the default world run to about year 10. Then set "Farming gain" to 0. The fields stop paying, the villages die, and the survivors go back to wandering. Set "Soil wear" to its highest value and watch the fields move.
 
-**Measured.** With farming, 58% of the people are settled at tick 10,000, and there are about 2,600 people. With farming gain 0, 1% are settled and there are about 180 people (check 5).
+**Measured.** With farming, 59% of the people are settled at tick 10,000, and there are about 2,100 people. With farming gain 0, 1% are settled and there are about 185 people (check 5).
 
 Three numbers had to be tuned to get there. With the design's first numbers, a family did best by keeping several fields and walking between them, and only 5% were settled. The fast fading of unworked fields is what made staying worth it (note B).
 
@@ -216,7 +216,7 @@ Inside a village, skill only goes up: somebody has an idea, the neighbours copy 
 
 **Try it.** Set "Copy chance" to 0 at the start of a world and compare the "Skill" chart with a normal run. Then, in a normal run, turn "Skill gain" up to 0.5 and watch the people count.
 
-**Measured.** At tick 10,000 mean skill is 3.2 with the default copy chance and 0.1 with copy chance 0. There are about 2,600 people with copying and about 860 without (check 7). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller (note D).
+**Measured.** At tick 10,000 mean skill is 3.0 with the default copy chance and 0.1 with copy chance 0. There are about 2,100 people with copying and about 760 without (check 7). The lever "Teaching loss" shows almost nothing as long as people copy: a child copies back what it lost (note F). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller (note D).
 
 ## 14. Villages are a measurement, not a thing
 
@@ -228,7 +228,7 @@ The huts on the island are the same kind of thing. The rules have no buildings. 
 
 **Try it.** Watch the tags on the island: each shows a village's square on the map (like C7) and its number of people.
 
-**Measured.** With the default settings, 5 to 11 villages stand at tick 10,000 on every one of 5 seeds. With farming gain 0 there are none (check 6).
+**Measured.** With farming, 6 to 10 villages stand at tick 10,000 on every one of 5 seeds. With farming gain 0 there are none (check 6).
 
 ## 15. Animals, hunting and teamwork
 
@@ -248,10 +248,11 @@ Now and then an animal walks in at the edge of the map (lever "Animals from outs
 
 **Try it.** Set "Predators hunt people" to "no" and compare. Or set "Animals from outside" to 0 for a closed island and see how long the predators last.
 
-**Measured.** See check 9 in the table and note E. Two findings from the tuning:
+**Measured.** People and grazers were alive at tick 10,000 on 5 of 5 seeds. The predators come and go: in one full run of the checks all three species were there on 3 of 5 seeds, in the next on 2 of 5. The target was 3 of 5, so check 9 is listed as a miss (note E). Three findings from the tuning:
 
 - With the design's first numbers the predators grew from 8 to 98 in 100 ticks, killed every grazer and nine people in ten, and then starved.
 - The world has two stable states. With many people, the people hunt the grazers down. With few people, the grazers multiply, eat the land bare and raid the fields, and the people stay small for thousands of ticks.
+- A predator is twice as fast as a person, so it stays next to its prey and tries again each tick. It stops hunting people only when a kill costs more tries than the meat is worth.
 
 ## 16. Disease, drought, plague
 
@@ -267,7 +268,7 @@ So up to ten neighbours cost nothing, and a dense village pays for its size. The
 
 **Try it.** Press "Plague" when the villages are large, and watch the "Creatures" chart. Press "Drought" in a dry season.
 
-**Measured.** See check 8 in the table.
+**Measured.** A drought of 300 ticks at tick 9,000 leaves about 180 of about 2,200 people, on 5 of 5 seeds (check 8, note G). A farming society lives from its fields, and the stores last only a few months.
 
 ## 17. Levers, events and replay
 
@@ -277,7 +278,7 @@ When you move a lever, the world does not change at once. The change is written 
 
 **In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
 
-**Measured.** Each lever changes at least one measurement between its lowest and highest value (check 10 lists which one).
+**Measured.** 22 of the 23 levers clearly change at least one measurement between their lowest and highest value. Check 10 lists which measurement. The one that does not is "Teaching loss" (note F).
 
 ## 18. Measurements, and why one run proves nothing
 

@@ -4,6 +4,10 @@ A small world in the browser. People, grazers and predators each decide with the
 
 Nothing is scripted. No rule says "found a village". Villages are something the program counts, not something it makes.
 
+## Status on 2026-12-24
+
+The rules changed after the last full run of the checks: a year now has 360 ticks (one tick is one day), copying a skill is slower, hunters leave groups alone, and the body of the predator was tuned again. [results/CHECKS.md](results/CHECKS.md), `results/notes.md` and the "Measured" lines in [docs/UNDERSTANDING.md](docs/UNDERSTANDING.md) still show the numbers from before these changes. `npm run checks` has to be run again, and those three documents brought up to date. The tests (`npm test`) are up to date and pass.
+
 ## Run it
 
 ```

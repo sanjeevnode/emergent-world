@@ -1,0 +1,14 @@
+// Settings for putting the page online with Cloudflare. Cloudflare reads this file when it runs `npx wrangler deploy`.
+// The page is only static files (the folder that `npm run build` writes). No program runs on Cloudflare's side:
+// the whole world still runs in the visitor's browser.
+{
+  // The name of the project at Cloudflare. It is also the first part of the address of the page.
+  // It must be the same as the name of the project ("Worker") in the Cloudflare dashboard, or the deploy fails.
+  "name": "emergent-world",
+  // Which version of Cloudflare's own behaviour applies. Any date in the past works. It is not a deadline.
+  "compatibility_date": "2026-12-24",
+  // Builds the page before each deploy, with the same command as on your own computer.
+  "build": { "command": "npm run build" },
+  // The folder with the built page.
+  "assets": { "directory": "./dist" }
+}

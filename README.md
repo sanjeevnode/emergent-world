@@ -20,6 +20,23 @@ It needs Node 24 or newer, because the commands below run TypeScript files direc
 - Click a creature to see what it senses and what it wants.
 - "Levers" opens the sliders. "Charts" opens the charts.
 
+## Put it online
+
+The built page is only static files, so it can be put online for free. No program runs on the host: the world still runs in the visitor's browser. The repository is set up for Cloudflare, with the file `wrangler.jsonc`.
+
+Do this once, in your own Cloudflare account:
+
+1. Log in at dash.cloudflare.com. A free account is enough.
+2. Open "Workers & Pages", select "Create application", choose GitHub, and pick this repository.
+3. Keep the project name `emergent-world`. It must be the same as the name in `wrangler.jsonc`, or the deploy fails.
+4. If the form has a field for a build command, write `npm run build`. Leave the deploy command as it is (`npx wrangler deploy`). Then select "Save and Deploy".
+
+After that, Cloudflare puts the new version online after every push to `main`. The address ends in `.workers.dev`, and anyone who has it can open the page.
+
+The names of the buttons are from Cloudflare's documentation of December 2026. They may read a little differently on your screen.
+
+To see on your own computer what Cloudflare will serve: `npx wrangler dev`, then open the address that it prints.
+
 ## Read about it
 
 | File | What it is |
@@ -39,6 +56,7 @@ It needs Node 24 or newer, because the commands below run TypeScript files direc
 | `npm run compare rain=0.5 seeds=8 ticks=10000` | Runs the default world and a changed world with the same seeds and prints both, as mean ± spread. |
 | `npm run checks` | Runs the "done when" checks of the design and writes `results/CHECKS.md`. Takes about half an hour. `npm run checks 5 6` runs only checks 5 and 6. |
 | `npm run bench` | Measures the speed of the engine. |
+| `npx wrangler dev` | Builds the page and serves it the way Cloudflare does (see "Put it online"). |
 | `node tools/probe.ts 6000 seeds=3 F.yearLength=300` | For tuning: runs worlds with changed numbers, also numbers that are not levers, and prints a few lines for each seed. The top of the file explains the arguments. |
 | `node tools/predators.ts 10000 seeds=5` | For tuning: how the predators live and die, and on how many seeds all three kinds are alive at the end. |
 | `node tools/levers.ts soilRecover:tilledCells:6000 seeds=101-105` | For tuning: check 10 for single levers, on seeds of your choice, with the number of every seed. The top of the file explains the arguments. |

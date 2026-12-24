@@ -34,3 +34,13 @@ test('the species table', () => {
   expect(SPECIES.map(k => k.canWork)).toEqual([true, false, false]);
   expect(SPECIES.map(k => k.eatsPlants)).toEqual([true, true, false]);
 });
+
+// The top of the lever was 0.3 at first. Between 0 and 0.3 no measurement of the world changed clearly, on 15 seeds.
+// With 1, a child's network is almost a new one, and that shows early: more fields and more people (results/notes.md, note F).
+// The default stays where it was, so the default world is the same as before.
+test('the mutation lever goes up to 1', () => {
+  const lever = LEVERS.find(l => l.name === 'mutation')!;
+  expect(lever.min).toBe(0);
+  expect(lever.max).toBe(1);
+  expect(lever.def).toBe(0.05);
+});

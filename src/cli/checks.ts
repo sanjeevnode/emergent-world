@@ -72,22 +72,36 @@ type Expected = { key: keyof Measurement; ticks?: number; last?: number };
 const USUAL = { ticks: 2500, last: 1000 };
 // A world forgets how it started within about 1,000 ticks, so the start counts are measured early.
 const EARLY = { ticks: 600, last: 300 };
+// A death by disease or by a predator is a rare event. It is counted over the whole run, not only over its last part.
+const WHOLE_RUN = { ticks: 2500, last: 2500 };
+// Skill is built up slowly, from one generation to the next. What a lever does to it shows late.
+const LATE = { ticks: 4000, last: 1000 };
+//
+// This table was changed after the first run on the rules of 2026-12-24 (8 of its 23 rows, results/notes.md, note F).
+// The new rows were chosen with seeds 21 to 25 and 101 to 110, which is why check 10 runs on other seeds now.
+// To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {
   rain: { key: 'people' },
   // strong seasons: the dry half of the year is longer than a body lasts, so the people fall and rise again and again
   seasonStrength: { key: 'collapses' },
-  regrow: { key: 'people' }, farmGain: { key: 'tilledCells' }, soilWear: { key: 'tilledCells' }, soilRecover: { key: 'tilledCells' },
+  regrow: { key: 'people' }, farmGain: { key: 'tilledCells' }, soilWear: { key: 'tilledCells' },
+  // soil that never gets well again is used up field by field, and that takes many years
+  soilRecover: { key: 'tilledCells', ticks: 6000 },
   storeCap: { key: 'people' },
-  // food that rots fast means no stores, and a family needs a store to have a child
-  spoilage: { key: 'people' },
-  ideaChance: { key: 'meanSkill' }, teachLoss: { key: 'meanSkill' }, copyChance: { key: 'meanSkill' }, skillGain: { key: 'people' },
-  disease: { key: 'sick' },
-  // without mutation nothing new can be found, but that shows only after many generations
-  mutation: { key: 'people', ticks: 6000 },
-  huntPeople: { key: 'killed' },
+  // food that rots fast means no stores. Then the people become few, or they live without staying in one place:
+  // either way there are hardly any villages
+  spoilage: { key: 'villages' },
+  ideaChance: { key: 'meanSkill' }, teachLoss: { key: 'meanSkill', ...LATE }, copyChance: { key: 'meanSkill' }, skillGain: { key: 'people', ...LATE },
+  disease: { key: 'sick', ...WHOLE_RUN },
+  // with a large mutation new habits are found sooner, and the habit that pays is to work a field: more fields.
+  // It shows early. Later the worlds without mutation catch up on some seeds.
+  mutation: { key: 'tilledCells', ticks: 1500, last: 1000 },
+  huntPeople: { key: 'killed', ...WHOLE_RUN },
   // the animals from outside matter for the kind that dies out now and then: the predators
   strays: { key: 'predators' },
-  size: { key: 'people' }, water: { key: 'grazers' }, mountains: { key: 'grazers' },
+  // a larger island has room for far more grazers. On the smallest one there are almost none.
+  size: { key: 'grazers' },
+  water: { key: 'grazers' }, mountains: { key: 'grazers' },
   brainMode: { key: 'tilledCells' },
   startPeople: { key: 'people', ...EARLY }, startGrazers: { key: 'people', ...EARLY }, startPredators: { key: 'people', ...EARLY },
 };
@@ -231,9 +245,10 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    // Seeds 21 to 25: some measurements in EXPECTED were named after a run with seeds 11 to 15,
-    // so those seeds can no longer test them fairly.
-    const seeds = [21, 22, 23, 24, 25], per = seeds.length;
+    // Seeds 31 to 35. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
+    // fairly on those seeds. Seeds 11 to 15 and 21 to 25 were used up that way, and 101 to 110 for trying things out.
+    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (41 to 45 are next).
+    const seeds = [31, 32, 33, 34, 35], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);

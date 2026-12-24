@@ -184,7 +184,11 @@ export const LEVERS: Lever[] = [
   { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows, for each point of skill.',  group: 'People',  min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
 
   { name: 'disease',        label: 'Disease',         hint: 'Chance of death each tick, for each neighbour above ten.',                group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
-  { name: 'mutation',       label: 'Mutation',        hint: 'Size of the random change in a child\'s network.',                        group: 'Life',    min: 0,    max: 0.3,    step: 0.01,     def: 0.05,    applies: 'now' },
+  // The top of mutation was tuned after the build (first value: 0.3). Between 0 and 0.3 no measurement of the world
+  // changed clearly on 15 seeds. With 1, each weight of a child changes by about 1, and the weights themselves are
+  // about that large. So a child's network is almost a new one. That shows early: more fields and more people than
+  // with no mutation.
+  { name: 'mutation',       label: 'Mutation',        hint: 'Size of the random change in a child\'s network.',                        group: 'Life',    min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
   { name: 'huntPeople',     label: 'Predators hunt people', hint: 'If predators may attack people.',                                   group: 'Life',    min: 0,    max: 1,      step: 1,        def: 1,       applies: 'now', choices: ['no', 'yes'] },
   // Added in step 7, as the design's section 16 allows: in a world this small the animals die out now and then,
   // and without newcomers they would be gone for good.

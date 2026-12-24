@@ -77,7 +77,7 @@ const WHOLE_RUN = { ticks: 2500, last: 2500 };
 // Skill is built up slowly, from one generation to the next. What a lever does to it shows late.
 const LATE = { ticks: 4000, last: 1000 };
 //
-// This table was changed after the first run on the rules of 2026-12-24 (8 of its 23 rows, results/notes.md, note F).
+// This table was changed after the first run on the final rules (8 of its 23 rows, results/notes.md, note F).
 // The new rows were chosen with seeds 21 to 25 and 101 to 110, which is why check 10 runs on other seeds now.
 // To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {

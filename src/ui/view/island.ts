@@ -1,0 +1,210 @@
+// The picture of the world: a small 3D island on white paper, seen from above at a slant.
+// This file owns the renderer, the light, the camera and the pointer (drag to move, wheel to zoom).
+// It only reads the world. It never changes it.
+
+import * as THREE from 'three';
+import type { World } from '../../engine/world.ts';
+import { PAINT } from './palette.ts';
+import { Props } from './props.ts';
+import { Terrain } from './terrain.ts';
+
+const TURN = Math.PI / 4;                 // the camera looks at a corner of the island
+const TILT = 33 * Math.PI / 180;          // and this far down from the horizon
+const FAR = 600;                          // distance of the camera. With no perspective it only has to be "outside the island".
+const MAX_ZOOM = 90;                      // screen pixels for one cell, at most
+const REPAINT_MS = 100;                   // the ground colours follow the world at most this often
+
+export class IslandView {
+  needsRender = true;                     // true when the picture on screen is out of date
+
+  private canvas: HTMLCanvasElement;
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, FAR * 2);
+  private sun = new THREE.DirectionalLight(PAINT.sun, 2.5);
+  private terrain: Terrain | null = null;
+  private props: Props | null = null;
+
+  private target = new THREE.Vector3();   // the point on the ground in the middle of the screen
+  private zoom = 4;                       // screen pixels for one cell
+  private fitZoom = 4;
+  private size = 128;
+  private width = 1;
+  private height = 1;
+  private paintedTick = -1;
+  private paintedAt = 0;
+  private drag: { id: number; x: number; y: number } | null = null;
+  private stop: (() => void)[] = [];
+
+  // Throws if the browser has no WebGL. The page shows a sentence then.
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setClearColor(PAINT.paper, 1);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // Warm sun from the upper left, cool light from the sky. A place in shadow gets only the sky, so shadows are violet.
+    this.scene.add(new THREE.HemisphereLight(PAINT.sky, PAINT.ground, 1.7));
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.04;
+    this.scene.add(this.sun, this.sun.target);
+
+    const on = <K extends keyof HTMLElementEventMap>(type: K, fn: (e: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) => {
+      canvas.addEventListener(type, fn, options);
+      this.stop.push(() => canvas.removeEventListener(type, fn, options));
+    };
+    on('pointerdown', e => {
+      canvas.setPointerCapture(e.pointerId);
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    on('pointermove', e => {
+      if (!this.drag || this.drag.id !== e.pointerId) return;
+      this.moveBy(e.clientX - this.drag.x, e.clientY - this.drag.y);
+      this.drag.x = e.clientX; this.drag.y = e.clientY;
+    });
+    const release = (e: PointerEvent) => { if (this.drag?.id === e.pointerId) this.drag = null; };
+    on('pointerup', release);
+    on('pointercancel', release);
+    on('wheel', e => {
+      e.preventDefault();
+      this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+    }, { passive: false });
+    on('keydown', e => {
+      const step = 60;
+      if (e.key === 'ArrowLeft') this.moveBy(step, 0);
+      else if (e.key === 'ArrowRight') this.moveBy(-step, 0);
+      else if (e.key === 'ArrowUp') this.moveBy(0, step);
+      else if (e.key === 'ArrowDown') this.moveBy(0, -step);
+      else if (e.key === '+' || e.key === '=') this.zoomBy(1.25);
+      else if (e.key === '-') this.zoomBy(0.8);
+      else if (e.key === '0') this.fit();
+      else return;
+      e.preventDefault();
+    });
+
+    this.resize();
+  }
+
+  // Builds the ground and everything on it for a new world.
+  setWorld(w: World): void {
+    this.clear();
+    this.size = w.size;
+    this.terrain = new Terrain(w);
+    this.props = new Props(w, this.terrain);
+    this.scene.add(this.terrain.group, this.props.group);
+
+    // the sun's shadow picture has to cover the whole island
+    const reach = w.size * 0.75;
+    this.sun.position.set(-1, 1.25, 0.35).normalize().multiplyScalar(w.size * 1.5);
+    this.sun.target.position.set(0, 0, 0);
+    const box = this.sun.shadow.camera;
+    box.left = -reach; box.right = reach; box.top = reach; box.bottom = -reach;
+    box.near = 1; box.far = w.size * 3.5;
+    box.updateProjectionMatrix();
+
+    this.paintedTick = w.tick;
+    this.fit();
+  }
+
+  // Copies the state of the world into the picture.
+  // alpha: the part of the current tick that has passed, 0 to 1 (used from step 2 on, to slide the creatures).
+  sync(w: World, alpha: number): void {
+    void alpha;
+    if (!this.terrain || !this.props) return;
+    const now = performance.now();
+    if (w.tick !== this.paintedTick && now - this.paintedAt >= REPAINT_MS) {
+      this.terrain.paint(w);
+      this.props.update(w);
+      this.paintedTick = w.tick;
+      this.paintedAt = now;
+      this.needsRender = true;
+    }
+  }
+
+  render(): void {
+    this.renderer.render(this.scene, this.camera);
+    this.needsRender = false;
+  }
+
+  // Call when the canvas has a new size on the page.
+  resize(): void {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (w < 2 || h < 2) return;
+    this.width = w; this.height = h;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h, false);
+    this.aim();
+  }
+
+  // Zooms in (factor above 1) or out, and keeps the point under the pointer where it is.
+  zoomBy(factor: number, clientX?: number, clientY?: number): void {
+    const box = this.canvas.getBoundingClientRect();
+    const px = clientX === undefined ? 0 : clientX - box.left - this.width / 2;
+    const py = clientY === undefined ? 0 : clientY - box.top - this.height / 2;
+    const before = this.groundAt(px, py);
+    this.zoom = Math.min(MAX_ZOOM, Math.max(this.fitZoom * 0.6, this.zoom * factor));
+    const after = this.groundAt(px, py);
+    this.target.add(before).sub(after);
+    this.aim();
+  }
+
+  // Shows the whole island.
+  fit(): void {
+    const across = this.size * Math.SQRT2;                       // the island from its left corner to its right corner
+    const deep = across * Math.sin(TILT) + 6 * Math.cos(TILT);   // from its far corner to the bottom of its near side
+    this.fitZoom = Math.min(this.width * 0.94 / across, this.height * 0.86 / deep);
+    this.zoom = this.fitZoom;
+    this.target.set(0, 0, 0);
+    this.aim();
+  }
+
+  dispose(): void {
+    for (const off of this.stop) off();
+    this.clear();
+    this.renderer.dispose();
+  }
+
+  private clear(): void {
+    if (this.terrain) { this.scene.remove(this.terrain.group); this.terrain.dispose(); this.terrain = null; }
+    if (this.props) { this.scene.remove(this.props.group); this.props.dispose(); this.props = null; }
+  }
+
+  // Moves the picture by this many screen pixels.
+  private moveBy(dx: number, dy: number): void {
+    this.target.add(this.groundAt(0, 0)).sub(this.groundAt(dx, dy));
+    this.aim();
+  }
+
+  // The point on the ground (height 0) that is drawn px, py screen pixels from the middle of the canvas.
+  private groundAt(px: number, py: number): THREE.Vector3 {
+    const right = px / this.zoom;
+    const away = -py / (this.zoom * Math.sin(TILT));    // a step away from the viewer looks shorter, because of the tilt
+    return new THREE.Vector3(
+      this.target.x + right * Math.cos(TURN) - away * Math.sin(TURN),
+      0,
+      this.target.z - right * Math.sin(TURN) - away * Math.cos(TURN),
+    );
+  }
+
+  // Puts the camera where target and zoom say.
+  private aim(): void {
+    const edge = this.size / 2;
+    this.target.x = Math.min(edge, Math.max(-edge, this.target.x));
+    this.target.z = Math.min(edge, Math.max(-edge, this.target.z));
+
+    const flat = Math.cos(TILT) * FAR;
+    this.camera.position.set(
+      this.target.x + Math.sin(TURN) * flat,
+      Math.sin(TILT) * FAR,
+      this.target.z + Math.cos(TURN) * flat,
+    );
+    this.camera.lookAt(this.target);
+    const halfW = this.width / (2 * this.zoom), halfH = this.height / (2 * this.zoom);
+    this.camera.left = -halfW; this.camera.right = halfW; this.camera.top = halfH; this.camera.bottom = -halfH;
+    this.camera.updateProjectionMatrix();
+    this.needsRender = true;
+  }
+}

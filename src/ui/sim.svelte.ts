@@ -1,0 +1,106 @@
+// The page's side of the simulation: which world runs, how fast, and the numbers that the panels show.
+
+import { FIXED, defaultSettings } from '../engine/config.ts';
+import type { Settings } from '../engine/config.ts';
+import { season } from '../engine/land.ts';
+import { stepWorld } from '../engine/step.ts';
+import { createWorld } from '../engine/world.ts';
+import type { World } from '../engine/world.ts';
+
+export const SPEEDS = [
+  { label: 'Slow', ticksPerSecond: 3 },
+  { label: 'Normal', ticksPerSecond: 12 },
+  { label: 'Fast', ticksPerSecond: 60 },
+  { label: 'Max', ticksPerSecond: Infinity },
+];
+
+// The longest time one frame may spend on ticks, in milliseconds.
+// At Max the page gives up some smoothness to run more ticks.
+const FRAME_MS = 12;
+const FRAME_MS_MAX = 24;
+
+// What the panels show. Only plain values. The world itself is kept outside:
+// Svelte would wrap its large arrays to watch them, and that would make every read slow.
+export const sim = $state({
+  seed: 7,
+  playing: false,
+  speed: 1,              // index into SPEEDS
+  tick: 0,
+  year: 0,
+  wet: false,            // true in the wet half of the year
+  ticksPerSecond: 0,     // measured
+  worldVersion: 0,       // goes up by one for each new world, so the page knows it has to rebuild the island
+});
+
+let world: World | null = null;
+let settings: Settings = defaultSettings();
+let owed = 0;            // ticks that are due but have not run yet. Can be a part of a tick.
+let ranSince = 0;        // ticks run since the speed was last measured
+let measuredAt = 0;
+
+export function getWorld(): World | null {
+  return world;
+}
+
+// Any text or number becomes a whole number that the generator accepts.
+export function cleanSeed(value: unknown): number {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) ? n | 0 : 0;
+}
+
+export function newWorld(seed: number): void {
+  world = createWorld(cleanSeed(seed), settings);
+  sim.seed = world.seed;
+  sim.worldVersion++;
+  owed = 0;
+  showNumbers();
+}
+
+export function play(): void { sim.playing = true; }
+export function pause(): void { sim.playing = false; }
+
+export function stepOnce(): void {
+  if (!world) return;
+  sim.playing = false;
+  stepWorld(world);
+  showNumbers();
+}
+
+export function setSpeed(i: number): void {
+  sim.speed = i;
+  owed = 0;
+}
+
+// Runs the ticks that are due. The page calls it once for each frame.
+// ms: time since the last frame. The page never passes more than 100, so a tab that was hidden does not try to catch up.
+// Returns the part of the next tick that has already passed (0 to 1). The picture uses it to slide creatures smoothly.
+export function advance(ms: number): number {
+  if (!world || !sim.playing) return 1;
+  const speed = SPEEDS[sim.speed].ticksPerSecond;
+  const started = performance.now();
+
+  if (speed === Infinity) {
+    while (performance.now() - started < FRAME_MS_MAX) { stepWorld(world); ranSince++; }
+    return 1;
+  }
+  owed += ms * speed / 1000;
+  while (owed >= 1 && performance.now() - started < FRAME_MS) { stepWorld(world); owed -= 1; ranSince++; }
+  if (owed > 1) owed = 1;      // the machine cannot keep up: drop the rest instead of piling it up
+  return owed;
+}
+
+// Copies the numbers of the world into `sim`, a few times each second. The page calls it once for each frame.
+export function refresh(now: number): void {
+  if (now - measuredAt < 250) return;
+  sim.ticksPerSecond = Math.round(ranSince * 1000 / (now - measuredAt));
+  ranSince = 0;
+  measuredAt = now;
+  showNumbers();
+}
+
+function showNumbers(): void {
+  if (!world) return;
+  sim.tick = world.tick;
+  sim.year = Math.floor(world.tick / FIXED.yearLength);
+  sim.wet = season(world.tick) > 0;
+}

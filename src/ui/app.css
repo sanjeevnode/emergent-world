@@ -1,0 +1,70 @@
+/* The island fills the window. Small sheets of white paper lie on its edges. Nothing is rounded. */
+:root {
+  --paper: #ffffff;
+  --panel: rgba(255, 255, 255, 0.95);
+  --ink: #2b2a27;
+  --ink-2: #5d5a54;
+  --rule: rgba(43, 42, 39, 0.14);
+  --wash: rgba(43, 42, 39, 0.06);
+  --leaf: #2f6b3c;                       /* what is switched on, and where the keyboard is */
+  --leaf-wash: rgba(47, 107, 60, 0.12);
+  --alarm: #a3261b;
+  --person: #d9552e;
+  --grazer: #b98a3e;
+  --predator: #4a4658;
+  --shadow: 0 1px 0 rgba(43, 42, 39, 0.05), 0 6px 22px rgba(60, 58, 40, 0.14);
+  --display: "Bricolage Grotesque Variable", "Instrument Sans Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --body: "Instrument Sans Variable", ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  --edge: 16px;                          /* distance of the panels from the window's edge */
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; border-radius: 0; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+body { font: 15px/1.45 var(--body); overscroll-behavior: none; }
+button, input, select { font: inherit; color: inherit; }
+h1, h2, p { margin: 0; }
+
+.panel { background: var(--panel); box-shadow: var(--shadow); backdrop-filter: blur(6px); }
+.title { font: 650 21px/1.15 var(--display); letter-spacing: -0.01em; }
+.quiet { font-size: 13.5px; color: var(--ink-2); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* a square button with a small drawing, or a word */
+.ib {
+  all: unset; box-sizing: border-box; min-width: 44px; height: 44px; padding: 0 2px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  cursor: pointer; color: var(--ink); transition: background 0.2s, color 0.2s;
+}
+.ib:hover { background: var(--wash); }
+.ib[aria-pressed="true"], .ib[aria-expanded="true"] { color: var(--leaf); background: var(--leaf-wash); }
+.ib:focus-visible { outline: 2px solid var(--leaf); outline-offset: -2px; }
+.ib.word { padding: 0 13px; font: 600 14.5px/1 var(--body); }
+.ib svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ib svg.solid { fill: currentColor; stroke-linejoin: round; }
+
+/* a button with a word, for an action */
+.btn {
+  all: unset; box-sizing: border-box; height: 36px; padding: 0 13px; display: inline-flex; align-items: center;
+  cursor: pointer; font: 600 14.5px/1 var(--body); background: var(--ink); color: var(--paper); transition: background 0.2s;
+}
+.btn:hover { background: #46443f; }
+.btn:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+.btn.plain { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+.btn.plain:hover { background: var(--wash); }
+
+.field {
+  height: 36px; width: 86px; padding: 0 9px; background: var(--paper); border: 0;
+  box-shadow: inset 0 0 0 1px var(--rule); font-variant-numeric: tabular-nums;
+}
+.field:focus-visible { outline: 2px solid var(--leaf); outline-offset: 0; }
+
+.sep { width: 1px; align-self: stretch; margin: 8px 4px; background: var(--rule); flex: none; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

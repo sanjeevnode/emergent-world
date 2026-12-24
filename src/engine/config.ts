@@ -1,0 +1,137 @@
+// Every number of the world's rules lives in this file.
+// SPECIES: one row for each kind of creature. FIXED: numbers that never change during a run.
+// LEVERS: numbers that you can change on the page or in the compare command.
+
+// ---------------------------------------------------------------------------------------------- names for ids
+
+export const PERSON = 0, GRAZER = 1, PREDATOR = 2;        // species ids. Also the row in SPECIES.
+export const WATER = 0, LAND = 1, MOUNTAIN = 2;           // terrain ids
+export const STARVED = 0, OLD = 1, SICK = 2, KILLED = 3;  // causes of death
+export const INSTINCT = 0, BLANK = 1, RULES = 2;          // values of the brainMode lever
+
+// ---------------------------------------------------------------------------------------------- species
+
+export type Species = {
+  name: string;
+  eatsPlants: boolean;
+  eats: number[];        // ids of the species it hunts
+  vision: number;        // cells it sees in each direction
+  steps: number;         // cells it can walk each tick
+  costTick: number;      // energy it pays each tick for being alive
+  costStep: number;      // energy it pays for each step
+  bite: number;          // plants it can eat each tick
+  maxEnergy: number;
+  startEnergy: number;   // energy of the creatures a new world starts with
+  birthAt: number;       // it splits in two when energy plus store reaches this
+  maxAge: number;        // ticks
+  attack: number;
+  defence: number;
+  teamwork: number;      // how much each friend next to it adds to its attack and defence
+  canWork: boolean;      // can work land, store food and learn skill
+};
+
+// To add a species: add a row. The code has no rule for one species by name.
+export const SPECIES: Species[] = [
+  { name: 'person',   eatsPlants: true,  eats: [GRAZER],         vision: 4, steps: 1, costTick: 1.0, costStep: 0.3,  bite: 4, maxEnergy: 100, startEnergy: 60, birthAt: 160, maxAge: 900, attack: 2, defence: 3, teamwork: 1.0, canWork: true },
+  { name: 'grazer',   eatsPlants: true,  eats: [],               vision: 3, steps: 1, costTick: 0.4, costStep: 0.1,  bite: 2, maxEnergy: 60,  startEnergy: 36, birthAt: 50,  maxAge: 500, attack: 0, defence: 1, teamwork: 0.3, canWork: false },
+  { name: 'predator', eatsPlants: false, eats: [GRAZER, PERSON], vision: 6, steps: 2, costTick: 0.8, costStep: 0.15, bite: 0, maxEnergy: 120, startEnergy: 72, birthAt: 100, maxAge: 700, attack: 3, defence: 4, teamwork: 0,   canWork: false },
+];
+
+// ---------------------------------------------------------------------------------------------- fixed numbers
+
+export const FIXED = {
+  plantCap: 20,          // the most plants one cell can hold
+  yearLength: 120,       // ticks in one year
+  tilledFade: 0.01,      // share of a field's "tilled" that fades each tick without work
+  wildBelow: 0.001,      // a field that has faded below this is wild land again
+  minSoil: 0.05,         // soil never gets worse than this
+  fertileReach: 10,      // cells from water at which the water no longer helps the land
+  workGain: 0.25,        // how much one tick of work adds to "tilled"
+  workCost: 0.5,         // energy for one tick of work
+  attackCost: 0.5,       // energy for one attack, hit or miss
+  meatShare: 0.6,        // share of the prey's energy that the hunter gets
+  hungryBelow: 0.9,      // a meat eater hunts when its energy is below this share of its maximum
+  storeDrag: 50,         // each 50 units of stored food make a step cost one more time its normal cost
+  ideaStep: 0.1,         // how much one idea adds to skill
+  crowdFree: 10,         // disease starts when more than this many of the own kind are near
+  crowdReach: 2,         // "near" for disease: this many cells in each direction
+  settleTicks: 20,       // a person that has not moved for this many ticks counts as settled
+  villageMin: 8,         // a village has at least this many settled people
+  villageReach: 2,       // settled people at most this many cells apart belong to one village
+  maxCreatures: 20000,   // no births above this number
+  lifespanSpread: 0.2,   // a creature's own lifespan differs from the maximum age by up to this share
+  droughtFactor: 0.2,    // rain during a drought, as a share of normal rain
+  droughtTicks: 300,
+  plagueFactor: 20,      // disease during a plague, as a multiple of normal disease
+  plagueTicks: 100,
+  measureEvery: 10,      // ticks between two records of the measurements
+  collapseDrop: 0.4,     // a collapse: the number of people fell by this share or more ...
+  collapseWindow: 300,   // ... within this many ticks
+  startPlants: 0.5,      // a new world's cells start with this share of the plants they could hold at their fertility
+} as const;
+
+// ---------------------------------------------------------------------------------------------- levers
+
+export type LeverName =
+  | 'size' | 'water' | 'mountains'
+  | 'rain' | 'seasonStrength'
+  | 'regrow' | 'farmGain' | 'soilWear' | 'soilRecover'
+  | 'storeCap' | 'spoilage' | 'ideaChance' | 'teachLoss' | 'copyChance' | 'skillGain'
+  | 'disease' | 'mutation' | 'huntPeople'
+  | 'brainMode' | 'startPeople' | 'startGrazers' | 'startPredators';
+
+export type LeverGroup = 'Map' | 'Climate' | 'Land' | 'People' | 'Life' | 'Start';
+
+export type Lever = {
+  name: LeverName;
+  label: string;
+  hint: string;
+  group: LeverGroup;
+  min: number;
+  max: number;
+  step: number;
+  def: number;                    // the default value
+  applies: 'now' | 'newWorld';    // 'now': changes the running world. 'newWorld': used when the next world is made.
+  choices?: string[];             // for a lever that is a choice, the word for each whole number from min to max
+};
+
+export const LEVER_GROUPS: LeverGroup[] = ['Climate', 'Land', 'People', 'Life', 'Map', 'Start'];
+
+// The page builds its sliders from this table, and the compare command reads its names and ranges from it.
+export const LEVERS: Lever[] = [
+  { name: 'rain',           label: 'Rain',            hint: 'How much it rains. Plants grow in step with rain.',                       group: 'Climate', min: 0,    max: 2,      step: 0.05,     def: 1,       applies: 'now' },
+  { name: 'seasonStrength', label: 'Season strength', hint: 'How different the dry and the wet half of the year are.',                group: 'Climate', min: 0,    max: 1,      step: 0.05,     def: 0.5,     applies: 'now' },
+
+  { name: 'regrow',         label: 'Plant regrowth',  hint: 'How fast plants grow back.',                                              group: 'Land',    min: 0,    max: 0.2,    step: 0.005,    def: 0.05,    applies: 'now' },
+  { name: 'farmGain',       label: 'Farming gain',    hint: 'How many times faster a worked field grows than wild land.',              group: 'Land',    min: 0,    max: 80,     step: 1,        def: 40,      applies: 'now' },
+  { name: 'soilWear',       label: 'Soil wear',       hint: 'How much a worked field tires its soil.',                                 group: 'Land',    min: 0,    max: 0.004,  step: 0.0001,   def: 0.0005,  applies: 'now' },
+  { name: 'soilRecover',    label: 'Soil recovery',   hint: 'How fast tired soil gets well again.',                                    group: 'Land',    min: 0,    max: 0.01,   step: 0.0005,   def: 0.002,   applies: 'now' },
+
+  { name: 'storeCap',       label: 'Storage size',    hint: 'How much food one family can put aside.',                                 group: 'People',  min: 0,    max: 400,    step: 10,       def: 200,     applies: 'now' },
+  { name: 'spoilage',       label: 'Spoilage',        hint: 'Share of the stored food that rots each tick.',                           group: 'People',  min: 0,    max: 0.02,   step: 0.0005,   def: 0.002,   applies: 'now' },
+  { name: 'ideaChance',     label: 'Idea chance',     hint: 'Chance that work on a field gives a new idea.',                           group: 'People',  min: 0,    max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
+  { name: 'teachLoss',      label: 'Teaching loss',   hint: 'Share of a parent\'s skill that a child does not get.',                   group: 'People',  min: 0,    max: 0.5,    step: 0.01,     def: 0.1,     applies: 'now' },
+  { name: 'copyChance',     label: 'Copy chance',     hint: 'Chance each tick that a person learns from the most skilled person it sees.', group: 'People', min: 0,  max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
+  { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows.',                          group: 'People',  min: 0,    max: 3,      step: 0.1,      def: 1,       applies: 'now' },
+
+  { name: 'disease',        label: 'Disease',         hint: 'Chance of death each tick, for each neighbour above ten.',                group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
+  { name: 'mutation',       label: 'Mutation',        hint: 'Size of the random change in a child\'s network.',                        group: 'Life',    min: 0,    max: 0.3,    step: 0.01,     def: 0.05,    applies: 'now' },
+  { name: 'huntPeople',     label: 'Predators hunt people', hint: 'If predators may attack people.',                                   group: 'Life',    min: 0,    max: 1,      step: 1,        def: 1,       applies: 'now', choices: ['no', 'yes'] },
+
+  { name: 'size',           label: 'Map size',        hint: 'Cells along one side of the island.',                                     group: 'Map',     min: 64,   max: 192,    step: 16,       def: 128,     applies: 'newWorld' },
+  { name: 'water',          label: 'Water',           hint: 'Share of the map that is water. Land near water is more fertile.',        group: 'Map',     min: 0.05, max: 0.5,    step: 0.01,     def: 0.2,     applies: 'newWorld' },
+  { name: 'mountains',      label: 'Mountains',       hint: 'Share of the map that is rock. Nothing grows or walks there.',            group: 'Map',     min: 0,    max: 0.3,    step: 0.01,     def: 0.08,    applies: 'newWorld' },
+
+  { name: 'brainMode',      label: 'Brains',          hint: 'instinct: networks start with basic instincts. blank: networks start random. rules: fixed rules and no network.', group: 'Start', min: 0, max: 2, step: 1, def: RULES, applies: 'newWorld', choices: ['instinct', 'blank', 'rules'] },
+  { name: 'startPeople',    label: 'People at the start',    hint: 'Each person stands for one family group.',                         group: 'Start',   min: 0,    max: 1000,   step: 10,       def: 200,     applies: 'newWorld' },
+  { name: 'startGrazers',   label: 'Grazers at the start',   hint: 'Animals that eat plants.',                                         group: 'Start',   min: 0,    max: 2000,   step: 10,       def: 0,       applies: 'newWorld' },
+  { name: 'startPredators', label: 'Predators at the start', hint: 'Animals that eat grazers and people.',                             group: 'Start',   min: 0,    max: 200,    step: 1,        def: 0,       applies: 'newWorld' },
+];
+
+export type Settings = Record<LeverName, number>;
+
+export function defaultSettings(): Settings {
+  const s = {} as Settings;
+  for (const lever of LEVERS) s[lever.name] = lever.def;
+  return s;
+}

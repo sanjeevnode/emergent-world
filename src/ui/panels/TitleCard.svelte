@@ -1,5 +1,9 @@
 <script lang="ts">
+  import { FIXED } from '../../engine/config.ts';
   import { cleanSeed, newWorld, sim } from '../sim.svelte.ts';
+
+  // One step of the world (one "tick") is one day: every creature acts once. Years and days are counted from 1.
+  const day = $derived(sim.tick % FIXED.yearLength + 1);
 
   let seedText = $state(String(sim.seed));
 
@@ -17,12 +21,12 @@
     <input id="seed" class="field" type="text" inputmode="numeric" autocomplete="off" bind:value={seedText} />
     <button class="btn" type="submit">New world</button>
   </form>
-  <p class="quiet num">
-    Year {sim.year}, tick {sim.tick.toLocaleString('en')}, {sim.wet ? 'wet' : 'dry'} season
+  <p class="quiet num" title="One day is one step of the world: every creature acts once. A year has {FIXED.yearLength} days.">
+    Year {sim.year + 1}, day {day}, {sim.wet ? 'wet' : 'dry'} season
   </p>
-  {#if sim.playing}
-    <p class="quiet num">{sim.ticksPerSecond} ticks each second</p>
-  {/if}
+  <p class="quiet num">
+    {sim.tick.toLocaleString('en')} days since the start{#if sim.playing}, {sim.ticksPerSecond} each second{/if}
+  </p>
 </section>
 
 <style>

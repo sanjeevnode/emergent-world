@@ -21,11 +21,11 @@
   <div class="events">
     <button class="btn" onclick={drought}>Drought</button>
     <p class="quiet num">
-      {sim.droughtLeft > 0 ? `${sim.droughtLeft} ticks left` : `Rain times ${FIXED.droughtFactor} for ${FIXED.droughtTicks} ticks`}
+      {sim.droughtLeft > 0 ? `${sim.droughtLeft} days left` : `Rain times ${FIXED.droughtFactor} for ${FIXED.droughtTicks} days`}
     </p>
     <button class="btn" onclick={plague}>Plague</button>
     <p class="quiet num">
-      {sim.plagueLeft > 0 ? `${sim.plagueLeft} ticks left` : `Disease times ${FIXED.plagueFactor} for ${FIXED.plagueTicks} ticks`}
+      {sim.plagueLeft > 0 ? `${sim.plagueLeft} days left` : `Disease times ${FIXED.plagueFactor} for ${FIXED.plagueTicks} days`}
     </p>
   </div>
 

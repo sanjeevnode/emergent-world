@@ -13,7 +13,7 @@
       <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.play} /></svg>
     </button>
   {/if}
-  <button class="ib" aria-label="One tick" title="One tick" onclick={stepOnce}>
+  <button class="ib" aria-label="One day" title="One day" onclick={stepOnce}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.step} /></svg>
   </button>
   <span class="sep"></span>

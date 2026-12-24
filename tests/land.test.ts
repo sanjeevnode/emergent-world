@@ -40,7 +40,7 @@ test('wild plants grow slowly', () => {
 });
 
 test('a worked field grows 41 times faster', () => {
-  const w = flatWorld(8);
+  const w = flatWorld(8, { farmGain: 40 });
   const i = cellAt(w, 3, 3), j = cellAt(w, 4, 4);
   w.fertility[i] = 1; w.soil[i] = 1; w.tilled[i] = 1; w.fieldSkill[i] = 0; w.plants[i] = 0;
   w.fertility[j] = 1; w.soil[j] = 1; w.tilled[j] = 1; w.fieldSkill[j] = 1; w.plants[j] = 0;
@@ -50,12 +50,12 @@ test('a worked field grows 41 times faster', () => {
 });
 
 test('worked soil settles near 0.75', () => {
-  const w = flatWorld(8);
+  const w = flatWorld(8, { soilRecover: 0.002, soilWear: 0.0005 });
   const i = cellAt(w, 3, 3);
   for (let t = 0; t < 5000; t++) { w.tilled[i] = 1; growLand(w); }
   expect(Math.abs(w.soil[i] - 0.75)).toBeLessThan(0.01);
 
-  const hard = flatWorld(8, { soilWear: 0.002 });
+  const hard = flatWorld(8, { soilRecover: 0.002, soilWear: 0.002 });
   for (let t = 0; t < 5000; t++) { hard.tilled[i] = 1; growLand(hard); }
   expect(hard.soil[i]).toBe(FIXED.minSoil);
 });
@@ -65,7 +65,7 @@ test('a field fades without work', () => {
   const i = cellAt(w, 3, 3);
   w.tilled[i] = 1;
   growLand(w);
-  expect(w.tilled[i]).toBeCloseTo(0.99, 12);
+  expect(w.tilled[i]).toBeCloseTo(1 - FIXED.tilledFade, 12);
 });
 
 test('one step is one tick', () => {

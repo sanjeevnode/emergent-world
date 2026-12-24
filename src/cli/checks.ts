@@ -10,14 +10,24 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Measurement } from '../engine/measure.ts';
 import { measureSpeed } from './bench.ts';
-import { experiment } from './experiment.ts';
+import { experiment as runExperiment } from './experiment.ts';
+import type { Comparison } from './experiment.ts';
 import { mean, spread, summarise } from './stats.ts';
 
 type Result = { check: string; target: string; measured: string; pass: boolean };
+
+// Two checks that need the same comparison share one run of it.
+const running = new Map<string, Promise<Comparison>>();
+function experiment(commandLine: string): Promise<Comparison> {
+  let run = running.get(commandLine);
+  if (!run) { run = runExperiment(commandLine); running.set(commandLine, run); }
+  return run;
+}
 type Saved = Result & { when: string };
 
 const show = (v: number): string => {
   const size = Math.abs(v);
+  if (size === 0) return '0';
   return v.toFixed(size >= 100 ? 0 : size >= 10 ? 1 : size >= 1 ? 2 : 3);
 };
 const plusMinus = (values: number[]): string => `${show(mean(values))} ± ${show(spread(values))}`;
@@ -86,6 +96,37 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
       target: 'at tick 10,000 at least 70% of the people of `rules` mode, on 4 of 5 seeds',
       measured: `rules: ${plusMinus(rules)} people. blank: ${plusMinus(blank)} people (${blank.map(show).join(', ')}). ${good} of 5 seeds reach ${show(needed)}.`,
       pass: good >= 4,
+    };
+  },
+
+  5: async () => {
+    const ticks = 10000;
+    // baseline: the default world with farming. changed: the same world where a field grows no faster than wild land.
+    const r = await experiment(`farmGain=0 --base startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const [farm, wild] = r.histories;
+    const settledFarm = levels(farm, ticks, 'settledShare'), settledWild = levels(wild, ticks, 'settledShare');
+    const peopleFarm = levels(farm, ticks, 'people'), peopleWild = levels(wild, ticks, 'people');
+    return {
+      check: 'Farming appears only when it pays (people and plants only).',
+      target: 'with farming: more than 30% of the people settled at tick 10,000, and more people. With farming gain 0: fewer than 5% settled.',
+      measured: `with farming: ${percent(mean(settledFarm))} settled (${settledFarm.map(percent).join(', ')}), ${plusMinus(peopleFarm)} people. `
+        + `farming gain 0: ${percent(mean(settledWild))} settled (${settledWild.map(percent).join(', ')}), ${plusMinus(peopleWild)} people.`,
+      pass: mean(settledFarm) > 0.3 && mean(peopleFarm) > mean(peopleWild) && mean(settledWild) < 0.05,
+    };
+  },
+
+  6: async () => {
+    const ticks = 10000;
+    const r = await experiment(`farmGain=0 --base startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const villagesFarm = levels(r.histories[0], ticks, 'villages'), villagesWild = levels(r.histories[1], ticks, 'villages');
+    const largest = levels(r.histories[0], ticks, 'largestVillage');
+    const seedsWithVillages = villagesFarm.filter(v => v >= 1).length;
+    return {
+      check: 'Villages appear with the default settings, and not with farming gain 0 (people and plants only).',
+      target: 'at least one village at tick 10,000 on 4 of 5 seeds. None with farming gain 0.',
+      measured: `with farming: ${villagesFarm.map(show).join(', ')} villages (the largest has ${largest.map(show).join(', ')} people). `
+        + `farming gain 0: ${villagesWild.map(show).join(', ')} villages.`,
+      pass: seedsWithVillages >= 4 && Math.max(...villagesWild) < 0.1,
     };
   },
 

@@ -7,7 +7,7 @@
 
 import { BLANK, GRAZER, INSTINCT_START, PERSON, PREDATOR, RULES, RULES_DRIVES, SPECIES } from './config.ts';
 import { rand, randTri } from './rng.ts';
-import { INPUTS, I_PLANTS } from './senses.ts';
+import { INPUTS, I_ENERGY, I_PLANTS, I_SOIL, I_TILLED } from './senses.ts';
 import type { World } from './world.ts';
 
 export const HIDDEN = 12;
@@ -90,7 +90,10 @@ export function rulesOutputs(species: number, inputs: Float64Array, out: Float64
   // A plant eater walks on only while its own cell is almost bare. On a cell with food it stays and eats.
   const plantsHere = (inputs[I_PLANTS] + 1) / 2;
   out[O_WANDER] = !kind.eatsPlants || plantsHere < RULES_DRIVES.wanderBelow ? RULES_DRIVES.wander : 0;
-  out[O_WORK] = -1;
+  // The one fixed farming rule: a fed person on good soil keeps its cell tilled.
+  const energy = (inputs[I_ENERGY] + 1) / 2, soil = (inputs[I_SOIL] + 1) / 2, tilled = (inputs[I_TILLED] + 1) / 2;
+  const works = kind.canWork && energy > RULES_DRIVES.workAboveEnergy && soil > RULES_DRIVES.workAboveSoil && tilled < RULES_DRIVES.workBelowTilled;
+  out[O_WORK] = works ? 1 : -1;
 }
 
 // ---------------------------------------------------------------------------------------------- the networks

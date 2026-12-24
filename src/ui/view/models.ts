@@ -103,3 +103,28 @@ export function predator(): THREE.BufferGeometry {
     ...legs,
   ]);
 }
+
+// A field: a low bed of worked soil.
+export function fieldBed(): THREE.BufferGeometry {
+  return part(box(0.94, 0.07, 0.94), PAINT.soil, { y: 0.035 });
+}
+
+// The crop on a field: two rows of shoots.
+export function crop(): THREE.BufferGeometry {
+  const shoots: THREE.BufferGeometry[] = [];
+  for (const x of [-0.24, 0.24]) {
+    for (const z of [-0.3, 0, 0.3]) {
+      shoots.push(part(new THREE.ConeGeometry(0.1, 0.44, 4), z === 0 ? PAINT.cropGold : PAINT.cropGreen, { x, y: 0.22, z }));
+    }
+  }
+  return mergeGeometries(shoots);
+}
+
+// A hut. It is drawn where a person has settled. The world's rules have no buildings: this is only a picture of "settled".
+export function hut(): THREE.BufferGeometry {
+  return mergeGeometries([
+    part(box(0.5, 0.32, 0.44), PAINT.hutWall, { y: 0.16 }),
+    part(new THREE.ConeGeometry(0.46, 0.3, 4), PAINT.hutRoof, { y: 0.47, turn: Math.PI / 4 }),
+    part(box(0.12, 0.2, 0.03), PAINT.hutDoor, { y: 0.1, z: 0.225 }),
+  ]);
+}

@@ -5,6 +5,7 @@ import { FIXED, GRAZER, LEVERS, PERSON, PREDATOR, SPECIES, defaultSettings } fro
 import type { LeverName } from '../engine/config.ts';
 import { addEvent } from '../engine/events.ts';
 import { season } from '../engine/land.ts';
+import { findVillages } from '../engine/measure.ts';
 import type { Measurement } from '../engine/measure.ts';
 import { makeSenses, sense } from '../engine/senses.ts';
 import { stepWorld } from '../engine/step.ts';
@@ -186,7 +187,32 @@ function showNumbers(): void {
   thin(world.history, MOST_RECORDS);
   const records = world.history;
   sim.lastRecord = records.length > 0 ? records[records.length - 1].tick : 0;
+  showVillages(world);
   showInspected(world);
+}
+
+// How many tags of villages are shown at most: the largest villages.
+const MOST_VILLAGE_TAGS = 12;
+
+// A village gets its name from its place on the map, like a square on a paper map: column letter, row number.
+function villageName(w: World, x: number, y: number): string {
+  const block = w.size / 8;
+  return String.fromCharCode(65 + Math.min(7, Math.floor(x / block))) + (Math.min(7, Math.floor(y / block)) + 1);
+}
+
+// Puts a tag on each of the largest villages. A village is a measurement (see findVillages), not a thing in the rules.
+function showVillages(w: World): void {
+  const tags: Tag[] = [];
+  const used = new Set<string>();
+  for (const village of findVillages(w)) {
+    // villages that lie close together share one tag: the larger one comes first and keeps it
+    const key = 'village-' + Math.floor(village.x / 8) + '-' + Math.floor(village.y / 8);
+    if (used.has(key)) continue;
+    used.add(key);
+    tags.push({ key, title: 'Village ' + villageName(w, village.x, village.y), detail: village.size + ' people', slot: -1, x: village.x, y: village.y });
+    if (tags.length === MOST_VILLAGE_TAGS) break;
+  }
+  sim.tags = [...tags, ...sim.tags.filter(tag => tag.key === 'creature')];
 }
 
 // Reads the inspected creature. sense() and think() only read the world, so this changes nothing in the run.

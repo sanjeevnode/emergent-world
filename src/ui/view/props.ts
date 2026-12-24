@@ -2,9 +2,9 @@
 // Each kind is one "instanced" mesh: one shape, drawn many times at once, which is fast.
 
 import * as THREE from 'three';
-import { FIXED, LAND, MOUNTAIN } from '../../engine/config.ts';
+import { FIXED, LAND, MOUNTAIN, PERSON } from '../../engine/config.ts';
 import type { World } from '../../engine/world.ts';
-import { bush, pineTree, rock, roundTree } from './models.ts';
+import { bush, crop, fieldBed, hut, pineTree, rock, roundTree } from './models.ts';
 import { fleck } from './terrain.ts';
 import type { Terrain } from './terrain.ts';
 
@@ -37,6 +37,9 @@ export class Props {
   readonly group = new THREE.Group();
   private plants: Plant[] = [];
   private rocks: THREE.InstancedMesh;
+  private beds: THREE.InstancedMesh;      // one on each cell that is a field
+  private crops: THREE.InstancedMesh;     // and the crop on it
+  private huts: THREE.InstancedMesh;      // one for each settled person
   private terrain: Terrain;
   private size: number;
 
@@ -71,6 +74,14 @@ export class Props {
     });
     this.group.add(this.rocks);
 
+    let land = 0;
+    for (let i = 0; i < size * size; i++) if (w.terrain[i] === LAND) land++;
+    this.beds = instanced(fieldBed(), land);
+    this.crops = instanced(crop(), land);
+    this.huts = instanced(hut(), w.cap);
+    this.beds.castShadow = false;           // a flat bed throws no shadow worth drawing
+    this.group.add(this.beds, this.crops, this.huts);
+
     this.update(w);
   }
 
@@ -91,10 +102,42 @@ export class Props {
       }
       mesh.instanceMatrix.needsUpdate = true;
     }
+
+    // Fields: a bed on each cell that is tilled enough, and a crop as high as the plants that stand on it.
+    const heights = this.terrain.cellHeight;
+    let fields = 0;
+    for (let i = 0; i < size * size; i++) {
+      if (w.tilled[i] <= FIXED.fieldAbove) continue;
+      const x = i % size, y = (i - x) / size;
+      place(this.beds, fields, x + 0.5 - half, heights[i], y + 0.5 - half, 1, 0);
+      const grown = Math.sqrt(Math.min(1, w.plants[i] / FIXED.plantCap));
+      place(this.crops, fields, x + 0.5 - half, heights[i] + 0.06, y + 0.5 - half, 0.35 + 0.65 * grown, 0);
+      fields++;
+    }
+    this.beds.count = fields;
+    this.crops.count = fields;
+    this.beds.instanceMatrix.needsUpdate = true;
+    this.crops.instanceMatrix.needsUpdate = true;
+
+    // Huts: one for each person that has not moved for FIXED.settleTicks ticks.
+    // It stands in the corner of the cell across from the person, so that both can be seen.
+    let huts = 0;
+    for (let i = 0; i < w.cap; i++) {
+      if (!w.alive[i] || w.species[i] !== PERSON || w.still[i] < FIXED.settleTicks) continue;
+      const id = w.id[i];
+      const cell = w.y[i] * size + w.x[i];
+      place(this.huts, huts++,
+        w.x[i] + 0.5 - (fleck(id * 3 + 1) - 0.5) * 0.6 - half,
+        heights[cell],
+        w.y[i] + 0.5 - (fleck(id * 5 + 2) - 0.5) * 0.6 - half,
+        1.3, fleck(id * 11) * 6.283);
+    }
+    this.huts.count = huts;
+    this.huts.instanceMatrix.needsUpdate = true;
   }
 
   dispose(): void {
-    for (const mesh of [...this.plants.map(p => p.mesh), this.rocks]) {
+    for (const mesh of [...this.plants.map(p => p.mesh), this.rocks, this.beds, this.crops, this.huts]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
     }

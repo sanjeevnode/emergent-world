@@ -30,6 +30,14 @@ export const PAINT = {
   bush: [0x8cc460, 0x7dba56, 0x98cc6a],
   stone: [0xb7b1a7, 0xc9c4ba],
 
+  // fields and huts
+  soil: 0x9a6b43,
+  cropGreen: 0x8fbf4a,
+  cropGold: 0xe6bd3f,
+  hutWall: 0xf3e7d0,
+  hutRoof: 0xc65a3c,
+  hutDoor: 0x6b4a33,
+
   // creatures
   tunic: 0xd9552e,
   skin: 0xe9b991,

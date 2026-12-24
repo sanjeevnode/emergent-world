@@ -27,6 +27,20 @@
     "pass": true,
     "when": "2026-12-24"
   },
+  "5": {
+    "check": "Farming appears only when it pays (people and plants only).",
+    "target": "with farming: more than 30% of the people settled at tick 10,000, and more people. With farming gain 0: fewer than 5% settled.",
+    "measured": "with farming: 62% settled (62%, 64%, 62%, 57%, 65%), 4209 ± 779 people. farming gain 0: 1% settled (1%, 0%, 1%, 1%, 0%), 183 ± 9.00 people.",
+    "pass": true,
+    "when": "2026-12-24"
+  },
+  "6": {
+    "check": "Villages appear with the default settings, and not with farming gain 0 (people and plants only).",
+    "target": "at least one village at tick 10,000 on 4 of 5 seeds. None with farming gain 0.",
+    "measured": "with farming: 5.41, 7.40, 8.09, 7.01, 5.22 villages (the largest has 946, 927, 1228, 1225, 1574 people). farming gain 0: 0, 0, 0, 0, 0 villages.",
+    "pass": true,
+    "when": "2026-12-24"
+  },
   "11": {
     "check": "Speed: at least 60 ticks each second with 3,000 creatures.",
     "target": "60 or more",

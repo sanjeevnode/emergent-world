@@ -32,6 +32,9 @@ export type Measurement = {
   collapses: number;         // how often the number of people fell by 40% or more within 300 ticks, since the start
 };
 
+// One village: where its middle is and how many people it has.
+export type Village = { x: number; y: number; size: number };
+
 export const MEASURE_KEYS: (keyof Measurement)[] = [
   'tick', 'people', 'grazers', 'predators', 'birthsPeople', 'birthsGrazers', 'birthsPredators',
   'starved', 'old', 'sick', 'killed', 'deathsGrazers', 'deathsPredators',
@@ -54,6 +57,42 @@ export function gini(values: Float64Array, n: number): number {
 }
 
 let wealth = new Float64Array(1024);      // working space for the Gini index
+let seen = new Uint8Array(1024);          // working space for findVillages: 1 for each person already put into a group
+let queue = new Int32Array(1024);
+
+// A village is not a thing in the rules. It is only this measurement:
+// a group of at least FIXED.villageMin settled people, each at most FIXED.villageReach cells from another one of the group.
+// (A person is settled when it has not moved for FIXED.settleTicks ticks.) The largest village comes first.
+export function findVillages(w: World): Village[] {
+  if (seen.length < w.cap) { seen = new Uint8Array(w.cap); queue = new Int32Array(w.cap); }
+  seen.fill(0);
+  const settled = (i: number) => w.species[i] === PERSON && w.still[i] >= FIXED.settleTicks;
+  const reach = FIXED.villageReach;
+  const villages: Village[] = [];
+
+  for (let first = 0; first < w.cap; first++) {
+    if (!w.alive[first] || seen[first] || !settled(first)) continue;
+    // collect everybody who can be reached from this person through settled neighbours
+    let head = 0, tail = 0, sumX = 0, sumY = 0;
+    queue[tail++] = first;
+    seen[first] = 1;
+    while (head < tail) {
+      const i = queue[head++];
+      sumX += w.x[i];
+      sumY += w.y[i];
+      for (let y = w.y[i] - reach; y <= w.y[i] + reach; y++) {
+        for (let x = w.x[i] - reach; x <= w.x[i] + reach; x++) {
+          if (x < 0 || y < 0 || x >= w.size || y >= w.size) continue;
+          for (let j = w.cellHead[y * w.size + x]; j >= 0; j = w.nextInCell[j]) {
+            if (!seen[j] && settled(j)) { seen[j] = 1; queue[tail++] = j; }
+          }
+        }
+      }
+    }
+    if (tail >= FIXED.villageMin) villages.push({ x: Math.round(sumX / tail), y: Math.round(sumY / tail), size: tail });
+  }
+  return villages.sort((a, b) => b.size - a.size);
+}
 
 // Reads the measurements from the world. It changes nothing.
 export function measure(w: World): Measurement {
@@ -72,6 +111,7 @@ export function measure(w: World): Measurement {
   let tilledCells = 0;
   for (let c = 0; c < w.tilled.length; c++) if (w.tilled[c] > FIXED.fieldAbove) tilledCells++;
 
+  const villages = findVillages(w);
   const deaths = w.tally.deaths;
   const allDeaths = (species: number) => deaths[species * 4 + STARVED] + deaths[species * 4 + OLD] + deaths[species * 4 + SICK] + deaths[species * 4 + KILLED];
   return {
@@ -88,8 +128,8 @@ export function measure(w: World): Measurement {
     killed: deaths[PERSON * 4 + KILLED],
     deathsGrazers: allDeaths(GRAZER),
     deathsPredators: allDeaths(PREDATOR),
-    villages: 0,
-    largestVillage: 0,
+    villages: villages.length,
+    largestVillage: villages.length > 0 ? villages[0].size : 0,
     settledShare: people > 0 ? settled / people : 0,
     workShare: w.tally.personTicks > 0 ? w.tally.workTicks / w.tally.personTicks : 0,
     meanSkill: people > 0 ? skillSum / people : 0,

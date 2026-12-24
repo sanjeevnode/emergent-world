@@ -42,7 +42,9 @@ export const SPECIES: Species[] = [
 export const FIXED = {
   plantCap: 20,          // the most plants one cell can hold
   yearLength: 120,       // ticks in one year
-  tilledFade: 0.01,      // share of a field's "tilled" that fades each tick without work
+  // Tuned in step 5 (design value: 0.01). With slow fading, one family kept several fields and walked between them,
+  // and nobody settled. With 0.05 a field is only worth having if somebody stays on it.
+  tilledFade: 0.05,      // share of a field's "tilled" that fades each tick without work
   wildBelow: 0.001,      // a field that has faded below this is wild land again
   minSoil: 0.05,         // soil never gets worse than this
   fertileReach: 10,      // cells from water at which the water no longer helps the land
@@ -82,6 +84,10 @@ export const RULES_DRIVES = {
   flee: -1,              // go away from what eats it
   wander: 0.5,           // keep walking ...
   wanderBelow: 0.05,     // ... but only while its own cell has less than this share of the plants a cell can hold
+  // the one fixed farming rule: a person works its cell when all three are true
+  workAboveEnergy: 0.5,  // its energy is above this share of the maximum
+  workAboveSoil: 0.3,    // the soil of the cell is better than this
+  workBelowTilled: 0.75, // the cell is tilled less than this
 } as const;
 
 // What the networks of the 'instinct' brain mode start with. After the start, evolution changes all of it freely.
@@ -129,8 +135,10 @@ export const LEVERS: Lever[] = [
   { name: 'seasonStrength', label: 'Season strength', hint: 'How different the dry and the wet half of the year are.',                group: 'Climate', min: 0,    max: 1,      step: 0.05,     def: 0.5,     applies: 'now' },
 
   { name: 'regrow',         label: 'Plant regrowth',  hint: 'How fast plants grow back.',                                              group: 'Land',    min: 0,    max: 0.2,    step: 0.005,    def: 0.05,    applies: 'now' },
-  { name: 'farmGain',       label: 'Farming gain',    hint: 'How many times faster a worked field grows than wild land.',              group: 'Land',    min: 0,    max: 80,     step: 1,        def: 40,      applies: 'now' },
-  { name: 'soilWear',       label: 'Soil wear',       hint: 'How much a worked field tires its soil.',                                 group: 'Land',    min: 0,    max: 0.004,  step: 0.0001,   def: 0.0005,  applies: 'now' },
+  // farmGain and soilWear were tuned in step 5 (design values: 40 and 0.0005). With those, a family that works its field
+  // all the time could live only on the very best cells, and settled farming died out when the soil wore down.
+  { name: 'farmGain',       label: 'Farming gain',    hint: 'How many times faster a worked field grows than wild land.',              group: 'Land',    min: 0,    max: 120,    step: 1,        def: 60,      applies: 'now' },
+  { name: 'soilWear',       label: 'Soil wear',       hint: 'How much a worked field tires its soil.',                                 group: 'Land',    min: 0,    max: 0.004,  step: 0.0001,   def: 0.0003,  applies: 'now' },
   { name: 'soilRecover',    label: 'Soil recovery',   hint: 'How fast tired soil gets well again.',                                    group: 'Land',    min: 0,    max: 0.01,   step: 0.0005,   def: 0.002,   applies: 'now' },
 
   { name: 'storeCap',       label: 'Storage size',    hint: 'How much food one family can put aside.',                                 group: 'People',  min: 0,    max: 400,    step: 10,       def: 200,     applies: 'now' },

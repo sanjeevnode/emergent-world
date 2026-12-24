@@ -2,7 +2,7 @@
 // Each rule is one small function.
 
 import { FIXED, OLD, SPECIES, STARVED } from './config.ts';
-import { O_WANDER, inheritBrain } from './brain.ts';
+import { O_WANDER, O_WORK, inheritBrain } from './brain.ts';
 import { DIR_X, DIR_Y, moveTo, remove, spawn, walkable } from './creatures.ts';
 import { randInt } from './rng.ts';
 import type { Senses } from './senses.ts';
@@ -62,6 +62,17 @@ function walk(w: World, i: number, s: Senses, out: Float64Array): number {
     taken++;
   }
   return taken;
+}
+
+// Works the cell it stands on. The cell becomes more of a field, and remembers the skill of the one who worked it.
+// A field grows far more food (see growLand), but only while somebody keeps working it, and it wears the soil.
+export function work(w: World, i: number): void {
+  const cell = w.y[i] * w.size + w.x[i];
+  const tilled = w.tilled[cell] + FIXED.workGain;
+  w.tilled[cell] = tilled > 1 ? 1 : tilled;
+  w.fieldSkill[cell] = w.skill[i];
+  w.worked[i] = 1;
+  w.tally.workTicks++;
 }
 
 // Eats plants from its own cell: up to its bite, up to what is there, up to what it can hold.
@@ -145,14 +156,22 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
   w.worked[i] = 0;
   w.movedX[i] = 0;
   w.movedY[i] = 0;
-  const steps = walk(w, i, s, out);
-  if (steps > 0) {
-    const walking = stepCost(w, i) * steps;
-    cost += walking;
-    w.ledger.moving += walking;
-    w.still[i] = 0;
-  } else {
+  if (kind.canWork && out[O_WORK] > 0) {
+    // the work switch is on: it works the land in this tick and does not walk
+    work(w, i);
+    cost += FIXED.workCost;
+    w.ledger.working += FIXED.workCost;
     w.still[i]++;
+  } else {
+    const steps = walk(w, i, s, out);
+    if (steps > 0) {
+      const walking = stepCost(w, i) * steps;
+      cost += walking;
+      w.ledger.moving += walking;
+      w.still[i] = 0;
+    } else {
+      w.still[i]++;
+    }
   }
 
   eatPlants(w, i);

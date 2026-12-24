@@ -1,11 +1,13 @@
 // The page's side of the simulation: which world runs, how fast, and the numbers that the panels show.
 
-import { FIXED, defaultSettings } from '../engine/config.ts';
+import { FIXED, GRAZER, PERSON, PREDATOR, defaultSettings } from '../engine/config.ts';
 import type { Settings } from '../engine/config.ts';
 import { season } from '../engine/land.ts';
+import type { Measurement } from '../engine/measure.ts';
 import { stepWorld } from '../engine/step.ts';
 import { createWorld } from '../engine/world.ts';
 import type { World } from '../engine/world.ts';
+import { thin } from './chart.ts';
 
 export const SPEEDS = [
   { label: 'Slow', ticksPerSecond: 3 },
@@ -19,6 +21,9 @@ export const SPEEDS = [
 const FRAME_MS = 12;
 const FRAME_MS_MAX = 24;
 
+// The charts keep at most this many records. Above it, the history keeps every second one.
+const MOST_RECORDS = 4000;
+
 // What the panels show. Only plain values. The world itself is kept outside:
 // Svelte would wrap its large arrays to watch them, and that would make every read slow.
 export const sim = $state({
@@ -30,6 +35,12 @@ export const sim = $state({
   wet: false,            // true in the wet half of the year
   ticksPerSecond: 0,     // measured
   worldVersion: 0,       // goes up by one for each new world, so the page knows it has to rebuild the island
+  people: 0,
+  grazers: 0,
+  predators: 0,
+  full: false,           // true when the world holds as many creatures as it can
+  lastRecord: 0,         // tick of the newest record of the measurements. The charts redraw when it changes.
+  showCharts: false,
 });
 
 let world: World | null = null;
@@ -40,6 +51,11 @@ let measuredAt = 0;
 
 export function getWorld(): World | null {
   return world;
+}
+
+// The records of the measurements, oldest first.
+export function getHistory(): Measurement[] {
+  return world ? world.history : [];
 }
 
 // Any text or number becomes a whole number that the generator accepts.
@@ -103,4 +119,11 @@ function showNumbers(): void {
   sim.tick = world.tick;
   sim.year = Math.floor(world.tick / FIXED.yearLength);
   sim.wet = season(world.tick) > 0;
+  sim.people = world.speciesCount[PERSON];
+  sim.grazers = world.speciesCount[GRAZER];
+  sim.predators = world.speciesCount[PREDATOR];
+  sim.full = world.full;
+  thin(world.history, MOST_RECORDS);
+  const records = world.history;
+  sim.lastRecord = records.length > 0 ? records[records.length - 1].tick : 0;
 }

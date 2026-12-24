@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import type { World } from '../../engine/world.ts';
+import { Critters } from './critters.ts';
 import { PAINT } from './palette.ts';
 import { Props } from './props.ts';
 import { Terrain } from './terrain.ts';
@@ -24,6 +25,9 @@ export class IslandView {
   private sun = new THREE.DirectionalLight(PAINT.sun, 2.5);
   private terrain: Terrain | null = null;
   private props: Props | null = null;
+  private critters: Critters | null = null;
+  private shownTick = -1;                 // what the creatures on screen were last drawn from
+  private shownAlpha = -1;
 
   private target = new THREE.Vector3();   // the point on the ground in the middle of the screen
   private zoom = 4;                       // screen pixels for one cell
@@ -94,7 +98,9 @@ export class IslandView {
     this.size = w.size;
     this.terrain = new Terrain(w);
     this.props = new Props(w, this.terrain);
-    this.scene.add(this.terrain.group, this.props.group);
+    this.critters = new Critters(w, this.terrain);
+    this.scene.add(this.terrain.group, this.props.group, this.critters.group);
+    this.shownTick = -1;
 
     // the sun's shadow picture has to cover the whole island
     const reach = w.size * 0.75;
@@ -110,10 +116,15 @@ export class IslandView {
   }
 
   // Copies the state of the world into the picture.
-  // alpha: the part of the current tick that has passed, 0 to 1 (used from step 2 on, to slide the creatures).
+  // alpha: the part of the next tick that has passed, 0 to 1. The creatures slide along their last move by it.
   sync(w: World, alpha: number): void {
-    void alpha;
-    if (!this.terrain || !this.props) return;
+    if (!this.terrain || !this.props || !this.critters) return;
+    if (w.tick !== this.shownTick || alpha !== this.shownAlpha) {
+      this.critters.update(w, alpha);
+      this.shownTick = w.tick;
+      this.shownAlpha = alpha;
+      this.needsRender = true;
+    }
     const now = performance.now();
     if (w.tick !== this.paintedTick && now - this.paintedAt >= REPAINT_MS) {
       this.terrain.paint(w);
@@ -170,6 +181,7 @@ export class IslandView {
   private clear(): void {
     if (this.terrain) { this.scene.remove(this.terrain.group); this.terrain.dispose(); this.terrain = null; }
     if (this.props) { this.scene.remove(this.props.group); this.props.dispose(); this.props = null; }
+    if (this.critters) { this.scene.remove(this.critters.group); this.critters.dispose(); this.critters = null; }
   }
 
   // Moves the picture by this many screen pixels.

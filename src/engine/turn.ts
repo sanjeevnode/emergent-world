@@ -1,0 +1,165 @@
+// One creature's turn in one tick: work or walk, eat, pay, die or split.
+// Each rule is one small function.
+
+import { FIXED, OLD, SPECIES, STARVED } from './config.ts';
+import { O_WANDER } from './brain.ts';
+import { DIR_X, DIR_Y, moveTo, remove, spawn, walkable } from './creatures.ts';
+import { randInt } from './rng.ts';
+import type { Senses } from './senses.ts';
+import type { World } from './world.ts';
+
+// 1 / square root of 2. A diagonal step is longer than a straight one, so its fit to the wanted direction counts for less.
+const DIAGONAL = 0.7071067811865476;
+
+// What one step costs this creature now. A family that carries a store pays more:
+// so staying in one place is not a rule, it just becomes cheaper than moving.
+export function stepCost(w: World, i: number): number {
+  const kind = SPECIES[w.species[i]];
+  return kind.canWork ? kind.costStep * (1 + w.store[i] / FIXED.storeDrag) : kind.costStep;
+}
+
+// Walks up to as many steps as the species can. Returns the number of steps taken.
+//
+// Each drive is an arrow toward its target, as long as the brain's output for it (a negative output points away).
+// The creature adds the arrows and takes the neighbour cell that fits the sum best.
+// Nobody tells it what is food and what is danger: the outputs decide that.
+function walk(w: World, i: number, s: Senses, out: Float64Array): number {
+  const steps = SPECIES[w.species[i]].steps;
+  let taken = 0;
+  for (let n = 0; n < steps; n++) {
+    const x = w.x[i], y = w.y[i];
+
+    let ax = out[O_WANDER] * w.headX[i], ay = out[O_WANDER] * w.headY[i];
+    for (let t = 0; t < 4; t++) {
+      if (!s.has[t]) continue;
+      const dx = s.targetX[t] - x, dy = s.targetY[t] - y;
+      const far = Math.max(Math.abs(dx), Math.abs(dy));
+      if (far === 0) continue;                       // it stands on the target: no pull
+      ax += out[t] * dx / far;
+      ay += out[t] * dy / far;
+    }
+    if (Math.abs(ax) < FIXED.stayBelow && Math.abs(ay) < FIXED.stayBelow) break;
+
+    let best = -1, bestFit = 0;
+    for (let d = 0; d < 8; d++) {
+      if (!walkable(w, x + DIR_X[d], y + DIR_Y[d])) continue;
+      let fit = ax * DIR_X[d] + ay * DIR_Y[d];
+      if (DIR_X[d] !== 0 && DIR_Y[d] !== 0) fit *= DIAGONAL;
+      if (fit > bestFit) { bestFit = fit; best = d; }
+    }
+    if (best < 0) {
+      // Water, rock or the edge is in the way. It turns to a new random heading, or it would push against the wall forever.
+      const way = randInt(w.rng, 8);
+      w.headX[i] = DIR_X[way];
+      w.headY[i] = DIR_Y[way];
+      break;
+    }
+    moveTo(w, i, x + DIR_X[best], y + DIR_Y[best]);
+    w.headX[i] = DIR_X[best];
+    w.headY[i] = DIR_Y[best];
+    w.movedX[i] += DIR_X[best];
+    w.movedY[i] += DIR_Y[best];
+    taken++;
+  }
+  return taken;
+}
+
+// Eats plants from its own cell: up to its bite, up to what is there, up to what it can hold.
+// Food above the maximum energy goes into the store (people only).
+export function eatPlants(w: World, i: number): void {
+  const kind = SPECIES[w.species[i]];
+  if (!kind.eatsPlants) return;
+  const cell = w.y[i] * w.size + w.x[i];
+  let room = kind.maxEnergy - w.energy[i];
+  if (kind.canWork) room += Math.max(0, w.settings.storeCap - w.store[i]);
+  const take = Math.min(kind.bite, w.plants[cell], room);
+  if (take <= 0) return;
+  w.plants[cell] -= take;
+  w.ledger.plantsEaten += take;
+  takeIn(w, i, take);
+}
+
+// Adds food to a creature. What does not fit into its energy goes into its store.
+export function takeIn(w: World, i: number, food: number): void {
+  const max = SPECIES[w.species[i]].maxEnergy;
+  const energy = w.energy[i] + food;
+  if (energy > max) {
+    w.store[i] += energy - max;
+    w.energy[i] = max;
+  } else {
+    w.energy[i] = energy;
+  }
+}
+
+// Pays this tick's costs, then eats from the store if hungry, then lets a part of the store rot.
+export function settle(w: World, i: number, cost: number): void {
+  const max = SPECIES[w.species[i]].maxEnergy;
+  let energy = w.energy[i] - cost;
+  let store = w.store[i];
+
+  if (store > 0) {
+    // the storage may have been made smaller with the lever: what no longer fits is lost
+    const cap = w.settings.storeCap;
+    if (store > cap) { w.ledger.spoiled += store - cap; store = cap; }
+    const hunger = max - energy;
+    if (hunger >= store) { energy += store; store = 0; }
+    else { energy = max; store -= hunger; }
+    const rot = store * w.settings.spoilage;
+    store -= rot;
+    w.ledger.spoiled += rot;
+  }
+  // nobody can pay what it does not have. The part it could not pay is written down, so the books stay right.
+  if (energy < 0) { w.ledger.unpaid -= energy; energy = 0; }
+
+  w.energy[i] = energy;
+  w.store[i] = store;
+}
+
+// One creature becomes two. The child gets half of the energy and half of the store,
+// and starts on a neighbour cell (or on the same cell, if that neighbour cannot be walked on).
+// Returns the child's slot, or -1 if the world is full.
+export function split(w: World, i: number): number {
+  const way = randInt(w.rng, 8);
+  let x = w.x[i] + DIR_X[way], y = w.y[i] + DIR_Y[way];
+  if (!walkable(w, x, y)) { x = w.x[i]; y = w.y[i]; }
+
+  const half = w.energy[i] / 2;
+  const child = spawn(w, w.species[i], x, y, half);
+  if (child < 0) return -1;
+  w.energy[i] = half;
+  const halfStore = w.store[i] / 2;
+  w.store[i] = halfStore;
+  w.store[child] = halfStore;
+  w.generation[child] = w.generation[i] + 1;
+  w.tally.births[w.species[i]]++;
+  return child;
+}
+
+// The whole turn. `s` and `out` are what this creature sensed and decided in this tick.
+export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): void {
+  const kind = SPECIES[w.species[i]];
+  let cost = kind.costTick;
+  w.ledger.living += kind.costTick;
+
+  w.worked[i] = 0;
+  w.movedX[i] = 0;
+  w.movedY[i] = 0;
+  const steps = walk(w, i, s, out);
+  if (steps > 0) {
+    const walking = stepCost(w, i) * steps;
+    cost += walking;
+    w.ledger.moving += walking;
+    w.still[i] = 0;
+  } else {
+    w.still[i]++;
+  }
+
+  eatPlants(w, i);
+  settle(w, i, cost);
+  if (kind.canWork) w.tally.personTicks++;
+
+  w.age[i]++;
+  if (w.energy[i] <= 0) { remove(w, i, STARVED); return; }
+  if (w.age[i] > w.lifespan[i]) { remove(w, i, OLD); return; }
+  if (w.energy[i] + w.store[i] >= kind.birthAt) split(w, i);
+}

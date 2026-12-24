@@ -29,6 +29,15 @@ export const PAINT = {
   bush: [0x8cc460, 0x7dba56, 0x98cc6a],
   stone: [0xb7b1a7, 0xc9c4ba],
 
+  // creatures
+  tunic: 0xd9552e,
+  skin: 0xe9b991,
+  hat: 0xf0d27a,          // a straw hat
+  grazer: 0xf1e6cf,
+  grazerDark: 0xb98a5e,
+  predator: 0x4a4658,
+  predatorDark: 0x2f2c3a,
+
   // light
   sun: 0xfff0d6,          // warm
   sky: 0xc9ccff,          // cool violet: this is what the shadows are lit by

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import Charts from './panels/Charts.svelte';
+  import Counts from './panels/Counts.svelte';
   import Dock from './panels/Dock.svelte';
   import TitleCard from './panels/TitleCard.svelte';
   import ZoomCard from './panels/ZoomCard.svelte';
@@ -64,6 +66,10 @@
   <p id="no-webgl" class="panel">The island is drawn with WebGL, and this browser has WebGL turned off.</p>
 {:else}
   <TitleCard />
+  <Counts />
+  {#if sim.showCharts}
+    <Charts />
+  {/if}
   <Dock />
   <ZoomCard zoomIn={() => view?.zoomBy(1.4)} zoomOut={() => view?.zoomBy(1 / 1.4)} fit={() => view?.fit()} />
 {/if}

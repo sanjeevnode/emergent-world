@@ -68,6 +68,20 @@ export const FIXED = {
   collapseDrop: 0.4,     // a collapse: the number of people fell by this share or more ...
   collapseWindow: 300,   // ... within this many ticks
   startPlants: 0.5,      // a new world's cells start with this share of the plants they could hold at their fertility
+  stayBelow: 0.05,       // a creature whose drives add up to less than this stays where it is
+  crowdScale: 12,        // this many of its own kind in view is 'as crowded as it can sense'
+  fieldAbove: 0.25,      // a cell that is tilled more than this counts as a field
+  collapseMinPeople: 20, // a fall from fewer people than this is not called a collapse
+} as const;
+
+// The fixed drives of the 'rules' brain mode (no network). Also the starting point for the instincts.
+export const RULES_DRIVES = {
+  plants: 1,             // go to the richest cell in view
+  ownKind: 0.2,          // stay loosely near the own kind
+  prey: 0.8,             // go to what it eats
+  flee: -1,              // go away from what eats it
+  wander: 0.5,           // keep walking ...
+  wanderBelow: 0.05,     // ... but only while its own cell has less than this share of the plants a cell can hold
 } as const;
 
 // ---------------------------------------------------------------------------------------------- levers

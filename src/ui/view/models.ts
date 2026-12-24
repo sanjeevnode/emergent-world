@@ -66,3 +66,40 @@ export function rock(): THREE.BufferGeometry {
     part(ball(0.3), b, { x: 0.45, y: 0.14, z: 0.2, sy: 0.7 }),
   ]);
 }
+
+const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+
+// Creatures look along +z, so that they can be turned to the way they are going.
+
+// One person stands for one family group.
+export function person(): THREE.BufferGeometry {
+  return mergeGeometries([
+    part(new THREE.CylinderGeometry(0.13, 0.22, 0.46, 6), PAINT.tunic, { y: 0.23 }),
+    part(ball(0.15), PAINT.skin, { y: 0.6 }),
+    part(new THREE.ConeGeometry(0.2, 0.14, 6), PAINT.hat, { y: 0.76 }),
+  ]);
+}
+
+export function grazer(): THREE.BufferGeometry {
+  const legs = [[-0.1, -0.16], [0.1, -0.16], [-0.1, 0.16], [0.1, 0.16]].map(([x, z]) =>
+    part(box(0.07, 0.2, 0.07), PAINT.grazerDark, { x, y: 0.1, z }));
+  return mergeGeometries([
+    part(box(0.3, 0.26, 0.52), PAINT.grazer, { y: 0.33 }),
+    part(box(0.2, 0.2, 0.2), PAINT.grazerDark, { y: 0.5, z: 0.32 }),
+    ...legs,
+  ]);
+}
+
+export function predator(): THREE.BufferGeometry {
+  const legs = [[-0.09, -0.2], [0.09, -0.2], [-0.09, 0.2], [0.09, 0.2]].map(([x, z]) =>
+    part(box(0.07, 0.22, 0.07), PAINT.predatorDark, { x, y: 0.11, z }));
+  return mergeGeometries([
+    part(box(0.26, 0.24, 0.62), PAINT.predator, { y: 0.34 }),
+    part(box(0.2, 0.2, 0.24), PAINT.predator, { y: 0.46, z: 0.4 }),
+    part(box(0.1, 0.1, 0.14), PAINT.predatorDark, { y: 0.42, z: 0.56 }),           // the muzzle
+    part(new THREE.ConeGeometry(0.05, 0.12, 4), PAINT.predatorDark, { x: -0.07, y: 0.62, z: 0.36 }),   // ears
+    part(new THREE.ConeGeometry(0.05, 0.12, 4), PAINT.predatorDark, { x: 0.07, y: 0.62, z: 0.36 }),
+    part(box(0.07, 0.07, 0.3), PAINT.predatorDark, { y: 0.42, z: -0.44 }),          // the tail
+    ...legs,
+  ]);
+}

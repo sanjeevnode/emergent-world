@@ -3,6 +3,6 @@ dist
 *.local
 .DS_Store
 results/*.csv
-results/*.json
+results/*.settings.json
 # a style reference made by someone else: kept on this computer, never in the repository
 docs/Kudos Garden/

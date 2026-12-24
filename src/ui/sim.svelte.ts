@@ -1,7 +1,8 @@
 // The page's side of the simulation: which world runs, how fast, and the numbers that the panels show.
 
-import { FIXED, GRAZER, PERSON, PREDATOR, defaultSettings } from '../engine/config.ts';
-import type { Settings } from '../engine/config.ts';
+import { FIXED, GRAZER, LEVERS, PERSON, PREDATOR, defaultSettings } from '../engine/config.ts';
+import type { LeverName } from '../engine/config.ts';
+import { addEvent } from '../engine/events.ts';
 import { season } from '../engine/land.ts';
 import type { Measurement } from '../engine/measure.ts';
 import { stepWorld } from '../engine/step.ts';
@@ -41,10 +42,13 @@ export const sim = $state({
   full: false,           // true when the world holds as many creatures as it can
   lastRecord: 0,         // tick of the newest record of the measurements. The charts redraw when it changes.
   showCharts: false,
+  showLevers: false,
+  levers: defaultSettings(),   // what the sliders show. A new world starts with these values.
+  droughtLeft: 0,        // ticks until the drought ends, 0 if there is none
+  plagueLeft: 0,
 });
 
 let world: World | null = null;
-let settings: Settings = defaultSettings();
 let owed = 0;            // ticks that are due but have not run yet. Can be a part of a tick.
 let ranSince = 0;        // ticks run since the speed was last measured
 let measuredAt = 0;
@@ -65,7 +69,7 @@ export function cleanSeed(value: unknown): number {
 }
 
 export function newWorld(seed: number): void {
-  world = createWorld(cleanSeed(seed), settings);
+  world = createWorld(cleanSeed(seed), $state.snapshot(sim.levers));
   sim.seed = world.seed;
   sim.worldVersion++;
   owed = 0;
@@ -80,6 +84,26 @@ export function stepOnce(): void {
   sim.playing = false;
   stepWorld(world);
   showNumbers();
+}
+
+// Moves a lever. A lever of the running world changes it at the next tick, as an event with that tick,
+// so the whole session can be replayed. A lever of the map or the start is kept for the next new world.
+export function setLever(name: LeverName, value: number): void {
+  sim.levers[name] = value;
+  const lever = LEVERS.find(l => l.name === name);
+  if (world && lever && lever.applies === 'now') addEvent(world, { kind: 'set', name, value });
+}
+
+export function resetLevers(): void {
+  for (const lever of LEVERS) if (sim.levers[lever.name] !== lever.def) setLever(lever.name, lever.def);
+}
+
+export function drought(): void {
+  if (world) addEvent(world, { kind: 'drought' });
+}
+
+export function plague(): void {
+  if (world) addEvent(world, { kind: 'plague' });
 }
 
 export function setSpeed(i: number): void {
@@ -123,6 +147,8 @@ function showNumbers(): void {
   sim.grazers = world.speciesCount[GRAZER];
   sim.predators = world.speciesCount[PREDATOR];
   sim.full = world.full;
+  sim.droughtLeft = Math.max(0, world.droughtUntil - world.tick);
+  sim.plagueLeft = Math.max(0, world.plagueUntil - world.tick);
   thin(world.history, MOST_RECORDS);
   const records = world.history;
   sim.lastRecord = records.length > 0 ? records[records.length - 1].tick : 0;

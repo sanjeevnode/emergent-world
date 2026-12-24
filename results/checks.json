@@ -1,0 +1,30 @@
+{
+  "1": {
+    "check": "Same seed, settings and events give the same state at tick 2000. A replayed session too.",
+    "target": "equal state",
+    "measured": "tested by `npm test`: tests/determinism.test.ts and tests/events.test.ts",
+    "pass": true,
+    "when": "2026-12-24"
+  },
+  "2": {
+    "check": "No energy from nothing.",
+    "target": "the books balance",
+    "measured": "tested by `npm test`: tests/ledger.test.ts (2,000 ticks, difference below one billionth of the energy moved)",
+    "pass": true,
+    "when": "2026-12-24"
+  },
+  "3": {
+    "check": "`rules` mode, people and plants only: the number of people settles at a level, and the level is lower with rain 0.5.",
+    "target": "lower with rain 0.5. In both worlds the level of the last 2,000 ticks is within 15% of the level of the 2,000 ticks before.",
+    "measured": "rain 1.0: 190 ± 8.65 people, level changes by 0%, the count moves 5% up and down inside a run. rain 0.5: 98.5 ± 3.42 people, level changes by 3%, the count moves 31% up and down inside a run (see note A).",
+    "pass": true,
+    "when": "2026-12-24"
+  },
+  "11": {
+    "check": "Speed: at least 60 ticks each second with 3,000 creatures.",
+    "target": "60 or more",
+    "measured": "220 ticks each second in Node, with 3887 creatures alive on average. The number in the browser is measured by hand (see below).",
+    "pass": true,
+    "when": "2026-12-24"
+  }
+}

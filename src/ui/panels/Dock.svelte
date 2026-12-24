@@ -21,6 +21,10 @@
     <button class="ib word" aria-pressed={sim.speed === i} onclick={() => setSpeed(i)}>{speed.label}</button>
   {/each}
   <span class="sep"></span>
+  <button class="ib word" aria-pressed={sim.showLevers} onclick={() => (sim.showLevers = !sim.showLevers)}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.levers} /></svg>
+    Levers
+  </button>
   <button class="ib word" aria-pressed={sim.showCharts} onclick={() => (sim.showCharts = !sim.showCharts)}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.charts} /></svg>
     Charts

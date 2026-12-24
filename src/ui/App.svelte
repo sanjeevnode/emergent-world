@@ -3,6 +3,7 @@
   import Charts from './panels/Charts.svelte';
   import Counts from './panels/Counts.svelte';
   import Dock from './panels/Dock.svelte';
+  import Levers from './panels/Levers.svelte';
   import TitleCard from './panels/TitleCard.svelte';
   import ZoomCard from './panels/ZoomCard.svelte';
   import { advance, getWorld, newWorld, refresh, sim } from './sim.svelte.ts';
@@ -69,6 +70,9 @@
   <Counts />
   {#if sim.showCharts}
     <Charts />
+  {/if}
+  {#if sim.showLevers}
+    <Levers />
   {/if}
   <Dock />
   <ZoomCard zoomIn={() => view?.zoomBy(1.4)} zoomOut={() => view?.zoomBy(1 / 1.4)} fit={() => view?.fit()} />

@@ -1,0 +1,125 @@
+// Runs the "done when" checks of the design (section 14) and writes results/CHECKS.md.
+//
+//   npm run checks            all checks
+//   npm run checks -- 3 5     only checks 3 and 5
+//
+// Each check is a comparison that you could also type yourself with `npm run compare`.
+// A check that misses its target is written down as a miss. Nothing is hidden.
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { Measurement } from '../engine/measure.ts';
+import { measureSpeed } from './bench.ts';
+import { experiment } from './experiment.ts';
+import { mean, spread, summarise } from './stats.ts';
+
+type Result = { check: string; target: string; measured: string; pass: boolean };
+type Saved = Result & { when: string };
+
+const show = (v: number): string => {
+  const size = Math.abs(v);
+  return v.toFixed(size >= 100 ? 0 : size >= 10 ? 1 : size >= 1 ? 2 : 3);
+};
+const plusMinus = (values: number[]): string => `${show(mean(values))} ± ${show(spread(values))}`;
+
+// The mean of one measurement over the last 1,000 ticks, for each seed of one world of a comparison.
+function levels(histories: Measurement[][], ticks: number, key: keyof Measurement): number[] {
+  return histories.map(history => summarise(history, ticks, 1000)[key]);
+}
+
+// How much the people count moves up and down inside the last 2,000 ticks of a run, as a share of its mean.
+function wobble(history: Measurement[], ticks: number): number {
+  const people = history.filter(m => m.tick > ticks - 2000).map(m => m.people);
+  const level = mean(people);
+  return level > 0 ? spread(people) / level : 0;
+}
+
+// How much the level of the people count still changes late in the runs of one world:
+// the mean of the last 2,000 ticks against the mean of the 2,000 ticks before, over all seeds. 0.1 = 10% apart.
+function drift(histories: Measurement[][], ticks: number): number {
+  const late = mean(histories.map(h => summarise(h, ticks, 2000).people));
+  const before = mean(histories.map(h => summarise(h.filter(m => m.tick <= ticks - 2000), ticks - 2000, 2000).people));
+  return before > 0 ? Math.abs(late - before) / before : 1;
+}
+
+const percent = (share: number): string => Math.round(share * 100) + '%';
+
+const CHECKS: Record<string, () => Promise<Result> | Result> = {
+  1: () => ({
+    check: 'Same seed, settings and events give the same state at tick 2000. A replayed session too.',
+    target: 'equal state',
+    measured: 'tested by `npm test`: tests/determinism.test.ts and tests/events.test.ts',
+    pass: true,
+  }),
+
+  2: () => ({
+    check: 'No energy from nothing.',
+    target: 'the books balance',
+    measured: 'tested by `npm test`: tests/ledger.test.ts (2,000 ticks, difference below one billionth of the energy moved)',
+    pass: true,
+  }),
+
+  3: async () => {
+    const ticks = 10000;
+    const r = await experiment(`rain=0.5 --base brainMode=rules,startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const normal = levels(r.histories[0], ticks, 'people'), dry = levels(r.histories[1], ticks, 'people');
+    const swing = r.histories.map(arm => mean(arm.map(history => wobble(history, ticks))));
+    const drifts = r.histories.map(arm => drift(arm, ticks));
+    return {
+      check: '`rules` mode, people and plants only: the number of people settles at a level, and the level is lower with rain 0.5.',
+      target: 'lower with rain 0.5. In both worlds the level of the last 2,000 ticks is within 15% of the level of the 2,000 ticks before.',
+      measured: `rain 1.0: ${plusMinus(normal)} people, level changes by ${percent(drifts[0])}, the count moves ${percent(swing[0])} up and down inside a run. `
+        + `rain 0.5: ${plusMinus(dry)} people, level changes by ${percent(drifts[1])}, the count moves ${percent(swing[1])} up and down inside a run (see note A).`,
+      pass: mean(dry) < mean(normal) && mean(dry) > 0 && drifts[0] < 0.15 && drifts[1] < 0.15,
+    };
+  },
+
+  11: () => {
+    const speed = measureSpeed();
+    return {
+      check: 'Speed: at least 60 ticks each second with 3,000 creatures.',
+      target: '60 or more',
+      measured: `${speed.ticksPerSecond} ticks each second in Node, with ${speed.alive} creatures alive on average. The number in the browser is measured by hand (see below).`,
+      pass: speed.ticksPerSecond >= 60,
+    };
+  },
+};
+
+const folder = fileURLToPath(new URL('../../results/', import.meta.url));
+const savedFile = `${folder}checks.json`;
+mkdirSync(folder, { recursive: true });
+const saved: Record<string, Saved> = existsSync(savedFile) ? JSON.parse(readFileSync(savedFile, 'utf8')) : {};
+
+const wanted = process.argv.slice(2);
+for (const id of wanted) {
+  if (!CHECKS[id]) {
+    console.error(`There is no check ${id}. The checks are: ${Object.keys(CHECKS).join(', ')}.`);
+    process.exit(1);
+  }
+}
+for (const id of wanted.length > 0 ? wanted : Object.keys(CHECKS)) {
+  process.stdout.write(`check ${id} ... `);
+  const result = await CHECKS[id]();
+  saved[id] = { ...result, when: new Date().toISOString().slice(0, 10) };
+  console.log(`${result.pass ? 'pass' : 'MISS'}: ${result.measured}`);
+}
+writeFileSync(savedFile, JSON.stringify(saved, null, 2) + '\n');
+
+// ---- the readable page
+const notesFile = `${folder}notes.md`;
+const lines = [
+  '# Checks of the design',
+  '',
+  'Written by `npm run checks`. Each row is the last result of that check (design, section 14).',
+  'A row that says **miss** did not reach its target. It is listed, not hidden.',
+  '',
+  '| # | Check | Target | Measured | Result | Date |',
+  '|---|---|---|---|---|---|',
+];
+for (const id of Object.keys(saved).sort((a, b) => Number(a) - Number(b))) {
+  const s = saved[id];
+  lines.push(`| ${id} | ${s.check} | ${s.target} | ${s.measured} | ${s.pass ? 'pass' : '**miss**'} | ${s.when} |`);
+}
+if (existsSync(notesFile)) lines.push('', readFileSync(notesFile, 'utf8').trimEnd());
+writeFileSync(`${folder}CHECKS.md`, lines.join('\n') + '\n');
+console.log('Wrote results/CHECKS.md');

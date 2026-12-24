@@ -2,6 +2,7 @@
 
 import { OUTPUTS, think } from './brain.ts';
 import { FIXED } from './config.ts';
+import { applyEvents } from './events.ts';
 import { growLand } from './land.ts';
 import { record } from './measure.ts';
 import { randInt } from './rng.ts';
@@ -14,6 +15,7 @@ const senses = makeSenses();
 const drives = new Float64Array(OUTPUTS);
 
 export function stepWorld(w: World): void {
+  applyEvents(w);
   growLand(w);
 
   // The living act one after the other, in a new random order each tick.

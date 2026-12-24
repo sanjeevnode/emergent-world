@@ -7,7 +7,9 @@ Lines marked **(my call)** are decisions I made for you. Tell me if you want a d
 
 All numbers in this document are **starting values**. I did not run any code. The build tunes them until the checks in section 14 pass, and the final values go into the code with a comment.
 
-**After the build:** the numbers that were tuned, and why, are listed in `results/notes.md` (notes B, D and E). Where this document and `src/engine/config.ts` differ, the code has the final value.
+**After the build:** the numbers that were tuned, and why, are listed in `results/notes.md` (notes B, D, E and F, and the table of decisions). Where this document and `src/engine/config.ts` differ, the code has the final value.
+
+**Changed on 2026-12-24, after the build.** Four things, each marked where it stands: a year has 360 ticks (section 7), the predator has other numbers and hunting has another rule (section 8), and one look at a more skilled person closes a tenth of the gap (section 10).
 
 ## 1. What this is and why
 
@@ -69,11 +71,11 @@ Even if the program runs, it failed if one of these is true:
 | Dependencies | What Airtone's setup already uses: `svelte`, `vite`, `@sveltejs/vite-plugin-svelte`, `typescript`, `svelte-check`, `vitest`. Added on 2026-12-24 for the new look: `three` with its types `@types/three`, and the two fonts `@fontsource-variable/bricolage-grotesque` and `@fontsource-variable/instrument-sans`. Added so that the compare command is type-checked: `@types/node`. No chart library, no neural network library, no state library. |
 | Machine | Your laptop: 16 GB RAM, 12 logical processors, Node 26. CPU only. |
 | TypeScript in Node | Node 26 runs TypeScript files directly, with no build step. Checked on your machine on 2026-12-24. So the engine and the compare command use only type syntax that Node can remove: no `enum`, no `namespace`. Imports name the file with its `.ts` ending. The compiler option `erasableSyntaxOnly` checks this. |
-| Speed target | At least 60 ticks each second with 3,000 creatures in Chrome. Not measured yet. The build measures it early (section 15, step 2). |
+| Speed target | At least 60 ticks each second with 3,000 creatures in Chrome. The build measured it: check 11 and note H in `results/CHECKS.md`. |
 | Size limit | At most 20,000 creatures alive. When the limit is reached, no births happen and the page shows a warning. |
 | Same seed, same run | One seeded random generator. `Math.random` is never used. The engine uses only plus, minus, times, divide, comparisons and whole-number operations. It does not use `Math.sin`, `Math.exp`, `Math.tanh` or similar functions, because browsers may differ in their last digit. |
 | Readable code | Plain loops. Each rule is one small function with a comment that says why it exists. Each number has a name and lives in one config file. |
-| Git | A local git repository in `projects/emergent-world`, one commit after each build step. Nothing is pushed. **(my call)** |
+| Git | A local git repository in `projects/emergent-world`, one commit after each build step. Nothing is pushed. **(my call)** Changed on 2026-12-24: you made the GitHub repository `sanjeevnode/emergent-world`, and the work is pushed there. |
 
 ## 6. Approaches
 
@@ -108,7 +110,9 @@ Even if the program runs, it failed if one of these is true:
 
 **Map.** Made from the seed with a simple noise function. Low places become water, high places become mountain. The water level and the amount of mountain are levers.
 
-**Time.** One step is one tick. A year is `yearLength` ticks (120). The season is a triangle wave from −1 (dry) to +1 (wet) over one year.
+**Time.** One step is one tick. A year is `yearLength` ticks (360), so one tick is one day. The season is a triangle wave from −1 (dry) to +1 (wet) over one year.
+
+**Changed on 2026-12-24, after the build.** The first value was 120. A body lasts about 100 ticks without food, so everybody simply waited out a dry half-year of 60 ticks, and the lever "Season strength" changed nothing. With 360 ticks the dry half-year is longer than a body lasts, and stores decide who gets through it. The page shows the time as a year and a day ("Year 4, day 143").
 
 **Rain.**
 
@@ -136,24 +140,26 @@ What these numbers mean, by hand: wild land grows slowly, so one person who live
 
 ## 8. Creatures
 
-All three species use the same code. A species is one row of numbers in a table. To add a species later, add a row.
+All three species use the same code. A species is one row of numbers in a table. To add a species later, add a row. (After the build: a fourth species would also need its own sense, its own drive and its own start count.)
 
 | | People | Grazers | Predators |
 |---|---|---|---|
 | Eats | plants, grazers | plants | grazers, people |
-| Start count | 200 | 300 | 20 |
+| Start count | 200 | 100 (design: 300) | 4 (design: 20) |
 | Vision (cells in each direction) | 4 | 3 | 6 |
 | Steps each tick | 1 | 1 | 2 |
-| Cost each tick | 1.0 | 0.4 | 0.8 |
-| Cost each step | 0.3 | 0.1 | 0.15 |
+| Cost each tick | 1.0 | 0.4 | 0.3 (design: 0.8) |
+| Cost each step | 0.3 | 0.1 | 0.1 (design: 0.15) |
 | Bite (plants each tick) | 4 | 2 | none |
-| Maximum energy | 100 | 60 | 120 |
-| Gives birth when energy plus store reaches | 160 | 50 | 100 |
+| Maximum energy | 100 | 60 | 200 (design: 120) |
+| Gives birth when energy plus store reaches | 160 | 50 | 180 (design: 100) |
 | Maximum age (ticks) | 900 | 500 | 700 |
-| Attack | 2 | 0 | 3 |
-| Defence | 3 | 1 | 4 |
+| Attack | 2 | 0 | 2 (design: 3) |
+| Defence | 40 (design: 3) | 20 (design: 1) | 4 |
 | Teamwork | 1.0 | 0.3 | 0 |
 | Can work land, store food, learn skill | yes | no | no |
+
+**Changed in the build, and again on 2026-12-24.** Where a cell shows two numbers, the first is the value in the code now, and the one in brackets is the design's first value. The defence numbers, the attack of the predator and the start counts were tuned in step 7. The body of the predator (what a tick and a step cost it, how much energy it holds, when it gives birth) was tuned in step 7 and a second time after the build, together with the new rule of hunting below. Between the two, a tick cost it 0.5 and it gave birth at 115. Why: `results/notes.md`, note E.
 
 Each person stands for one family group. More than one creature can stand on one cell.
 
@@ -173,7 +179,7 @@ every 10 ticks: record the measurements (section 12)
 
 **Eating plants.** A plant eater takes plants from its own cell, up to its bite and up to what it can hold. Creatures on the same cell share: the one that acts first eats first.
 
-**Hunting.** A meat eater that has room for more food (energy below 90% of its maximum, or a store that is not full) attacks the nearest creature that it can eat, if that creature is at most 1 cell away. One attempt each tick, cost 0.5 energy.
+**Hunting.** A meat eater that has room for more food (energy below 90% of its maximum, or a store that is not full) looks at the creatures that it can eat and that are at most 1 cell away. It attacks the one that is easiest to kill. If even that chance is below `attackAbove` (4.5%), it does not attack. One attempt each tick, cost 0.5 energy.
 
 ```
 A = attack  × (1 + teamwork × friends next to the attacker)
@@ -182,6 +188,8 @@ chance of success = A / (A + D)
 ```
 
 A friend is a creature of the same species at most 1 cell away. On success the prey dies and the attacker gets 60% of the prey's energy. A lever turns "predators hunt people" on or off.
+
+**Changed on 2026-12-24, after the build.** The first rule was "attack the nearest creature that it can eat", with no limit. With it the predators starved even among hundreds of grazers, and with a cheaper body they hunted lone people until none were left. Now a lone predator leaves alone a grazer with 4 others beside it (its chance would be 4.3%) and two people side by side (2.4%). This is a change of a rule, not only of a number. It names no result. See `results/notes.md`, note E.
 
 **Costs.** Each tick: the cost each tick, plus the cost for each step, plus the cost of work or attack.
 
@@ -259,7 +267,7 @@ So a rich family is slow to move. Staying in one place is not a rule. It becomes
 |---|---|
 | Idea | Each time a person tends a field, there is a chance of `ideaChance / (1 + skill)²` that its skill rises by 0.1. Ideas get harder as skill rises. `ideaChance` 0.02. |
 | Teaching | A child starts with the parent's skill minus `teachLoss` (10%). |
-| Copying | Each tick, with chance `copyChance` (0.02), a person looks at the most skilled person in view and closes half of the gap. |
+| Copying | Each tick, with chance `copyChance` (0.02), a person looks at the most skilled person in view and closes a tenth of the gap (`copyStep`). Changed on 2026-12-24, after the build: the first value was a half. With a half, a child copied back at once what its parent had failed to teach it, and the lever "Teaching loss" changed nothing. |
 
 **A village** is not a thing in the rules. It is only a measurement: a group of at least 8 settled people whose cells are at most 2 cells apart. A person is settled when it has not moved for 20 ticks.
 
@@ -274,7 +282,7 @@ So a rich family is slow to move. Staying in one place is not a rule. It becomes
 
 ## 11. Levers and events
 
-All levers are rows in one table in the code (name, hint, lowest, highest, default). The page builds its sliders from that table. About 18 levers in groups:
+All levers are rows in one table in the code (name, hint, lowest, highest, default). The page builds its sliders from that table. 23 levers in groups (the seed is not a lever: you type it in the title card):
 
 | Group | Levers | Applies |
 |---|---|---|
@@ -334,7 +342,7 @@ What the reference looks like, and what this program takes from it:
 | Tag with a name and a number | one village of the village measurement (section 10) and its number of people. The name is made from the village's place on the map. |
 | Clouds, and their shadows on the land | rain now. Normal rain gives half of the 14 clouds, no rain gives none. Zoomed in, the clouds fade so that they do not hide the creatures. |
 
-**Day and night (added on 2026-12-24, you asked for it) are only for the eye.** A day and a night together take 2 minutes of real time while the world runs, at every speed. The windows of the huts are lit at night. The rules do not know day and night: one tick is longer than a day. With the system setting "less motion" the sun stays at noon and the clouds stand still.
+**Day and night (added on 2026-12-24, you asked for it) are only for the eye.** A day and a night together take 2 minutes of real time while the world runs, at every speed. The windows of the huts are lit at night. The rules do not know day and night: one tick is a whole day. With the system setting "less motion" the sun stays at noon and the clouds stand still.
 
 **Layout.** The island fills the window. Paper panels float over it:
 
@@ -342,7 +350,7 @@ What the reference looks like, and what this program takes from it:
 +--------------------------------------------------------------------+
 | [Emergent World     ]              [people 212] [grazers 280] [..] |
 | [seed 7  New world  ]                               +------------+ |
-| [year 35  tick 4,210]                               | LEVERS     | |
+| [Year 12, day 251   ]                               | LEVERS     | |
 |                                                     |  Rain --o- | |
 |                the island                           |  ...       | |
 |          (tags stand on the villages)               | [Drought]  | |
@@ -416,7 +424,7 @@ The understanding document explains each idea in plain English: what it is, wher
 | Risk | What I do |
 |---|---|
 | Farming or villages do not appear with the first numbers. | This is the main work of steps 5 and 6. I tune the numbers, not the rules. If it still fails, I report it (section 14). |
-| Three species do not stay alive together. Small worlds often lose the predators. | Tune first. If needed: a larger default map, or a few animals that walk in from outside the map at a low rate. **This happened in step 7.** The numbers were tuned and the rule "an animal walks in at the edge of the map" was added, with a lever for how often. See `results/notes.md`, note E. |
+| Three species do not stay alive together. Small worlds often lose the predators. | Tune first. If needed: a larger default map, or a few animals that walk in from outside the map at a low rate. **This happened in step 7.** The numbers were tuned and the rule "an animal walks in at the edge of the map" was added, with a lever for how often. **It happened again after the build (2026-12-24).** Check 9 still missed, so the body of the predator was tuned again and the rule of hunting was changed (section 8). See `results/notes.md`, note E. |
 | The speed is lower than the target. | Measure in step 2. Profile before any change. |
 | The 3D island is slow on the laptop's built-in graphics chip. | Measure in step 1. If needed: fewer trees, smaller shadow picture, lower resolution. |
 | Evolved networks do no better than the fixed rules. | The `rules` mode stays as the baseline. The understanding document reports the real numbers. |
@@ -436,5 +444,5 @@ Each of these is one new sense, action, lever or species row. None is needed for
 
 - All starting values, within the meaning given here.
 - The noise function for the map, the colours, how the charts are drawn.
-- How files are split inside these folders: `src/engine/` (no page code), `src/ui/` (Svelte, three.js and canvas), `src/cli/` (compare), `tests/`, `results/`.
+- How files are split inside these folders: `src/engine/` (no page code), `src/ui/` (Svelte, three.js and canvas), `src/cli/` (compare, the checks, the speed measurement), `tests/`, `results/`. Added on 2026-12-24: `tools/`, small programs for tuning.
 - The fixed farming rule of `rules` mode.

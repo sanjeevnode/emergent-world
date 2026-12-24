@@ -5,11 +5,11 @@ Status: approved on 2026-12-24 (you said "help me build"), with one change: the 
 
 Lines marked **(my call)** are decisions I made for you. Tell me if you want a different one.
 
-All numbers in this document are **starting values**. I did not run any code. The build tunes them until the checks in section 14 pass, and the final values go into the code with a comment.
+Most numbers in this document are **starting values**: when I wrote it, I had not run any code. The build tuned them until the checks in section 14 passed, and the final values are in the code, each with a comment. Where this document gives a final value, that place says so. The farming and skill numbers in sections 7 and 10 are still starting values: notes B and D in `results/notes.md` have the final ones.
 
 **After the build:** the numbers that were tuned, and why, are listed in `results/notes.md` (notes B, D, E and F, and the table of decisions). Where this document and `src/engine/config.ts` differ, the code has the final value.
 
-**Changed on 2026-12-24, after the build.** Four things, each marked where it stands: a year has 360 ticks (section 7), the predator has other numbers and hunting has another rule (section 8), and one look at a more skilled person closes a tenth of the gap (section 10).
+**Changed on 2026-12-24, after the build.** Five things, each marked where it stands: a year has 360 ticks (section 7), the predator has other numbers and hunting has another rule (section 8), one look at a more skilled person closes a tenth of the gap (section 10), and the lever "Mutation" goes up to 1 (section 14).
 
 ## 1. What this is and why
 
@@ -189,7 +189,7 @@ chance of success = A / (A + D)
 
 A friend is a creature of the same species at most 1 cell away. On success the prey dies and the attacker gets 60% of the prey's energy. A lever turns "predators hunt people" on or off.
 
-**Changed on 2026-12-24, after the build.** The first rule was "attack the nearest creature that it can eat", with no limit. With it the predators starved even among hundreds of grazers, and with a cheaper body they hunted lone people until none were left. Now a lone predator leaves alone a grazer with 4 others beside it (its chance would be 4.3%) and two people side by side (2.4%). This is a change of a rule, not only of a number. It names no result. See `results/notes.md`, note E.
+**Changed on 2026-12-24, after the build.** The first rule was "attack the nearest creature that it can eat", with no limit. With it the predators starved even among hundreds of grazers, and with a cheaper body they killed all the people on 2 of 3 seeds. Now a predator does not attack a grazer that has 4 other grazers next to it (its chance would be 4.3%). It also does not attack two people who stand next to each other (2.4%). This is a change of a rule, not only of a number. It names no result. See `results/notes.md`, note E.
 
 **Costs.** Each tick: the cost each tick, plus the cost for each step, plus the cost of work or attack.
 
@@ -267,7 +267,7 @@ So a rich family is slow to move. Staying in one place is not a rule. It becomes
 |---|---|
 | Idea | Each time a person tends a field, there is a chance of `ideaChance / (1 + skill)²` that its skill rises by 0.1. Ideas get harder as skill rises. `ideaChance` 0.02. |
 | Teaching | A child starts with the parent's skill minus `teachLoss` (10%). |
-| Copying | Each tick, with chance `copyChance` (0.02), a person looks at the most skilled person in view and closes a tenth of the gap (`copyStep`). Changed on 2026-12-24, after the build: the first value was a half. With a half, a child copied back at once what its parent had failed to teach it, and the lever "Teaching loss" changed nothing. |
+| Copying | Each tick, with chance `copyChance` (0.02), a person looks at the most skilled person in view and closes a tenth of the gap (`copyStep`). Changed on 2026-12-24, after the build: the first value was a half. With a half, a child copied back within a year what its parent had failed to teach it, and the lever "Teaching loss" changed nothing. |
 
 **A village** is not a thing in the rules. It is only a measurement: a group of at least 8 settled people whose cells are at most 2 cells apart. A person is settled when it has not moved for 20 ticks.
 
@@ -385,7 +385,7 @@ Version 1 is done when all of these hold. Checks 3 to 9 use the compare command 
 
 **When a check misses its target (my call).** I change numbers only, never rules, for at most 5 rounds for that check. If it still misses, I write the measured number into `results/CHECKS.md`, tell you at the end of that step, and go on to the next step. I do not hide a miss and I do not add a scripted rule to force a result. I stop the build and ask you only if people cannot stay alive with any numbers I tried, because then no later step can work.
 
-**What happened (2026-12-24).** For check 9 this plan was not kept. The tuning took 9 rounds, and numbers alone were not enough: two rules were added, the animals that walk in from outside (step 7) and the hunter that takes the easiest prey and leaves a strong group alone (after the build). Neither rule names a result. For check 10 one round was needed after the rules had changed: 8 rows of its table of measurements were renamed, the top value of the lever "Mutation" went from 0.3 to 1, and the check ran once on seeds that nobody had looked at. All 12 checks pass on the final code: `results/CHECKS.md`.
+**What happened (2026-12-24).** For check 9 this plan was not kept. The tuning took 9 rounds, and numbers alone were not enough: two rules were added, the animals that walk in from outside (step 7) and the hunter that takes the easiest prey and leaves a strong group alone (after the build). Neither rule names a result. For check 10 one round was needed after the rules had changed: 8 rows of its table of measurements were changed (another measurement, another running time or another window), the top value of the lever "Mutation" went from 0.3 to 1, and the check ran once on seeds that nobody had looked at. All 12 checks pass on the final code, as `npm run checks` measures them: `results/CHECKS.md`. One caution: check 11 was measured in Node on a cloud machine, not in Chrome on your laptop, as row 11 of the table below asks (note H in `results/notes.md`).
 
 | # | Check |
 |---|---|

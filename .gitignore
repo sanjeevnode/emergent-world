@@ -6,3 +6,5 @@ results/*.csv
 results/*.settings.json
 # a style reference made by someone else: kept on this computer, never in the repository
 docs/Kudos Garden/
+# what Cloudflare's tool wrangler writes when it runs on this computer
+.wrangler

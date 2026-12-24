@@ -4,10 +4,6 @@ A small world in the browser. People, grazers and predators each decide with the
 
 Nothing is scripted. No rule says "found a village". Villages are something the program counts, not something it makes.
 
-## Status on 2026-12-24
-
-The rules changed after the last full run of the checks: a year now has 360 ticks (one tick is one day), copying a skill is slower, hunters leave groups alone, and the body of the predator was tuned again. [results/CHECKS.md](results/CHECKS.md), `results/notes.md` and the "Measured" lines in [docs/UNDERSTANDING.md](docs/UNDERSTANDING.md) still show the numbers from before these changes. `npm run checks` has to be run again, and those three documents brought up to date. The tests (`npm test`) are up to date and pass.
-
 ## Run it
 
 ```
@@ -38,13 +34,14 @@ It needs Node 24 or newer, because the commands below run TypeScript files direc
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the page. |
-| `npm test` | Runs the tests of the engine. |
+| `npm test` | Runs the tests: the engine, the compare command, the arithmetic of the picture. |
 | `npm run check` | Checks the types. |
 | `npm run compare rain=0.5 seeds=8 ticks=10000` | Runs the default world and a changed world with the same seeds and prints both, as mean ± spread. |
 | `npm run checks` | Runs the "done when" checks of the design and writes `results/CHECKS.md`. Takes about half an hour. `npm run checks 5 6` runs only checks 5 and 6. |
 | `npm run bench` | Measures the speed of the engine. |
 | `node tools/probe.ts 6000 seeds=3 F.yearLength=300` | For tuning: runs worlds with changed numbers, also numbers that are not levers, and prints a few lines for each seed. The top of the file explains the arguments. |
 | `node tools/predators.ts 10000 seeds=5` | For tuning: how the predators live and die, and on how many seeds all three kinds are alive at the end. |
+| `node tools/levers.ts soilRecover:tilledCells:6000 seeds=101-105` | For tuning: check 10 for single levers, on seeds of your choice, with the number of every seed. The top of the file explains the arguments. |
 
 More ways to write a comparison:
 
@@ -56,7 +53,7 @@ npm run compare copyChance=0 base=startGrazers=0,startPredators=0,strays=0
 npm run compare rain=0.5 last=2000 name=dry    last= is the window of the table, name= names the files
 ```
 
-Write the options without dashes, as above. The usual form (`--seeds 8`) also works in most shells, but PowerShell hands words that start with `--` to npm itself.
+Write the options without dashes, as above. The usual form also works in most shells if you put `--` first: `npm run compare -- rain=0.5 --seeds 8`. Without that `--`, npm keeps `--seeds` for itself. PowerShell takes the `--` away, so use the form without dashes there.
 
 ## Where things are
 
@@ -66,5 +63,5 @@ Write the options without dashes, as above. The usual form (`--seeds 8`) also wo
 | `src/ui/` | The page: the 3D island (`view/`), the panels (`panels/`), the charts. |
 | `src/cli/` | The compare command and the checks. |
 | `tests/` | The tests. |
-| `tools/` | Two small programs for tuning the numbers. |
+| `tools/` | Three small programs for tuning the numbers. |
 | `results/` | `CHECKS.md` and the notes. The compare command also writes its CSV files here. |

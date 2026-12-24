@@ -5,7 +5,11 @@
 //
 // A lever is written as name:measurement:ticks:last. ticks is how long the worlds run, last is how many ticks at the
 // end the measurement is averaged over. Both can be left out: then they are 2500 and 1000, as in check 10.
-// seeds=101-105 runs seeds 101 to 105. also=1 lists every other measurement that is clearly apart.
+// The measurement can be left out too: then it is people.
+// seeds=101-105 runs seeds 101 to 105, and that is also what runs without seeds=. Here seeds=5 means seed 5 alone,
+// not five seeds as in the two other tools. Use at least five seeds: with one seed, any two numbers that are
+// more than a tenth apart count as clearly apart.
+// also=1 lists every other measurement that is clearly apart.
 // min.mutation=0.05 and max.mutation=0.3 try another lowest or highest value of a lever.
 // base.strays=0 changes a lever in all worlds. F.x, P.x, G.x and D.x set numbers that are not levers, as in tools/probe.ts.
 //
@@ -19,6 +23,16 @@ import { runWorld } from '../src/engine/run.ts';
 import { mean, spread, summarise } from '../src/cli/stats.ts';
 
 const CAP = 3000;        // at most this many creatures, as in check 10
+
+// A wrong name stops the tool. Without this, the worlds would run with the default value and say nothing.
+function leverNamed(name: string): string {
+  if (!LEVERS.some(l => l.name === name)) throw new Error(`There is no lever named "${name}". The levers are: ${LEVERS.map(l => l.name).join(', ')}.`);
+  return name;
+}
+function known(table: object, name: string): string {
+  if (!(name in table)) throw new Error(`There is no number named "${name}" there. The numbers are: ${Object.keys(table).join(', ')}.`);
+  return name;
+}
 let seeds = [101, 102, 103, 104, 105], also = false;
 const wanted: { name: string; key: keyof Measurement; ticks: number; last: number }[] = [];
 const lowest: Record<string, number> = {}, highest: Record<string, number> = {}, base: Record<string, number> = {};
@@ -35,13 +49,13 @@ for (const arg of process.argv.slice(2)) {
     for (let seed = first; seed <= end; seed++) seeds.push(seed);
   }
   else if (k === 'also') also = value === 1;
-  else if (k.startsWith('min.')) lowest[k.slice(4)] = value;
-  else if (k.startsWith('max.')) highest[k.slice(4)] = value;
-  else if (k.startsWith('base.')) base[k.slice(5)] = value;
-  else if (k.startsWith('P.')) (SPECIES[0] as any)[k.slice(2)] = value;
-  else if (k.startsWith('G.')) (SPECIES[1] as any)[k.slice(2)] = value;
-  else if (k.startsWith('D.')) (SPECIES[2] as any)[k.slice(2)] = value;
-  else if (k.startsWith('F.')) (FIXED as any)[k.slice(2)] = value;
+  else if (k.startsWith('min.')) lowest[leverNamed(k.slice(4))] = value;
+  else if (k.startsWith('max.')) highest[leverNamed(k.slice(4))] = value;
+  else if (k.startsWith('base.')) base[leverNamed(k.slice(5))] = value;
+  else if (k.startsWith('P.')) (SPECIES[0] as any)[known(SPECIES[0], k.slice(2))] = value;
+  else if (k.startsWith('G.')) (SPECIES[1] as any)[known(SPECIES[1], k.slice(2))] = value;
+  else if (k.startsWith('D.')) (SPECIES[2] as any)[known(SPECIES[2], k.slice(2))] = value;
+  else if (k.startsWith('F.')) (FIXED as any)[known(FIXED, k.slice(2))] = value;
   else throw new Error('unknown ' + arg);
 }
 if (wanted.length === 0) throw new Error('Name at least one lever, for example: node tools/levers.ts rain:people seeds=101-105');

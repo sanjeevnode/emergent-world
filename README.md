@@ -1,6 +1,8 @@
 # Emergent World
 
-A small world in the browser. People, grazers and predators each decide with their own small neural network. A child gets its parent's network with small random changes, so behaviour evolves while the world runs. You change the world (rain, seasons, soil, disease) and watch what happens to the people.
+A small world in the browser. People, grazers and predators each decide with their own small neural network. A child gets its parent's network with small random changes, so behaviour evolves while the world runs. You change the world (rain, seasons, soil, disease, how ideas spread) and watch what happens to the people: how many live, whether they settle, farm, form villages, gain skill, or collapse.
+
+Nothing is scripted. No rule says "found a village". Villages are something the program counts, not something it makes.
 
 ## Run it
 
@@ -11,6 +13,20 @@ npm run dev
 
 Then open the address that the command prints.
 
+- Drag the island to move it, scroll to zoom.
+- Press play. "Max" runs as fast as the computer can.
+- Click a creature to see what it senses and what it wants.
+- "Levers" opens the sliders. "Charts" opens the charts.
+
+## Read about it
+
+| File | What it is |
+|---|---|
+| [docs/UNDERSTANDING.md](docs/UNDERSTANDING.md) | How the program works, one idea at a time, in plain English. Start here. |
+| [results/CHECKS.md](results/CHECKS.md) | What was measured: the checks of the design, and notes on what the tuning found. |
+| [docs/superpowers/specs/2026-12-24-emergent-world-design.md](docs/superpowers/specs/2026-12-24-emergent-world-design.md) | The design. |
+| [docs/learn/](docs/learn/) | An older Python course on the same ideas. Optional reading. |
+
 ## Commands
 
 | Command | What it does |
@@ -18,17 +34,25 @@ Then open the address that the command prints.
 | `npm run dev` | Starts the page. |
 | `npm test` | Runs the tests of the engine. |
 | `npm run check` | Checks the types. |
-| `npm run compare -- rain=0.5 --seeds 8 --ticks 10000` | Runs the default world and a changed world with the same seeds and prints both. |
-| `npm run checks` | Runs the "done when" checks of the design and writes `results/CHECKS.md`. |
+| `npm run compare -- rain=0.5 --seeds 8 --ticks 10000` | Runs the default world and a changed world with the same seeds and prints both, as mean ± spread. |
+| `npm run checks` | Runs the "done when" checks of the design and writes `results/CHECKS.md`. Takes about 20 minutes. |
 | `npm run bench` | Measures the speed of the engine. |
+
+More ways to write a comparison:
+
+```
+npm run compare -- rain=0.5@2000                  the change comes at tick 2000
+npm run compare -- drought@5000                   the Drought button is pressed at tick 5000
+npm run compare -- copyChance=0 --base startGrazers=0,startPredators=0,strays=0
+                                                  --base changes both worlds
+```
 
 ## Where things are
 
 | Folder | What is in it |
 |---|---|
-| `src/engine/` | The world and its rules. No page code, so it also runs in Node. |
-| `src/ui/` | The page: the 3D island, the levers, the charts. |
+| `src/engine/` | The world and its rules. No page code and no library, so it also runs in Node. Every number of the rules is in `config.ts`. |
+| `src/ui/` | The page: the 3D island (`view/`), the panels (`panels/`), the charts. |
 | `src/cli/` | The compare command and the checks. |
 | `tests/` | The tests. |
-| `docs/superpowers/specs/` | The design. |
-| `docs/learn/` | An older Python course on the same ideas. Optional reading. |
+| `results/` | `CHECKS.md` and the notes. The compare command also writes its CSV files here. |

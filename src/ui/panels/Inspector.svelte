@@ -58,7 +58,8 @@
 
 <style>
   #inspector {
-    position: fixed; z-index: 5; left: var(--edge); bottom: calc(var(--edge) + 60px); width: 452px; max-width: calc(100vw - 32px);
+    /* under the title card, so that it is clear of the bottom bar and the charts */
+    position: fixed; z-index: 5; left: var(--edge); top: calc(var(--edge) + 168px); width: 452px; max-width: calc(100vw - 32px);
     max-height: calc(100vh - 260px); overflow-y: auto; padding: 4px 16px 14px;
   }
   header { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }

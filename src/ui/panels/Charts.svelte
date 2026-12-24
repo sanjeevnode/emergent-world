@@ -46,7 +46,8 @@
   });
 </script>
 
-<section id="charts" class="panel" aria-label="Charts over time">
+<!-- with the lever panel open, the charts end where that panel begins -->
+<section id="charts" class={['panel', { beside: sim.showLevers }]} aria-label="Charts over time">
   {#each CHARTS as chart, c}
     <figure>
       <figcaption>
@@ -68,6 +69,7 @@
     position: fixed; z-index: 6; left: var(--edge); right: calc(var(--edge) + 60px); bottom: calc(var(--edge) + 60px);
     display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 18px; padding: 12px 16px 10px;
   }
+  #charts.beside { right: calc(var(--edge) + 312px); grid-template-columns: repeat(3, minmax(0, 1fr)); }
   figure { margin: 0; min-width: 0; }
   figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13.5px; }
   figcaption b { font: 650 14.5px/1.2 var(--display); white-space: nowrap; }

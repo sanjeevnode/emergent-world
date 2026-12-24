@@ -1,7 +1,7 @@
 // One creature's turn in one tick: work or walk, eat, pay, die or split.
 // Each rule is one small function.
 
-import { FIXED, KILLED, OLD, PERSON, PREDATOR, SPECIES, STARVED } from './config.ts';
+import { FIXED, KILLED, OLD, PERSON, PREDATOR, SICK, SPECIES, STARVED } from './config.ts';
 import { O_WANDER, O_WORK, inheritBrain } from './brain.ts';
 import { DIR_X, DIR_Y, moveTo, remove, spawn, walkable } from './creatures.ts';
 import { rand, randInt } from './rng.ts';
@@ -185,6 +185,15 @@ export function hunt(w: World, i: number): number {
   return FIXED.attackCost;
 }
 
+// The chance that a creature dies of disease in this tick.
+// Up to FIXED.crowdFree neighbours of its own kind cost nothing. Each one more adds the same chance.
+// So crowded places are dangerous, and a village pays for its size. A plague multiplies the chance.
+export function diseaseChance(disease: number, ownKindNear: number, plague: boolean): number {
+  const tooMany = ownKindNear - FIXED.crowdFree;
+  if (tooMany <= 0) return 0;
+  return disease * (plague ? FIXED.plagueFactor : 1) * tooMany;
+}
+
 // Pays this tick's costs, then eats from the store if hungry, then lets a part of the store rot.
 export function settle(w: World, i: number, cost: number): void {
   const max = SPECIES[w.species[i]].maxEnergy;
@@ -272,5 +281,7 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
   w.age[i]++;
   if (w.energy[i] <= 0) { remove(w, i, STARVED); return; }
   if (w.age[i] > w.lifespan[i]) { remove(w, i, OLD); return; }
+  const ill = diseaseChance(w.settings.disease, s.crowd, w.tick < w.plagueUntil);
+  if (ill > 0 && rand(w.rng) < ill) { remove(w, i, SICK); return; }
   if (w.energy[i] + w.store[i] >= kind.birthAt) split(w, i);
 }

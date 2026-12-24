@@ -9,7 +9,8 @@ import type { Measurement } from '../engine/measure.ts';
 import { buildArm, parseArgs } from './args.ts';
 import type { CompareArgs } from './args.ts';
 
-export type Job = { seed: number; settings: Settings; events: SimEvent[]; ticks: number };
+// cap: the most creatures that can live at once in this run. Left out: the world's normal limit.
+export type Job = { seed: number; settings: Settings; events: SimEvent[]; ticks: number; cap?: number };
 
 export type Arm = { label: 'baseline' | 'changed'; settings: Settings; events: SimEvent[] };
 

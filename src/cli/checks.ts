@@ -6,7 +6,7 @@
 // Each check is a comparison that you could also type yourself with `npm run compare`.
 // A check that misses its target is written down as a miss. Nothing is hidden.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Measurement } from '../engine/measure.ts';
 import { measureSpeed } from './bench.ts';
@@ -178,29 +178,32 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
   },
 
   10: async () => {
-    // Each lever at its lowest against its highest value, 3 seeds, 4,000 ticks.
-    // For each lever: the measurement that differs most, in units of the difference between seeds.
+    // Each lever at its lowest against its highest value: 3 seeds, 3,000 ticks, at most 6,000 creatures (so that a lever
+    // that makes the people explode does not take an hour). For each lever: the measurement that differs most.
+    const ticks = 3000, seeds = [1, 2, 3];
+    const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
+      seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks, cap: 6000 }))));
+    const histories = await runJobs(jobs);
     const lines: string[] = [];
     let weakest = Infinity;
-    for (const lever of LEVERS) {
-      const r = await experiment(`${lever.name}=${lever.max} --base ${lever.name}=${lever.min} --seeds 3 --ticks 4000`);
+    LEVERS.forEach((lever, n) => {
+      const low = histories.slice(n * 6, n * 6 + 3), high = histories.slice(n * 6 + 3, n * 6 + 6);
       let best = '', bestSignal = 0, bestLow = 0, bestHigh = 0;
       for (const key of MEASURE_KEYS) {
         if (key === 'tick' || key === 'rain') continue;       // rain would only repeat the rain levers themselves
-        const low = levels(r.histories[0], 4000, key), high = levels(r.histories[1], 4000, key);
-        const gap = Math.abs(mean(high) - mean(low));
-        const size = Math.max(Math.abs(mean(high)), Math.abs(mean(low)));
+        const a = levels(low, ticks, key), b = levels(high, ticks, key);
+        const gap = Math.abs(mean(b) - mean(a));
+        const size = Math.max(Math.abs(mean(a)), Math.abs(mean(b)));
         if (size === 0 || gap / size < 0.1) continue;         // less than a tenth apart: not counted as a change
-        const signal = gap / (spread(low) + spread(high) + size * 0.01);
-        if (signal > bestSignal) { bestSignal = signal; best = key; bestLow = mean(low); bestHigh = mean(high); }
+        const signal = gap / (spread(a) + spread(b) + size * 0.01);
+        if (signal > bestSignal) { bestSignal = signal; best = key; bestLow = mean(a); bestHigh = mean(b); }
       }
       weakest = Math.min(weakest, bestSignal);
-      lines.push(best ? `${lever.name}: ${best} ${show(bestLow)} → ${show(bestHigh)}` : `${lever.name}: NO CHANGE`);
-      process.stdout.write('.');
-    }
+      lines.push(best ? `${lever.name}: ${best} ${show(bestLow)} → ${show(bestHigh)} (${show(bestSignal)})` : `${lever.name}: NO CHANGE`);
+    });
     return {
       check: 'Each lever changes at least one measurement between its lowest and its highest value.',
-      target: 'for each lever, one measurement differs by more than a tenth and by more than twice the difference between seeds',
+      target: 'for each lever, one measurement differs by more than a tenth and by more than twice the difference between seeds (the number in brackets)',
       measured: lines.join('; ') + '.',
       pass: weakest >= 2,
     };
@@ -216,6 +219,37 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     };
   },
 };
+
+// Check 12 reads the understanding document: under each 'In the code' it finds the files and names in backticks
+// and looks them up in the project.
+function checkDocument(): Result {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const result = { check: 'The understanding document exists and each section points to the code it explains.', target: 'every file and every name under "In the code" exists' };
+  if (!existsSync(root + 'docs/UNDERSTANDING.md')) return { ...result, measured: 'docs/UNDERSTANDING.md does not exist yet.', pass: false };
+  const sections = readFileSync(root + 'docs/UNDERSTANDING.md', 'utf8').split('\n').filter(line => line.startsWith('**In the code.**'));
+  const missing: string[] = [];
+  let files = 0, names = 0;
+  for (const section of sections) {
+    const quoted = [...section.matchAll(/`([^`]+)`/g)].map(match => match[1]);
+    const texts: string[] = [];
+    for (const path of quoted.filter(q => q.startsWith('src/'))) {
+      if (!existsSync(root + path)) { missing.push(path); continue; }
+      files++;
+      if (statSync(root + path).isDirectory()) for (const file of readdirSync(root + path)) texts.push(readFileSync(root + path + file, 'utf8'));
+      else texts.push(readFileSync(root + path, 'utf8'));
+    }
+    for (const name of quoted.filter(q => /^[A-Za-z_][A-Za-z0-9_]*$/.test(q))) {
+      names++;
+      if (!texts.some(text => new RegExp('\\b' + name + '\\b').test(text))) missing.push(name);
+    }
+  }
+  return {
+    ...result,
+    measured: `${sections.length} sections point to ${files} files and ${names} names in them. Not found: ${missing.length === 0 ? 'none' : missing.join(', ')}.`,
+    pass: sections.length > 0 && missing.length === 0,
+  };
+}
+CHECKS[12] = checkDocument;
 
 const folder = fileURLToPath(new URL('../../results/', import.meta.url));
 const savedFile = `${folder}checks.json`;

@@ -1,0 +1,344 @@
+# Understanding Emergent World
+
+This document explains how the program works, one idea at a time. You do not need to read it in order.
+
+Each part has the same four pieces:
+
+- **The idea**: what it is, in plain words.
+- **In the code**: the file and the function to open.
+- **Try it**: one thing to do on the page or on the command line.
+- **Measured**: what came out when the build tested it. The full table is in [results/CHECKS.md](../results/CHECKS.md).
+
+Words that come up often:
+
+| Word | Meaning |
+|---|---|
+| tick | One step of time. The whole world moves forward by one tick. A year is 120 ticks. |
+| cell | One square of the map. The default map has 128 by 128 cells. |
+| creature | A person, a grazer or a predator. One person stands for one family group. |
+| seed | A number that fixes all chance. The same seed gives the same world and the same history. |
+| lever | A number of the world that you can change while it runs. |
+| weight | One number inside a creature's brain. A brain has 246 of them. |
+
+## 1. One tick of the world
+
+**The idea.** Time moves in steps. In each tick the world does the same things in the same order:
+
+1. Apply the lever changes and button presses that are booked for this tick.
+2. Let the land grow: plants, soil, fields.
+3. Maybe let one animal walk in from outside the map.
+4. Let every living creature have its turn, in a new random order: sense, decide, act.
+5. Every 10 ticks, write down the measurements.
+
+Nothing else moves the world. There is no script that says what should happen in year 20.
+
+**In the code.** `src/engine/step.ts`, function `stepWorld`. It is about 30 lines and calls the other parts.
+
+**Try it.** Press the "One tick" button (the triangle with a bar) a few times and watch the tick number in the title card.
+
+**Measured.** The engine runs about 220 ticks each second with about 3,900 creatures in Node (check 11).
+
+## 2. Chance with a seed
+
+**The idea.** The world needs chance: where creatures start, who acts first, how a child differs from its parent. A computer has no real dice. It uses a formula that makes numbers which look random. The formula starts from one number, the seed. The same seed always gives the same row of numbers, so the same world can be run again exactly.
+
+The program never uses the browser's own random numbers, because those cannot be given a seed.
+
+**In the code.** `src/engine/rng.ts`. `makeRng` makes a generator from a seed. `rand` gives the next number between 0 and 1. The generator is only 4 whole numbers, so it can be copied and compared.
+
+**Try it.** Type seed 7, press "New world", press play and note the people count at year 5. Do it again. The count is the same. Then try seed 8.
+
+**Measured.** Two runs with the same seed and settings are equal in every number at tick 2,000. A run that was steered by hand (rain changed at tick 100, a drought at tick 400) is equal to its replay (check 1, tests `determinism.test.ts` and `events.test.ts`).
+
+## 3. The map
+
+**The idea.** The map is made from the seed. First each cell gets a height from "noise": soft random hills, made by blending random numbers on a coarse grid. Then the lowest 20% of the cells become water and the highest 8% become mountain. Creatures walk on land only.
+
+Each land cell has a fertility from 0 to 1 that never changes. Land next to water is the most fertile. This one fact decides later where villages appear.
+
+**In the code.** `src/engine/map.ts`. `addNoise` makes one layer of hills, `distanceToWater` measures how far each cell is from water, `makeMap` puts it together.
+
+**Try it.** Open "Levers", go down to "Map", set "Water" to 0.40 and press "New world". There is more shore, so more good land.
+
+## 4. The land: seasons, rain, plants, soil
+
+**The idea.** Each land cell holds plants (food) from 0 to 20. Each tick the plants grow by:
+
+```
+growth = regrowth × rain now × fertility × soil × field bonus
+```
+
+- **Rain now** goes up and down over the year: a dry half and a wet half. A drought multiplies it by 0.2 for 300 ticks.
+- **Soil** is the health of the cell's soil, from 0.05 to 1. It gets well by itself and a worked field wears it.
+- **Field bonus** is 1 for wild land. For a worked field it is up to 51 (the lever "Farming gain" is 50).
+
+So wild land grows slowly. One person who lives from wild plants needs about 40 cells. A well-worked field on good land feeds one family from one cell.
+
+**In the code.** `src/engine/land.ts`. `season` is the wave of the year, `rainNow` the rain of this tick, `growLand` the growth of every cell.
+
+**Try it.** Set "Rain" to 0.25 and watch the lawn turn pale. The colour of the lawn is the amount of plants.
+
+**Measured.** With the fixed rules and no farming benefit from animals, 190 ± 9 people live at rain 1.0 and 99 ± 3 at rain 0.5. At rain 0.5 the count also rises and falls in waves of about 8 years: the people eat the plants faster than they grow back, starve, and the plants recover (check 3, note A).
+
+## 5. Creatures are rows of numbers
+
+**The idea.** All three species run on the same code. A species is one row in a table: what it eats, how far it sees, how fast it walks, what living costs, how strong it is. To add a species you would add a row.
+
+A creature is not an object with methods. The world keeps one long list for each property: all x positions in one list, all energies in another. A creature is a "slot": the same place in every list. This is the fastest way to loop over thousands of creatures.
+
+Each cell also keeps a chain of the creatures that stand on it. So "who is near me" looks at a few cells, not at every creature of the world.
+
+**In the code.** The table is `SPECIES` in `src/engine/config.ts`. The lists are in the type `World` in `src/engine/world.ts`. Adding, removing and moving a creature is in `src/engine/creatures.ts` (`spawn`, `remove`, `moveTo`).
+
+**Try it.** Click a creature on the island. The panel shows its numbers.
+
+## 6. One creature's turn
+
+**The idea.** In its turn a creature does these things, in this order:
+
+1. **Work or walk.** If the brain's work switch is on (people only), it works its cell and does not move. Otherwise it walks (section 8 says where).
+2. **Eat** plants from its own cell: up to its bite, up to what is there, up to what it can hold.
+3. **Hunt** if it eats meat and prey is on a neighbour cell (section 13).
+4. **Pay** the costs of the tick: for living, for each step, for work, for an attack.
+5. **Die** if its energy is gone, if it is too old, or of disease. Or **split** in two if it has enough energy.
+
+A birth is a split: the child gets half of the energy and half of the store, and a copy of the brain with small changes.
+
+**In the code.** `src/engine/turn.ts`. `takeTurn` is the whole turn. Each rule is its own small function: `walk`, `work`, `eatPlants`, `hunt`, `settle` (paying), `split`.
+
+**Try it.** Set the speed to "Slow", zoom in and follow one person with a click.
+
+**Measured.** No energy comes from nothing. The program keeps books of every bit of energy that is eaten, spent, lost or handed down. After 2,000 ticks the books and the creatures agree to one part in a billion (check 2, `ledger.test.ts`).
+
+## 7. What a creature senses
+
+**The idea.** Before it decides, a creature gets 13 numbers about itself and its surroundings. Each is scaled to about -1 to 1:
+
+| Sense | What it is |
+|---|---|
+| energy, store, skill | its own state |
+| plants here, soil here, field here | the cell it stands on |
+| richest plants in view | the best cell it can see |
+| person near, grazer near, predator near | how close the nearest one of each kind is (0 if none in view) |
+| own kind in view | how crowded it is |
+| season, season 30 ticks on | where the year is. Two numbers, so that "getting wetter" and "getting drier" are different. |
+
+A creature sees a square around it: 4 cells for people, 3 for grazers, 6 for predators. It knows nothing else. It has no memory of earlier ticks.
+
+**In the code.** `src/engine/senses.ts`, function `sense`.
+
+**Try it.** Click a person and watch the bars under "What it senses" while it walks.
+
+## 8. The brain: a small neural network
+
+**The idea.** The brain turns the 13 senses into 6 outputs:
+
+- 4 **drives**: how much it wants to go toward (or away from) the richest cell, the nearest person, the nearest grazer, the nearest predator.
+- 1 **wander** drive: keep going the way it is going.
+- 1 **work switch**: above 0 means "work the land now" (people only).
+
+Each drive is an arrow that points to its target and is as long as the output. A negative output points away. The creature adds the arrows and takes the neighbour cell that fits the sum best. Nobody tells a creature what is food and what is danger. The outputs decide that.
+
+The brain itself is a neural network with three layers: 13 inputs, 12 hidden neurons, 6 outputs. A neuron does one simple thing: it multiplies each of its inputs by a weight, adds them up, adds one more number (its bias), and squeezes the result into -1 to 1. The 246 weights and biases are the whole character of a creature.
+
+The squeeze function here is `x / (1 + |x|)`. Most networks use a function called tanh. This one needs only a division, which gives exactly the same result on every computer.
+
+**In the code.** `src/engine/brain.ts`. `forward` runs the network (20 lines), `squash` is the squeeze function. The walking is in `walk` in `src/engine/turn.ts`.
+
+**Try it.** Click a person and look at "What it wants". A bar to the right means toward, a bar to the left means away.
+
+## 9. Evolution
+
+**The idea.** A network does not learn during its life here. Learning happens between generations:
+
+1. A child gets a copy of its parent's 246 weights.
+2. Each weight is changed by a small random amount. The lever "Mutation" sets how small.
+3. A creature that feeds itself well gets more children. A creature that does not, dies without children.
+
+That is all. No rule says which behaviour is good. Behaviour that keeps a creature alive becomes more common, because its owners have more children. This is called neuroevolution: evolution of neural networks.
+
+**In the code.** `inheritBrain` in `src/engine/brain.ts` (6 lines). It is called from `split` in `src/engine/turn.ts`.
+
+**Try it.** Under "Start", set "Brains" to "blank" and press "New world". Now every brain starts with random weights. Most people walk away from food and starve. A few are lucky. Watch the people count fall and then recover.
+
+**Measured.** After 10,000 ticks the blank world has 182 ± 8 people. The world with fixed, hand-written rules has 190 ± 9. So random brains learn to find food about as well as the rules, on 5 of 5 seeds (check 4).
+
+## 10. Three ways to start the brains
+
+| Mode | What it is |
+|---|---|
+| instinct (default) | The networks start with basic instincts: go to food, go to prey, run from what eats you, stay near your own kind. Then they evolve freely. Working the land is not an instinct: each person starts with its own random habit of working. |
+| blank | The networks start fully random. |
+| rules | No network. Fixed drives and one fixed farming rule. Nothing evolves. It is the baseline to compare the networks against. |
+
+**In the code.** `initBrain` (instinct and blank) and `rulesOutputs` (rules) in `src/engine/brain.ts`. The numbers of the instincts are `INSTINCT_START` and `RULES_DRIVES` in `src/engine/config.ts`.
+
+**Measured.** The fixed rules and the evolved networks farm in different ways. With the rules, a person tills whatever cell it stands on and walks on: the island becomes one loosely worked field with about 5,800 people and nobody settled. The networks end up with fewer people, most of them settled on the best land (note C).
+
+## 11. Farming, soil and why people settle
+
+**The idea.** A person whose work switch is on works the cell it stands on. The cell's "tilled" value goes up by 0.25 (up to 1). A tilled cell grows up to 51 times more food. But there are two costs:
+
+- The field **fades**: each tick without work it loses 5% of its tilled value. A field is only worth having while somebody keeps working it.
+- The field **wears its soil**. Worn soil grows less.
+
+Staying in one place is not a rule. It pays, on good land: a family that sits on a fertile cell and works it gets enough food from that one cell. On poor land the same family starves, so it stays a wanderer. That is why the huts stand along the water.
+
+**In the code.** `work` in `src/engine/turn.ts`. The growth and the fading are in `growLand` in `src/engine/land.ts`.
+
+**Try it.** Let the default world run to about year 10. Then set "Farming gain" to 0. The fields stop paying, the villages die, and the survivors go back to wandering. Set "Soil wear" to its highest value and watch the fields move.
+
+**Measured.** With farming, 58% of the people are settled at tick 10,000, and there are about 2,600 people. With farming gain 0, 1% are settled and there are about 180 people (check 5).
+
+Three numbers had to be tuned to get there. With the design's first numbers, a family did best by keeping several fields and walking between them, and only 5% were settled. The fast fading of unworked fields is what made staying worth it (note B).
+
+## 12. Storage
+
+**The idea.** A person can hold 100 energy. Food above that goes into its store (up to 200). The store is what makes a birth possible: a family splits when energy plus store reaches 160. Each tick a little of the store rots. A family with a store also pays more for each step, so a rich family is slow to move.
+
+**In the code.** `takeIn` (putting food into energy and store), `settle` (eating from the store, rotting) and `stepCost` in `src/engine/turn.ts`.
+
+**Try it.** Set "Storage size" to 0. No family can reach 160 any more, so no child is born and the people die out within one lifetime.
+
+## 13. Skill
+
+**The idea.** Each person has a skill number that starts at 0. A field grows more when a skilled person worked it. Skill changes in three ways:
+
+| How | Rule |
+|---|---|
+| Idea | Each tick of work has a small chance to raise skill by 0.1. The higher the skill, the rarer the next idea. |
+| Teaching | A child starts with its parent's skill minus 10%. |
+| Copying | Now and then a person looks at the most skilled person it can see and closes half of the gap. |
+
+Inside a village, skill only goes up: somebody has an idea, the neighbours copy it, and a child gets back what it lost in teaching within a few years. A family that lives alone has nobody to copy from.
+
+**In the code.** `maybeIdea` and `maybeCopy` in `src/engine/turn.ts`. Teaching is one line in `split`.
+
+**Try it.** Set "Copy chance" to 0 at the start of a world and compare the "Skill" chart with a normal run. Then, in a normal run, turn "Skill gain" up to 0.5 and watch the people count.
+
+**Measured.** At tick 10,000 mean skill is 3.2 with the default copy chance and 0.1 with copy chance 0. There are about 2,600 people with copying and about 860 without (check 7). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller (note D).
+
+## 14. Villages are a measurement, not a thing
+
+**The idea.** The rules know nothing about villages. A village is only something the program counts: a group of at least 8 settled people, each at most 2 cells from another one of the group. A person is "settled" when it has not moved for 20 ticks.
+
+The huts on the island are the same kind of thing. The rules have no buildings. A hut is drawn on each cell where somebody is settled.
+
+**In the code.** `findVillages` in `src/engine/measure.ts`.
+
+**Try it.** Watch the tags on the island: each shows a village's square on the map (like C7) and its number of people.
+
+**Measured.** With the default settings, 5 to 11 villages stand at tick 10,000 on every one of 5 seeds. With farming gain 0 there are none (check 6).
+
+## 15. Animals, hunting and teamwork
+
+**The idea.** Grazers eat plants. Predators eat grazers and people. People eat plants and grazers. A meat eater that has room for more food attacks prey on a neighbour cell. The chance of a kill is:
+
+```
+A = attack  × (1 + teamwork × friends next to the attacker)
+D = defence × (1 + teamwork × friends next to the defender)
+chance = A / (A + D)
+```
+
+A friend is one of the own kind at most 1 cell away. People have the highest teamwork, so a person among neighbours is hard to kill and a person alone is not. Nobody tells people to stay together.
+
+Now and then an animal walks in at the edge of the map (lever "Animals from outside"). Without this, the animals of such a small island die out sooner or later and never come back.
+
+**In the code.** `hunt` and `hitChance` in `src/engine/turn.ts`. The newcomers are in `strays` in `src/engine/step.ts`.
+
+**Try it.** Set "Predators hunt people" to "no" and compare. Or set "Animals from outside" to 0 for a closed island and see how long the predators last.
+
+**Measured.** See check 9 in the table and note E. Two findings from the tuning:
+
+- With the design's first numbers the predators grew from 8 to 98 in 100 ticks, killed every grazer and nine people in ten, and then starved.
+- The world has two stable states. With many people, the people hunt the grazers down. With few people, the grazers multiply, eat the land bare and raid the fields, and the people stay small for thousands of ticks.
+
+## 16. Disease, drought, plague
+
+**The idea.** Crowding is dangerous. Each tick a creature can die of disease with the chance
+
+```
+chance = disease × (own kind within 2 cells − 10)        never below 0
+```
+
+So up to ten neighbours cost nothing, and a dense village pays for its size. The "Plague" button multiplies disease by 20 for 100 ticks. The "Drought" button multiplies rain by 0.2 for 300 ticks.
+
+**In the code.** `diseaseChance` in `src/engine/turn.ts`. The buttons are events: `applyEvents` in `src/engine/events.ts`.
+
+**Try it.** Press "Plague" when the villages are large, and watch the "Creatures" chart. Press "Drought" in a dry season.
+
+**Measured.** See check 8 in the table.
+
+## 17. Levers, events and replay
+
+**The idea.** Every lever is one row in a table: name, hint, lowest, highest and default value. The page builds its sliders from that table, and the compare command reads its names from it.
+
+When you move a lever, the world does not change at once. The change is written down as an event with the number of the next tick, and it is applied when that tick starts. So a whole session is described by three things: the seed, the settings at the start, and the list of events. With these three the session can be run again exactly.
+
+**In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
+
+**Measured.** Each lever changes at least one measurement between its lowest and highest value (check 10 lists which one).
+
+## 18. Measurements, and why one run proves nothing
+
+**The idea.** Every 10 ticks the world writes down one record: how many of each species, births and deaths by cause, villages, the share of settled people, skill, wealth, the gap between rich and poor, tilled cells, rain, collapses. The charts draw these records.
+
+The gap between rich and poor is the **Gini index**: 0 means every family has the same, 1 means one family has everything.
+
+One run is one roll of the dice. To know what a lever does, the compare command runs the default world and the changed world with the same seeds, several times, and prints each measurement as **mean ± spread**. The spread says how much of a difference is just luck. If two means differ by less than their spreads, the lever did nothing you can be sure of.
+
+```
+npm run compare -- rain=0.5 --seeds 8 --ticks 10000
+npm run compare -- drought@5000 --seeds 5
+npm run compare -- copyChance=0 --base startGrazers=0,startPredators=0,strays=0
+```
+
+It also saves the numbers of every run as CSV files in `results/`.
+
+**In the code.** `measure` and `gini` in `src/engine/measure.ts`. The command is `src/cli/compare.ts`. `src/cli/checks.ts` runs the checks of the design the same way.
+
+## 19. The picture
+
+**The idea.** The island is a 3D picture of the state. Nothing on it is decoration:
+
+| Picture | Shows |
+|---|---|
+| Lawn colour, from straw to deep green | plants and soil of the cells, and the rain now |
+| Trees and bushes that grow and shrink | plants of the cell they stand on (about one land cell in twelve has one) |
+| Brown bed with crops | a tilled cell. The crop is as high as the plants on it. |
+| Hut | a cell where somebody is settled |
+| Figure with a straw hat, pale animal, dark animal | person, grazer, predator |
+| Tag | one village and its number of people |
+
+The engine moves a creature from cell to cell in one jump. The picture makes that look natural with a little mathematics:
+
+- **Easing.** A step starts slowly and ends slowly. The curve is `t × t × (3 − 2t)`.
+- **A hop.** During a step the creature rises and falls like a thrown ball: `height = 4 × top × t × (1 − t)`, a parabola.
+- **Squash and stretch.** In the middle of a hop it is a little taller and thinner. Its width changes by `1 / square root of the stretch`, so its volume stays the same, like a soft real body.
+- **Smooth shapes.** The creatures are built from balls and capsules. Each point of such a shape carries the direction of the surface there, and the light is blended between the points. That is why they look round, while the trees and rocks (which give each flat face one direction) look cut from paper.
+
+**In the code.** `src/ui/view/`: `terrain.ts` (ground and water), `props.ts` (plants, fields, huts), `critters.ts` (creatures and their motion), `models.ts` (the shapes), `island.ts` (camera, light, pointer).
+
+## 20. Which topics of the course this program covers
+
+`docs/learn/TOPICS.md` lists the topics of the older Python course. This program is written in TypeScript, so the Python and NumPy topics do not apply. The ideas are the same.
+
+| Stage of the course | Covered here | Where | Not covered |
+|---|---|---|---|
+| 1. The world | Random number generators and seeds. Discrete-time simulation (the tick loop). | sections 1, 2, 3 | Cellular automata, Game of Life. NumPy, Matplotlib. |
+| 2. Organisms | Agent-based modelling. Distance on a grid (the larger of the two differences). Update order (a new random order each tick). Energy budget of an agent. Rule-based agents (`rules` mode). CSV files. | sections 5, 6, 10, 18 | Random walk as its own topic. |
+| 3. Genetics and evolution | Mean and standard deviation ("spread"). Mutation. Natural selection. Carrying capacity (about 190 people on wild land). Trade-offs (work costs energy, a store slows you down). | sections 9, 4, 18 | Crossover: a child has one parent. An explicit fitness function and selection methods (tournament, roulette, elitism): here, selection is only "who lives long enough to split". Genetic drift is present but not measured. |
+| 4. Neural networks | Vectors and weighted sums. Weights and bias. Activation function. Forward propagation. Weight initialisation (the three brain modes). Inference. | section 8 | **Backpropagation, gradient descent, loss functions, the chain rule, training, PyTorch.** No network is trained here. The weights change only by mutation. |
+| 5. Neuroevolution | Neuroevolution. Network weights as a genome. Input normalisation (every sense is scaled to about -1 to 1). | sections 7, 8, 9 | Action selection with argmax (here the outputs are added as arrows). NEAT, evolution strategies. |
+| 6. Reinforcement learning | Nothing. | | **Q-learning, DQN, rewards, policies.** No creature gets a reward and none learns during its life. |
+| 7. Ecosystem | Logistic growth and carrying capacity (seen in the charts). Predator-prey cycles. Competition between species. Extinction. Population bottleneck (the people after the predators' first wave). Co-evolution (hunters and hunted both evolve). | section 15, notes A and E | The Lotka-Volterra equations themselves, the Euler method: the program simulates single creatures, it solves no equations. |
+| 8. Experiments | Controlled experiment (same seeds, one change). Independent and dependent variable (lever and measurement). Reproducibility. Ablation (switch one thing off: farming gain 0, copy chance 0). | sections 17, 18 | Confidence intervals, p-values, permutation tests: the compare command shows mean ± spread and leaves the judgement to you. |
+
+## 21. Limits, said plainly
+
+- A creature reacts to what it senses now. It has no memory and no plan.
+- A network does not learn during a life. It changes only from parent to child.
+- A creature can only choose among the actions the program gives it: go toward or away from four things, keep walking, work the land. It cannot invent a new action.
+- Villages, huts and "settled" are measurements and pictures. The rules have no buildings, no trade, no families of two parents, no fights between groups of people.
+- Several numbers were tuned by hand until the checks passed (notes B, D and E). Other numbers would give another world. The levers are there so that you can find out.
+- The numbers in this document come from 3 to 5 seeds each. That is enough to see large effects and too few for small ones.

@@ -49,7 +49,7 @@ test('only land can be walked on', () => {
 });
 
 test('a full world refuses births', () => {
-  const w = createWorld(3, { ...defaultSettings(), size: 64, startPeople: 40, startGrazers: 0, startPredators: 0 }, 50);
+  const w = createWorld(3, { ...defaultSettings(), size: 64, startPeople: 40, startGrazers: 0, startPredators: 0, strays: 0 }, 50);
   expect(w.count).toBe(40);
   for (let n = 0; n < 10; n++) expect(spawn(w, PERSON, w.x[0], w.y[0], 50)).toBeGreaterThanOrEqual(0);
   expect(spawn(w, PERSON, w.x[0], w.y[0], 50)).toBe(-1);
@@ -62,7 +62,7 @@ test('a full world refuses births', () => {
 });
 
 test('a map with no room still starts', () => {
-  const crowded = createWorld(5, { ...defaultSettings(), size: 64, water: 0.5, mountains: 0.3, startPeople: 5000 });
+  const crowded = createWorld(5, { ...defaultSettings(), size: 64, water: 0.5, mountains: 0.3, startPeople: 5000, startGrazers: 0, startPredators: 0 });
   expect(crowded.count).toBe(5000);
   expect(allOnLand(crowded)).toBe(true);
 

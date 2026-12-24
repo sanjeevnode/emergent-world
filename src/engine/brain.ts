@@ -72,13 +72,12 @@ function driveTable(drives: { ownKind: number; prey: number; flee: number }): nu
   for (const self of [PERSON, GRAZER, PREDATOR]) {
     for (const other of [PERSON, GRAZER, PREDATOR]) {
       const r = relation(self, other);
-      table.push(r === 'none' ? 0 : drives[r]);
+      table.push(r === 'none' ? 0 : r === 'prey' ? drives.prey * SPECIES[self].chase : drives[r]);
     }
   }
   return table;
 }
 const RULE_TABLE = driveTable(RULES_DRIVES);
-const INSTINCT_TABLE = driveTable(INSTINCT_START);
 
 // The 'rules' brain: fixed drives, no network, nothing evolves. It is the baseline that the networks are compared against.
 export function rulesOutputs(species: number, inputs: Float64Array, out: Float64Array): void {
@@ -122,6 +121,7 @@ export function initBrain(w: World, i: number): void {
   const species = w.species[i];
   const kind = SPECIES[species];
   const s = INSTINCT_START;
+  const INSTINCT_TABLE = driveTable(s);
   for (let k = 0; k < TO_OUTPUT; k++) weights[at + k] = around(w, s.hiddenSpread);
   for (let k = TO_OUTPUT; k < OUTPUT_BIAS; k++) weights[at + k] = around(w, s.driveSpread);
   weights[at + OUTPUT_BIAS + O_PLANTS] = kind.eatsPlants ? s.plants : 0;

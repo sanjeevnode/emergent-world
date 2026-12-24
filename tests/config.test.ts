@@ -19,14 +19,15 @@ test('each lever has a sound row', () => {
   }
 });
 
-test('the species table is the one of the design', () => {
+// The numbers of the design, with the five that were tuned in step 7 (see config.ts).
+test('the species table', () => {
   const row = (s: number) => {
     const k = SPECIES[s];
     return [k.vision, k.steps, k.costTick, k.costStep, k.bite, k.maxEnergy, k.birthAt, k.maxAge, k.attack, k.defence, k.teamwork];
   };
-  expect(row(PERSON)).toEqual([4, 1, 1.0, 0.3, 4, 100, 160, 900, 2, 3, 1.0]);
-  expect(row(GRAZER)).toEqual([3, 1, 0.4, 0.1, 2, 60, 50, 500, 0, 1, 0.3]);
-  expect(row(PREDATOR)).toEqual([6, 2, 0.8, 0.15, 0, 120, 100, 700, 3, 4, 0]);
+  expect(row(PERSON)).toEqual([4, 1, 1.0, 0.3, 4, 100, 160, 900, 2, 40, 1.0]);
+  expect(row(GRAZER)).toEqual([3, 1, 0.4, 0.1, 2, 60, 50, 500, 0, 20, 0.3]);
+  expect(row(PREDATOR)).toEqual([6, 2, 0.5, 0.15, 0, 120, 115, 700, 2, 4, 0]);
   expect(SPECIES[PERSON].eats).toEqual([GRAZER]);
   expect(SPECIES[GRAZER].eats).toEqual([]);
   expect(SPECIES[PREDATOR].eats).toEqual([GRAZER, PERSON]);

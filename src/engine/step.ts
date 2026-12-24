@@ -1,11 +1,12 @@
 // One tick of the whole world.
 
-import { OUTPUTS, think } from './brain.ts';
-import { FIXED } from './config.ts';
+import { OUTPUTS, initBrain, think } from './brain.ts';
+import { FIXED, GRAZER, PREDATOR, SPECIES } from './config.ts';
+import { spawn, walkable } from './creatures.ts';
 import { applyEvents } from './events.ts';
 import { growLand } from './land.ts';
 import { record } from './measure.ts';
-import { randInt } from './rng.ts';
+import { rand, randInt } from './rng.ts';
 import { makeSenses, sense } from './senses.ts';
 import { takeTurn } from './turn.ts';
 import type { World } from './world.ts';
@@ -14,9 +15,29 @@ import type { World } from './world.ts';
 const senses = makeSenses();
 const drives = new Float64Array(OUTPUTS);
 
+// Now and then an animal walks in from outside the map, at a random cell of the map's edge.
+// Why: the island is small. Its animals die out from time to time, and without newcomers they would be gone for good.
+// The newcomer has a new brain of the world's brain mode. It acts from the next tick.
+function strays(w: World): void {
+  const chance = w.settings.strays;
+  if (chance <= 0) return;
+  const roll = rand(w.rng);
+  if (roll >= chance) return;
+  const species = roll < chance * FIXED.strayPredatorShare ? PREDATOR : GRAZER;
+  const side = randInt(w.rng, 4), along = randInt(w.rng, w.size);
+  const x = side === 0 ? 0 : side === 1 ? w.size - 1 : along;
+  const y = side === 2 ? 0 : side === 3 ? w.size - 1 : along;
+  if (!walkable(w, x, y)) return;          // water or rock at that place: nobody comes this time
+  const i = spawn(w, species, x, y, SPECIES[species].startEnergy);
+  if (i < 0) return;
+  initBrain(w, i);
+  w.ledger.arrived += w.energy[i];
+}
+
 export function stepWorld(w: World): void {
   applyEvents(w);
   growLand(w);
+  strays(w);
 
   // The living act one after the other, in a new random order each tick.
   // Why: with a fixed order the same creature would always be first at the food.

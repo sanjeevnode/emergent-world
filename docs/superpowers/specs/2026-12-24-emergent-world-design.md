@@ -7,6 +7,8 @@ Lines marked **(my call)** are decisions I made for you. Tell me if you want a d
 
 All numbers in this document are **starting values**. I did not run any code. The build tunes them until the checks in section 14 pass, and the final values go into the code with a comment.
 
+**After the build:** the numbers that were tuned, and why, are listed in `results/notes.md` (notes B, D and E). Where this document and `src/engine/config.ts` differ, the code has the final value.
+
 ## 1. What this is and why
 
 Emergent World is a world simulator that runs in the browser. A map has land, water, plants and three kinds of creatures: people, grazers and predators. Each creature decides what to do with its own small neural network. A child gets a copy of its parent's network with small random changes, so behaviour evolves while the world runs.
@@ -280,7 +282,7 @@ All levers are rows in one table in the code (name, hint, lowest, highest, defau
 | Climate | rain, season strength | at once |
 | Land | plant regrowth, farming gain, soil wear, soil recovery | at once |
 | People | storage size, spoilage, idea chance, teaching loss, copy chance, skill gain | at once |
-| Life | disease, mutation, predators hunt people | at once |
+| Life | disease, mutation, predators hunt people, animals from outside (added in step 7, see section 16) | at once |
 | Start | brain mode, start count of each species | on "New world" |
 
 Two buttons: **Drought** (rain × 0.2 for 300 ticks) and **Plague** (disease × 20 for 100 ticks).
@@ -409,7 +411,7 @@ The understanding document explains each idea in plain English: what it is, wher
 | Risk | What I do |
 |---|---|
 | Farming or villages do not appear with the first numbers. | This is the main work of steps 5 and 6. I tune the numbers, not the rules. If it still fails, I report it (section 14). |
-| Three species do not stay alive together. Small worlds often lose the predators. | Tune first. If needed: a larger default map, or a few animals that walk in from outside the map at a low rate. |
+| Three species do not stay alive together. Small worlds often lose the predators. | Tune first. If needed: a larger default map, or a few animals that walk in from outside the map at a low rate. **This happened in step 7.** The numbers were tuned and the rule "an animal walks in at the edge of the map" was added, with a lever for how often. See `results/notes.md`, note E. |
 | The speed is lower than the target. | Measure in step 2. Profile before any change. |
 | The 3D island is slow on the laptop's built-in graphics chip. | Measure in step 1. If needed: fewer trees, smaller shadow picture, lower resolution. |
 | Evolved networks do no better than the fixed rules. | The `rules` mode stays as the baseline. The understanding document reports the real numbers. |

@@ -10,7 +10,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Measurement } from '../engine/measure.ts';
 import { measureSpeed } from './bench.ts';
-import { experiment as runExperiment } from './experiment.ts';
+import { LEVERS, defaultSettings } from '../engine/config.ts';
+import { MEASURE_KEYS } from '../engine/measure.ts';
+import { experiment as runExperiment, runJobs } from './experiment.ts';
 import type { Comparison } from './experiment.ts';
 import { mean, spread, summarise } from './stats.ts';
 
@@ -71,7 +73,7 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
 
   3: async () => {
     const ticks = 10000;
-    const r = await experiment(`rain=0.5 --base brainMode=rules,startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const r = await experiment(`rain=0.5 --base brainMode=rules,startGrazers=0,startPredators=0,strays=0 --seeds 5 --ticks ${ticks}`);
     const normal = levels(r.histories[0], ticks, 'people'), dry = levels(r.histories[1], ticks, 'people');
     const swing = r.histories.map(arm => mean(arm.map(history => wobble(history, ticks))));
     const drifts = r.histories.map(arm => drift(arm, ticks));
@@ -87,7 +89,7 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
   4: async () => {
     const ticks = 10000;
     // baseline: the fixed rules. changed: networks that start fully random. No farming, no animals.
-    const r = await experiment(`brainMode=blank --base brainMode=rules,farmGain=0,startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const r = await experiment(`brainMode=blank --base brainMode=rules,farmGain=0,startGrazers=0,startPredators=0,strays=0 --seeds 5 --ticks ${ticks}`);
     const rules = levels(r.histories[0], ticks, 'people'), blank = levels(r.histories[1], ticks, 'people');
     const needed = 0.7 * mean(rules);
     const good = blank.filter(people => people >= needed).length;
@@ -102,7 +104,7 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
   5: async () => {
     const ticks = 10000;
     // baseline: the default world with farming. changed: the same world where a field grows no faster than wild land.
-    const r = await experiment(`farmGain=0 --base startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const r = await experiment(`farmGain=0 --base startGrazers=0,startPredators=0,strays=0 --seeds 5 --ticks ${ticks}`);
     const [farm, wild] = r.histories;
     const settledFarm = levels(farm, ticks, 'settledShare'), settledWild = levels(wild, ticks, 'settledShare');
     const peopleFarm = levels(farm, ticks, 'people'), peopleWild = levels(wild, ticks, 'people');
@@ -117,7 +119,7 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
 
   6: async () => {
     const ticks = 10000;
-    const r = await experiment(`farmGain=0 --base startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const r = await experiment(`farmGain=0 --base startGrazers=0,startPredators=0,strays=0 --seeds 5 --ticks ${ticks}`);
     const villagesFarm = levels(r.histories[0], ticks, 'villages'), villagesWild = levels(r.histories[1], ticks, 'villages');
     const largest = levels(r.histories[0], ticks, 'largestVillage');
     const seedsWithVillages = villagesFarm.filter(v => v >= 1).length;
@@ -133,7 +135,7 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
   7: async () => {
     const ticks = 10000;
     // baseline: the default world. changed: nobody copies skill from anybody.
-    const r = await experiment(`copyChance=0 --base startGrazers=0,startPredators=0 --seeds 5 --ticks ${ticks}`);
+    const r = await experiment(`copyChance=0 --base startGrazers=0,startPredators=0,strays=0 --seeds 5 --ticks ${ticks}`);
     const copying = levels(r.histories[0], ticks, 'meanSkill'), alone = levels(r.histories[1], ticks, 'meanSkill');
     const peopleCopying = levels(r.histories[0], ticks, 'people'), peopleAlone = levels(r.histories[1], ticks, 'people');
     return {
@@ -142,6 +144,65 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
       measured: `default copy chance: skill ${plusMinus(copying)}, ${plusMinus(peopleCopying)} people. `
         + `copy chance 0: skill ${plusMinus(alone)}, ${plusMinus(peopleAlone)} people.`,
       pass: mean(copying) > mean(alone),
+    };
+  },
+
+  8: async () => {
+    const ticks = 10000;
+    // baseline: the default world. changed: the Drought button is pressed at tick 9,000.
+    const r = await experiment(`drought@9000 --seeds 5 --ticks ${ticks}`);
+    const normal = levels(r.histories[0], ticks, 'people'), dry = levels(r.histories[1], ticks, 'people');
+    const fewer = dry.filter((people, seed) => people < normal[seed]).length;
+    return {
+      check: 'A drought of 300 ticks lowers the number of people, compared with the same seeds without it.',
+      target: 'fewer people in the 1,000 ticks from the start of the drought',
+      measured: `without drought: ${plusMinus(normal)} people (${normal.map(show).join(', ')}). `
+        + `with drought: ${plusMinus(dry)} people (${dry.map(show).join(', ')}). Fewer on ${fewer} of 5 seeds.`,
+      pass: mean(dry) < mean(normal),
+    };
+  },
+
+  9: async () => {
+    const ticks = 10000;
+    const seeds = [1, 2, 3, 4, 5];
+    const histories = await runJobs(seeds.map(seed => ({ seed, settings: defaultSettings(), events: [], ticks })));
+    const ends = histories.map(history => history[history.length - 1]);
+    const allThree = ends.filter(m => m.people > 0 && m.grazers > 0 && m.predators > 0).length;
+    return {
+      check: 'With the default settings, people, grazers and predators live together.',
+      target: 'all three species alive at tick 10,000 on 3 of 5 seeds',
+      measured: `${allThree} of 5 seeds. At tick 10,000 (people / grazers / predators): `
+        + ends.map(m => `${m.people} / ${m.grazers} / ${m.predators}`).join(', ') + '. See note E.',
+      pass: allThree >= 3,
+    };
+  },
+
+  10: async () => {
+    // Each lever at its lowest against its highest value, 3 seeds, 4,000 ticks.
+    // For each lever: the measurement that differs most, in units of the difference between seeds.
+    const lines: string[] = [];
+    let weakest = Infinity;
+    for (const lever of LEVERS) {
+      const r = await experiment(`${lever.name}=${lever.max} --base ${lever.name}=${lever.min} --seeds 3 --ticks 4000`);
+      let best = '', bestSignal = 0, bestLow = 0, bestHigh = 0;
+      for (const key of MEASURE_KEYS) {
+        if (key === 'tick' || key === 'rain') continue;       // rain would only repeat the rain levers themselves
+        const low = levels(r.histories[0], 4000, key), high = levels(r.histories[1], 4000, key);
+        const gap = Math.abs(mean(high) - mean(low));
+        const size = Math.max(Math.abs(mean(high)), Math.abs(mean(low)));
+        if (size === 0 || gap / size < 0.1) continue;         // less than a tenth apart: not counted as a change
+        const signal = gap / (spread(low) + spread(high) + size * 0.01);
+        if (signal > bestSignal) { bestSignal = signal; best = key; bestLow = mean(low); bestHigh = mean(high); }
+      }
+      weakest = Math.min(weakest, bestSignal);
+      lines.push(best ? `${lever.name}: ${best} ${show(bestLow)} → ${show(bestHigh)}` : `${lever.name}: NO CHANGE`);
+      process.stdout.write('.');
+    }
+    return {
+      check: 'Each lever changes at least one measurement between its lowest and its highest value.',
+      target: 'for each lever, one measurement differs by more than a tenth and by more than twice the difference between seeds',
+      measured: lines.join('; ') + '.',
+      pass: weakest >= 2,
     };
   },
 

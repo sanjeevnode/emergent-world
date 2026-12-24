@@ -15,9 +15,10 @@ import { makeRng, randInt } from './rng.ts';
 import type { Rng } from './rng.ts';
 
 // The books of all energy. They let a test prove that no energy comes from nothing:
-//   energy and stores of the living = start + plantsEaten + preyEaten - living - moving - working - attacking + unpaid - spoiled - lostAtDeath
+//   energy and stores of the living = start + arrived + plantsEaten + preyEaten - living - moving - working - attacking + unpaid - spoiled - lostAtDeath
 export type Ledger = {
   start: number;         // energy of the creatures the world started with
+  arrived: number;       // energy of the animals that walked in from outside the map
   plantsEaten: number;
   preyEaten: number;
   living: number;        // paid for being alive
@@ -172,7 +173,7 @@ export function createWorld(seed: number, settings: Settings, cap: number = FIXE
     events: [],
     eventCursor: 0,
 
-    ledger: { start: 0, plantsEaten: 0, preyEaten: 0, living: 0, moving: 0, working: 0, attacking: 0, unpaid: 0, spoiled: 0, lostAtDeath: 0 },
+    ledger: { start: 0, arrived: 0, plantsEaten: 0, preyEaten: 0, living: 0, moving: 0, working: 0, attacking: 0, unpaid: 0, spoiled: 0, lostAtDeath: 0 },
     tally: { births: new Int32Array(SPECIES.length), deaths: new Int32Array(SPECIES.length * 4), workTicks: 0, personTicks: 0 },
     history: [],
     peopleLog: [],

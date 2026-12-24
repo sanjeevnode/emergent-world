@@ -1,7 +1,7 @@
 // One creature's turn in one tick: work or walk, eat, pay, die or split.
 // Each rule is one small function.
 
-import { FIXED, OLD, SPECIES, STARVED } from './config.ts';
+import { FIXED, KILLED, OLD, PERSON, PREDATOR, SPECIES, STARVED } from './config.ts';
 import { O_WANDER, O_WORK, inheritBrain } from './brain.ts';
 import { DIR_X, DIR_Y, moveTo, remove, spawn, walkable } from './creatures.ts';
 import { rand, randInt } from './rng.ts';
@@ -116,6 +116,75 @@ export function takeIn(w: World, i: number, food: number): void {
   }
 }
 
+// The chance that one attack kills.
+// Each friend next to the attacker adds to its attack, each friend next to the defender to its defence.
+// So a lone person is easy prey, and a group of people is not. Nobody tells them to stay together.
+export function hitChance(attack: number, teamA: number, friendsA: number, defence: number, teamD: number, friendsD: number): number {
+  const a = attack * (1 + teamA * friendsA);
+  const d = defence * (1 + teamD * friendsD);
+  return a > 0 ? a / (a + d) : 0;
+}
+
+// How many of its own kind stand at most 1 cell from creature i.
+function friendsNear(w: World, i: number): number {
+  const species = w.species[i];
+  let friends = 0;
+  for (let y = w.y[i] - 1; y <= w.y[i] + 1; y++) {
+    for (let x = w.x[i] - 1; x <= w.x[i] + 1; x++) {
+      if (x < 0 || y < 0 || x >= w.size || y >= w.size) continue;
+      for (let j = w.cellHead[y * w.size + x]; j >= 0; j = w.nextInCell[j]) {
+        if (j !== i && w.species[j] === species) friends++;
+      }
+    }
+  }
+  return friends;
+}
+
+// A meat eater that has room for more food attacks the nearest creature it can eat, if one is at most 1 cell away.
+// One attempt each tick. Returns what the attempt costs (0 if there was none). On a kill the prey dies
+// and the hunter gets a share of the prey's energy, as much as it can hold.
+export function hunt(w: World, i: number): number {
+  const species = w.species[i];
+  const kind = SPECIES[species];
+  if (kind.eats.length === 0) return 0;
+  const room = kind.maxEnergy - w.energy[i] + (kind.canWork ? Math.max(0, w.settings.storeCap - w.store[i]) : 0);
+  const hasRoom = w.energy[i] < kind.maxEnergy * FIXED.hungryBelow || (kind.canWork && w.store[i] < w.settings.storeCap);
+  if (!hasRoom) return 0;
+
+  // the nearest prey on its own cell or a neighbour cell
+  let prey = -1, preyDist = 2;
+  for (let y = w.y[i] - 1; y <= w.y[i] + 1; y++) {
+    for (let x = w.x[i] - 1; x <= w.x[i] + 1; x++) {
+      if (x < 0 || y < 0 || x >= w.size || y >= w.size) continue;
+      const dist = x === w.x[i] && y === w.y[i] ? 0 : 1;
+      if (dist >= preyDist) continue;
+      for (let j = w.cellHead[y * w.size + x]; j >= 0; j = w.nextInCell[j]) {
+        const other = w.species[j];
+        if (!kind.eats.includes(other)) continue;
+        // the lever 'Predators hunt people' can protect the people
+        if (other === PERSON && species === PREDATOR && w.settings.huntPeople === 0) continue;
+        prey = j; preyDist = dist;
+        break;
+      }
+    }
+  }
+  if (prey < 0) return 0;
+
+  const victim = SPECIES[w.species[prey]];
+  const chance = hitChance(
+    kind.attack, kind.teamwork, kind.teamwork > 0 ? friendsNear(w, i) : 0,
+    victim.defence, victim.teamwork, victim.teamwork > 0 ? friendsNear(w, prey) : 0,
+  );
+  if (rand(w.rng) < chance) {
+    const won = w.energy[prey] * FIXED.meatShare;
+    remove(w, prey, KILLED);
+    const eaten = won < room ? won : room;
+    takeIn(w, i, eaten);
+    w.ledger.preyEaten += eaten;
+  }
+  return FIXED.attackCost;
+}
+
 // Pays this tick's costs, then eats from the store if hungry, then lets a part of the store rot.
 export function settle(w: World, i: number, cost: number): void {
   const max = SPECIES[w.species[i]].maxEnergy;
@@ -191,6 +260,9 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
   }
 
   eatPlants(w, i);
+  const attack = hunt(w, i);
+  cost += attack;
+  w.ledger.attacking += attack;
   settle(w, i, cost);
   if (kind.canWork) {
     w.tally.personTicks++;

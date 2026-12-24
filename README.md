@@ -17,6 +17,8 @@ npm run dev
 
 Then open the address that the command prints.
 
+It needs Node 24 or newer, because the commands below run TypeScript files directly with Node. It was built and tested with Node 26.
+
 - Drag the island to move it, scroll to zoom.
 - Press play. "Max" runs as fast as the computer can.
 - Click a creature to see what it senses and what it wants.
@@ -41,6 +43,8 @@ Then open the address that the command prints.
 | `npm run compare rain=0.5 seeds=8 ticks=10000` | Runs the default world and a changed world with the same seeds and prints both, as mean ± spread. |
 | `npm run checks` | Runs the "done when" checks of the design and writes `results/CHECKS.md`. Takes about half an hour. `npm run checks 5 6` runs only checks 5 and 6. |
 | `npm run bench` | Measures the speed of the engine. |
+| `node tools/probe.ts 6000 seeds=3 F.yearLength=300` | For tuning: runs worlds with changed numbers, also numbers that are not levers, and prints a few lines for each seed. The top of the file explains the arguments. |
+| `node tools/predators.ts 10000 seeds=5` | For tuning: how the predators live and die, and on how many seeds all three kinds are alive at the end. |
 
 More ways to write a comparison:
 
@@ -62,4 +66,5 @@ Write the options without dashes, as above. The usual form (`--seeds 8`) also wo
 | `src/ui/` | The page: the 3D island (`view/`), the panels (`panels/`), the charts. |
 | `src/cli/` | The compare command and the checks. |
 | `tests/` | The tests. |
+| `tools/` | Two small programs for tuning the numbers. |
 | `results/` | `CHECKS.md` and the notes. The compare command also writes its CSV files here. |

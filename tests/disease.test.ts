@@ -67,3 +67,19 @@ test('a drought lasts 300 ticks and cuts the rain to a fifth', () => {
   stepWorld(w);
   expect(rainNow(w)).toBe(1);
 });
+
+test('a plague kills far more of a crowd', () => {
+  // 40 people on one cell: each has 39 neighbours, 29 too many. Chance to fall ill in one turn: 0.001 * 29 = 0.029,
+  // and 20 times that during a plague.
+  const sickAfterOneRound = (plague: boolean): number => {
+    const w = flatWorld(9, { disease: 0.001, farmGain: 0 });
+    setPlants(w, 20);
+    const crowd: number[] = [];
+    for (let n = 0; n < 40; n++) crowd.push(spawn(w, PERSON, 4, 4, 50));
+    if (plague) w.plagueUntil = w.tick + FIXED.plagueTicks;
+    for (const i of crowd) if (w.alive[i]) turn(w, i);
+    return w.tally.deaths[PERSON * 4 + SICK];
+  };
+  expect(sickAfterOneRound(true)).toBeGreaterThan(10);     // about 20 are expected
+  expect(sickAfterOneRound(false)).toBeLessThan(6);        // about 1 is expected
+});

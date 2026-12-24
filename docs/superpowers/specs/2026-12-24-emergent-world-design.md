@@ -364,6 +364,8 @@ Speed settings go from slow (watch single creatures) to "max" (as many ticks as 
 npm run compare -- rain=0.5 --seeds 8 --ticks 10000
 ```
 
+**In PowerShell, write the options without dashes:** `npm run compare rain=0.5 seeds=8 ticks=10000`. PowerShell hands words that start with `--` to npm itself, so the line above fails there (found in the code review on 2026-12-24). Both forms are accepted.
+
 The npm script is `node src/cli/compare.ts`. It runs the default settings and the changed settings with the same seeds. It prints one table: each measurement as mean ± spread for both, taken over the last 1000 ticks. It saves the numbers of each run as CSV in `results/`, with the settings next to them. `rain=0.5@2000` makes the change at tick 2000.
 
 ## 14. Done when

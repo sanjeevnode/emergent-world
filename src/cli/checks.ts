@@ -1,22 +1,27 @@
 // Runs the "done when" checks of the design (section 14) and writes results/CHECKS.md.
 //
-//   npm run checks            all checks
-//   npm run checks -- 3 5     only checks 3 and 5
+//   npm run checks            all checks (about half an hour)
+//   npm run checks 3 5        only checks 3 and 5
 //
 // Each check is a comparison that you could also type yourself with `npm run compare`.
 // A check that misses its target is written down as a miss. Nothing is hidden.
 
+import { execSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { LEVERS, defaultSettings } from '../engine/config.ts';
+import type { LeverName } from '../engine/config.ts';
+import { MEASURE_KEYS } from '../engine/measure.ts';
 import type { Measurement } from '../engine/measure.ts';
 import { measureSpeed } from './bench.ts';
-import { LEVERS, defaultSettings } from '../engine/config.ts';
-import { MEASURE_KEYS } from '../engine/measure.ts';
 import { experiment as runExperiment, runJobs } from './experiment.ts';
 import type { Comparison } from './experiment.ts';
 import { mean, spread, summarise } from './stats.ts';
 
 type Result = { check: string; target: string; measured: string; pass: boolean };
+type Saved = Result & { when: string; code: string };
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
 
 // Two checks that need the same comparison share one run of it.
 const running = new Map<string, Promise<Comparison>>();
@@ -25,7 +30,6 @@ function experiment(commandLine: string): Promise<Comparison> {
   if (!run) { run = runExperiment(commandLine); running.set(commandLine, run); }
   return run;
 }
-type Saved = Result & { when: string };
 
 const show = (v: number): string => {
   const size = Math.abs(v);
@@ -33,6 +37,7 @@ const show = (v: number): string => {
   return v.toFixed(size >= 100 ? 0 : size >= 10 ? 1 : size >= 1 ? 2 : 3);
 };
 const plusMinus = (values: number[]): string => `${show(mean(values))} ± ${show(spread(values))}`;
+const percent = (share: number): string => Math.round(share * 100) + '%';
 
 // The mean of one measurement over the last 1,000 ticks, for each seed of one world of a comparison.
 function levels(histories: Measurement[][], ticks: number, key: keyof Measurement): number[] {
@@ -54,22 +59,50 @@ function drift(histories: Measurement[][], ticks: number): number {
   return before > 0 ? Math.abs(late - before) / before : 1;
 }
 
-const percent = (share: number): string => Math.round(share * 100) + '%';
+// Runs some of the project's test files. True if all of them pass.
+function testsPass(files: string[]): boolean {
+  return spawnSync(`npx vitest run ${files.join(' ')}`, { cwd: root, shell: true, stdio: 'ignore' }).status === 0;
+}
+
+// Check 10: the measurement that each lever is expected to change, written down before the run.
+// Why it has to be named first: if the check simply took whichever of the 22 measurements differs most,
+// almost any lever would pass by luck.
+const EXPECTED: Record<LeverName, keyof Measurement> = {
+  rain: 'people', seasonStrength: 'settledShare',
+  regrow: 'people', farmGain: 'tilledCells', soilWear: 'tilledCells', soilRecover: 'tilledCells',
+  storeCap: 'people', spoilage: 'meanWealth', ideaChance: 'meanSkill', teachLoss: 'meanSkill', copyChance: 'meanSkill', skillGain: 'people',
+  disease: 'sick', mutation: 'people', huntPeople: 'killed', strays: 'grazers',
+  size: 'people', water: 'grazers', mountains: 'grazers',
+  brainMode: 'tilledCells', startPeople: 'people', startGrazers: 'people', startPredators: 'people',
+};
+
+// True when no low run lies inside the range of the high runs (or the other way round) and the means are more than a tenth apart.
+function clearlyApart(low: number[], high: number[]): boolean {
+  const apart = Math.max(...low) < Math.min(...high) || Math.max(...high) < Math.min(...low);
+  const size = Math.max(Math.abs(mean(low)), Math.abs(mean(high)));
+  return apart && size > 0 && Math.abs(mean(high) - mean(low)) / size > 0.1;
+}
 
 const CHECKS: Record<string, () => Promise<Result> | Result> = {
-  1: () => ({
-    check: 'Same seed, settings and events give the same state at tick 2000. A replayed session too.',
-    target: 'equal state',
-    measured: 'tested by `npm test`: tests/determinism.test.ts and tests/events.test.ts',
-    pass: true,
-  }),
+  1: () => {
+    const files = ['tests/determinism.test.ts', 'tests/events.test.ts', 'tests/invariants.test.ts'];
+    return {
+      check: 'Same seed, settings and events give the same state at tick 2000. A replayed session too.',
+      target: 'equal state',
+      measured: `ran ${files.join(', ')}`,
+      pass: testsPass(files),
+    };
+  },
 
-  2: () => ({
-    check: 'No energy from nothing.',
-    target: 'the books balance',
-    measured: 'tested by `npm test`: tests/ledger.test.ts (2,000 ticks, difference below one billionth of the energy moved)',
-    pass: true,
-  }),
+  2: () => {
+    const files = ['tests/ledger.test.ts', 'tests/hunting.test.ts', 'tests/strays.test.ts', 'tests/invariants.test.ts'];
+    return {
+      check: 'No energy from nothing.',
+      target: 'the books balance: after 2,000 ticks, and after every single tick of four smaller worlds',
+      measured: `ran ${files.join(', ')} (the difference must stay below one billionth of the energy moved)`,
+      pass: testsPass(files),
+    };
+  },
 
   3: async () => {
     const ticks = 10000;
@@ -103,13 +136,13 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
 
   5: async () => {
     const ticks = 10000;
-    // baseline: the default world with farming. changed: the same world where a field grows no faster than wild land.
-    const r = await experiment(`farmGain=0 --base startGrazers=0,startPredators=0,strays=0 --seeds 5 --ticks ${ticks}`);
+    // baseline: the default world. changed: the same world where a field grows no faster than wild land.
+    const r = await experiment(`farmGain=0 --seeds 5 --ticks ${ticks}`);
     const [farm, wild] = r.histories;
     const settledFarm = levels(farm, ticks, 'settledShare'), settledWild = levels(wild, ticks, 'settledShare');
     const peopleFarm = levels(farm, ticks, 'people'), peopleWild = levels(wild, ticks, 'people');
     return {
-      check: 'Farming appears only when it pays (people and plants only).',
+      check: 'Farming appears only when it pays (default world, with animals).',
       target: 'with farming: more than 30% of the people settled at tick 10,000, and more people. With farming gain 0: fewer than 5% settled.',
       measured: `with farming: ${percent(mean(settledFarm))} settled (${settledFarm.map(percent).join(', ')}), ${plusMinus(peopleFarm)} people. `
         + `farming gain 0: ${percent(mean(settledWild))} settled (${settledWild.map(percent).join(', ')}), ${plusMinus(peopleWild)} people.`,
@@ -119,12 +152,12 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
 
   6: async () => {
     const ticks = 10000;
-    const r = await experiment(`farmGain=0 --base startGrazers=0,startPredators=0,strays=0 --seeds 5 --ticks ${ticks}`);
+    const r = await experiment(`farmGain=0 --seeds 5 --ticks ${ticks}`);
     const villagesFarm = levels(r.histories[0], ticks, 'villages'), villagesWild = levels(r.histories[1], ticks, 'villages');
     const largest = levels(r.histories[0], ticks, 'largestVillage');
     const seedsWithVillages = villagesFarm.filter(v => v >= 1).length;
     return {
-      check: 'Villages appear with the default settings, and not with farming gain 0 (people and plants only).',
+      check: 'Villages appear with the default settings, and not with farming gain 0.',
       target: 'at least one village at tick 10,000 on 4 of 5 seeds. None with farming gain 0.',
       measured: `with farming: ${villagesFarm.map(show).join(', ')} villages (the largest has ${largest.map(show).join(', ')} people). `
         + `farming gain 0: ${villagesWild.map(show).join(', ')} villages.`,
@@ -135,11 +168,11 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
   7: async () => {
     const ticks = 10000;
     // baseline: the default world. changed: nobody copies skill from anybody.
-    const r = await experiment(`copyChance=0 --base startGrazers=0,startPredators=0,strays=0 --seeds 5 --ticks ${ticks}`);
+    const r = await experiment(`copyChance=0 --seeds 5 --ticks ${ticks}`);
     const copying = levels(r.histories[0], ticks, 'meanSkill'), alone = levels(r.histories[1], ticks, 'meanSkill');
     const peopleCopying = levels(r.histories[0], ticks, 'people'), peopleAlone = levels(r.histories[1], ticks, 'people');
     return {
-      check: 'Skill spreads by copying (people and plants only).',
+      check: 'Skill spreads by copying (default world, with animals).',
       target: 'mean skill at tick 10,000 is higher with the default copy chance than with copy chance 0',
       measured: `default copy chance: skill ${plusMinus(copying)}, ${plusMinus(peopleCopying)} people. `
         + `copy chance 0: skill ${plusMinus(alone)}, ${plusMinus(peopleAlone)} people.`,
@@ -178,35 +211,32 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
   },
 
   10: async () => {
-    // Each lever at its lowest against its highest value: 3 seeds, 2,500 ticks, at most 3,000 creatures (so that a lever
-    // that makes the people explode does not take an hour).
-    // A measurement counts as changed when its three low runs and its three high runs do not overlap at all,
-    // and their means are more than a tenth apart. For each lever the changed measurement with the largest gap is listed.
-    const ticks = 2500, seeds = [1, 2, 3];
+    // Each lever at its lowest against its highest value: 5 seeds, 2,500 ticks, at most 3,000 creatures
+    // (so that a lever that makes the people explode does not take an hour).
+    // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
+    // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
+    const ticks = 2500, seeds = [11, 12, 13, 14, 15], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);
     const lines: string[] = [];
-    const unchanged: string[] = [];
+    const unclear: string[] = [];
     LEVERS.forEach((lever, n) => {
-      const low = histories.slice(n * 6, n * 6 + 3), high = histories.slice(n * 6 + 3, n * 6 + 6);
-      let best = '', bestGap = 0, bestLow = 0, bestHigh = 0;
-      for (const key of MEASURE_KEYS) {
-        if (key === 'tick' || key === 'rain') continue;       // rain would only repeat the rain levers themselves
-        const a = levels(low, ticks, key), b = levels(high, ticks, key);
-        const apart = Math.max(...a) < Math.min(...b) || Math.max(...b) < Math.min(...a);
-        const size = Math.max(Math.abs(mean(a)), Math.abs(mean(b)));
-        const gap = size > 0 ? Math.abs(mean(b) - mean(a)) / size : 0;
-        if (apart && gap > 0.1 && gap > bestGap) { bestGap = gap; best = key; bestLow = mean(a); bestHigh = mean(b); }
-      }
-      if (best) lines.push(`${lever.name}: ${best} ${show(bestLow)} → ${show(bestHigh)}`);
-      else { lines.push(`${lever.name}: NO CLEAR CHANGE`); unchanged.push(lever.name); }
+      const low = histories.slice(n * 2 * per, n * 2 * per + per), high = histories.slice(n * 2 * per + per, (n + 1) * 2 * per);
+      const key = EXPECTED[lever.name];
+      const a = levels(low, ticks, key), b = levels(high, ticks, key);
+      if (clearlyApart(a, b)) { lines.push(`${lever.name}: ${key} ${show(mean(a))} → ${show(mean(b))}`); return; }
+      // not the expected one: look for any other measurement. That is weaker evidence, and it is marked as such.
+      unclear.push(lever.name);
+      const other = MEASURE_KEYS.find(k => k !== 'tick' && k !== 'rain' && k !== key && clearlyApart(levels(low, ticks, k), levels(high, ticks, k)));
+      lines.push(`${lever.name}: ${key} ${show(mean(a))} → ${show(mean(b))}, NOT CLEAR`
+        + (other ? ` (found by search: ${other} ${show(mean(levels(low, ticks, other)))} → ${show(mean(levels(high, ticks, other)))})` : ''));
     });
     return {
       check: 'Each lever changes at least one measurement between its lowest and its highest value.',
-      target: 'for each lever, one measurement whose 3 low runs and 3 high runs do not overlap and whose means are more than a tenth apart',
-      measured: lines.join('; ') + (unchanged.length > 0 ? `. Without a clear change: ${unchanged.join(', ')} (see note F).` : '.'),
-      pass: unchanged.length === 0,
+      target: 'for each lever, the 5 low runs and the 5 high runs of the measurement named for it do not overlap, and the means are more than a tenth apart',
+      measured: lines.join('; ') + (unclear.length > 0 ? `. Not clear: ${unclear.join(', ')} (see note F).` : '.'),
+      pass: unclear.length === 0,
     };
   },
 
@@ -219,43 +249,78 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
       pass: speed.ticksPerSecond >= 60,
     };
   },
+
+  // Reads the understanding document: under each "In the code" it finds the files and names in backticks
+  // and looks them up in the project.
+  12: () => {
+    const result = { check: 'The understanding document exists and each section points to the code it explains.', target: 'every file and every name under "In the code" exists' };
+    if (!existsSync(root + 'docs/UNDERSTANDING.md')) return { ...result, measured: 'docs/UNDERSTANDING.md does not exist yet.', pass: false };
+    const sections = readFileSync(root + 'docs/UNDERSTANDING.md', 'utf8').split('\n').filter(line => line.startsWith('**In the code.**'));
+    const missing: string[] = [];
+    let files = 0, names = 0;
+    for (const section of sections) {
+      const quoted = [...section.matchAll(/`([^`]+)`/g)].map(match => match[1]);
+      const texts: string[] = [];
+      for (const path of quoted.filter(q => q.startsWith('src/'))) {
+        if (!existsSync(root + path)) { missing.push(path); continue; }
+        files++;
+        if (statSync(root + path).isDirectory()) {
+          const dir = path.endsWith('/') ? path : path + '/';
+          for (const file of readdirSync(root + dir)) texts.push(readFileSync(root + dir + file, 'utf8'));
+        } else {
+          texts.push(readFileSync(root + path, 'utf8'));
+        }
+      }
+      for (const name of quoted.filter(q => /^[A-Za-z_][A-Za-z0-9_]*$/.test(q))) {
+        names++;
+        if (!texts.some(text => new RegExp('\\b' + name + '\\b').test(text))) missing.push(name);
+      }
+    }
+    return {
+      ...result,
+      measured: `${sections.length} sections point to ${files} files and ${names} names in them. Not found: ${missing.length === 0 ? 'none' : missing.join(', ')}.`,
+      pass: sections.length > 0 && missing.length === 0,
+    };
+  },
 };
 
-// Check 12 reads the understanding document: under each 'In the code' it finds the files and names in backticks
-// and looks them up in the project.
-function checkDocument(): Result {
-  const root = fileURLToPath(new URL('../../', import.meta.url));
-  const result = { check: 'The understanding document exists and each section points to the code it explains.', target: 'every file and every name under "In the code" exists' };
-  if (!existsSync(root + 'docs/UNDERSTANDING.md')) return { ...result, measured: 'docs/UNDERSTANDING.md does not exist yet.', pass: false };
-  const sections = readFileSync(root + 'docs/UNDERSTANDING.md', 'utf8').split('\n').filter(line => line.startsWith('**In the code.**'));
-  const missing: string[] = [];
-  let files = 0, names = 0;
-  for (const section of sections) {
-    const quoted = [...section.matchAll(/`([^`]+)`/g)].map(match => match[1]);
-    const texts: string[] = [];
-    for (const path of quoted.filter(q => q.startsWith('src/'))) {
-      if (!existsSync(root + path)) { missing.push(path); continue; }
-      files++;
-      if (statSync(root + path).isDirectory()) for (const file of readdirSync(root + path)) texts.push(readFileSync(root + path + file, 'utf8'));
-      else texts.push(readFileSync(root + path, 'utf8'));
-    }
-    for (const name of quoted.filter(q => /^[A-Za-z_][A-Za-z0-9_]*$/.test(q))) {
-      names++;
-      if (!texts.some(text => new RegExp('\\b' + name + '\\b').test(text))) missing.push(name);
-    }
+// Which code a result belongs to: the commit, and a mark if files were changed after it.
+function codeNow(): string {
+  try {
+    const commit = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim();
+    const changed = execSync('git status --porcelain -- src tests', { cwd: root }).toString().trim() !== '';
+    return changed ? commit + ' + changes' : commit;
+  } catch {
+    return 'unknown';
   }
-  return {
-    ...result,
-    measured: `${sections.length} sections point to ${files} files and ${names} names in them. Not found: ${missing.length === 0 ? 'none' : missing.join(', ')}.`,
-    pass: sections.length > 0 && missing.length === 0,
-  };
 }
-CHECKS[12] = checkDocument;
 
-const folder = fileURLToPath(new URL('../../results/', import.meta.url));
-const savedFile = `${folder}checks.json`;
+const folder = root + 'results/';
+const savedFile = folder + 'checks.json';
 mkdirSync(folder, { recursive: true });
 const saved: Record<string, Saved> = existsSync(savedFile) ? JSON.parse(readFileSync(savedFile, 'utf8')) : {};
+
+// Writes what is known so far: the saved results and the readable page.
+function writePages(): void {
+  writeFileSync(savedFile, JSON.stringify(saved, null, 2) + '\n');
+  const lines = [
+    '# Checks of the design',
+    '',
+    'Written by `npm run checks`. Each row is the last result of that check (design, section 14).',
+    'A row that says **miss** did not reach its target. It is listed, not hidden.',
+    'The last column says which commit of the code the row was measured on.',
+    '',
+    '| # | Check | Target | Measured | Result | Date | Code |',
+    '|---|---|---|---|---|---|---|',
+  ];
+  for (const id of Object.keys(saved).sort((a, b) => Number(a) - Number(b))) {
+    const s = saved[id];
+    lines.push(`| ${id} | ${s.check} | ${s.target} | ${s.measured} | ${s.pass ? 'pass' : '**miss**'} | ${s.when} | ${s.code ?? ''} |`);
+  }
+  const notesFile = folder + 'notes.md';
+  if (existsSync(notesFile)) lines.push('', readFileSync(notesFile, 'utf8').trimEnd());
+  writeFileSync(folder + 'CHECKS.md', lines.join('\n') + '\n');
+}
 
 const wanted = process.argv.slice(2);
 for (const id of wanted) {
@@ -264,29 +329,12 @@ for (const id of wanted) {
     process.exit(1);
   }
 }
+const code = codeNow();
 for (const id of wanted.length > 0 ? wanted : Object.keys(CHECKS)) {
   process.stdout.write(`check ${id} ... `);
   const result = await CHECKS[id]();
-  saved[id] = { ...result, when: new Date().toISOString().slice(0, 10) };
+  saved[id] = { ...result, when: new Date().toISOString().slice(0, 10), code };
   console.log(`${result.pass ? 'pass' : 'MISS'}: ${result.measured}`);
+  writePages();      // after each check, so that an error in a later one does not lose a long run
 }
-writeFileSync(savedFile, JSON.stringify(saved, null, 2) + '\n');
-
-// ---- the readable page
-const notesFile = `${folder}notes.md`;
-const lines = [
-  '# Checks of the design',
-  '',
-  'Written by `npm run checks`. Each row is the last result of that check (design, section 14).',
-  'A row that says **miss** did not reach its target. It is listed, not hidden.',
-  '',
-  '| # | Check | Target | Measured | Result | Date |',
-  '|---|---|---|---|---|---|',
-];
-for (const id of Object.keys(saved).sort((a, b) => Number(a) - Number(b))) {
-  const s = saved[id];
-  lines.push(`| ${id} | ${s.check} | ${s.target} | ${s.measured} | ${s.pass ? 'pass' : '**miss**'} | ${s.when} |`);
-}
-if (existsSync(notesFile)) lines.push('', readFileSync(notesFile, 'utf8').trimEnd());
-writeFileSync(`${folder}CHECKS.md`, lines.join('\n') + '\n');
 console.log('Wrote results/CHECKS.md');

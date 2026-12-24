@@ -1,6 +1,6 @@
 // Makes the map from the seed: how high each cell is, what it is (water, land, mountain) and how fertile it is.
 
-import { FIXED, LAND, MOUNTAIN, WATER } from './config.ts';
+import { FIXED, LAND, MAP_LAYERS, MOUNTAIN, WATER } from './config.ts';
 import { makeRng, rand } from './rng.ts';
 import type { Rng } from './rng.ts';
 
@@ -72,13 +72,14 @@ export function makeMap(seed: number, size: number, water: number, mountains: nu
   const rng = makeRng(seed);
   const cells = size * size;
 
-  // height: four layers of noise, from broad hills to small bumps
+  // height: layers of noise, from broad hills to small bumps
   const elevation = new Float64Array(cells);
-  addNoise(rng, size, 32, 1, elevation);
-  addNoise(rng, size, 16, 0.5, elevation);
-  addNoise(rng, size, 8, 0.25, elevation);
-  addNoise(rng, size, 4, 0.125, elevation);
-  for (let i = 0; i < cells; i++) elevation[i] /= 1.875;
+  let strengths = 0;
+  for (const [step, strength] of MAP_LAYERS) {
+    addNoise(rng, size, step, strength, elevation);
+    strengths += strength;
+  }
+  for (let i = 0; i < cells; i++) elevation[i] /= strengths;     // back to 0 .. 1
 
   // the two cut heights, read from the sorted heights
   const sorted = elevation.slice().sort();
@@ -94,13 +95,13 @@ export function makeMap(seed: number, size: number, water: number, mountains: nu
 
   // fertility: best next to water, plus some patchiness of its own
   const patch = new Float64Array(cells);
-  addNoise(rng, size, 8, 1, patch);
+  addNoise(rng, size, FIXED.fertilePatchStep, 1, patch);
   const dist = distanceToWater(terrain, size);
   const fertility = new Float64Array(cells);
   for (let i = 0; i < cells; i++) {
     if (terrain[i] !== LAND) continue;
     const nearWater = Math.max(0, 1 - dist[i] / FIXED.fertileReach);
-    fertility[i] = 0.2 + 0.6 * nearWater + 0.2 * patch[i];
+    fertility[i] = FIXED.fertileBase + FIXED.fertileNearWater * nearWater + FIXED.fertilePatch * patch[i];
   }
 
   return { size, terrain, elevation, fertility, waterLine, rockLine };

@@ -27,20 +27,20 @@ export type Species = {
   attack: number;
   defence: number;
   teamwork: number;      // how much each friend next to it adds to its attack and defence
-  chase: number;         // how eagerly it goes after what it eats: its drive to prey is multiplied by this
   canWork: boolean;      // can work land, store food and learn skill
 };
 
-// To add a species: add a row. The code has no rule for one species by name.
+// A species is one row of numbers. The rules never name a species: they only read its row.
+// (The engine is written for exactly these three. A fourth would also need its own sense, its own drive and its own start count.)
 //
 // Five numbers were tuned in step 7 (design values in brackets): defence of people 40 (3), defence of grazers 20 (1),
 // attack of predators 2 (3), birth energy of predators 115 (100), cost of a tick for predators 0.5 (0.8).
 // With the design values the predators grew from 8 to 98 in the first 100 ticks, killed every grazer and nine people
 // in ten, and then starved. And where people did well, they hunted the grazers out.
 export const SPECIES: Species[] = [
-  { name: 'person',   eatsPlants: true,  eats: [GRAZER],         vision: 4, steps: 1, costTick: 1.0, costStep: 0.3,  bite: 4, maxEnergy: 100, startEnergy: 60, birthAt: 160, maxAge: 900, attack: 2, defence: 40, teamwork: 1.0, chase: 1, canWork: true },
-  { name: 'grazer',   eatsPlants: true,  eats: [],               vision: 3, steps: 1, costTick: 0.4, costStep: 0.1,  bite: 2, maxEnergy: 60,  startEnergy: 36, birthAt: 50,  maxAge: 500, attack: 0, defence: 20, teamwork: 0.3, chase: 1, canWork: false },
-  { name: 'predator', eatsPlants: false, eats: [GRAZER, PERSON], vision: 6, steps: 2, costTick: 0.5, costStep: 0.15, bite: 0, maxEnergy: 120, startEnergy: 72, birthAt: 115, maxAge: 700, attack: 2, defence: 4, teamwork: 0,   chase: 1, canWork: false },
+  { name: 'person',   eatsPlants: true,  eats: [GRAZER],         vision: 4, steps: 1, costTick: 1.0, costStep: 0.3,  bite: 4, maxEnergy: 100, startEnergy: 60, birthAt: 160, maxAge: 900, attack: 2, defence: 40, teamwork: 1.0, canWork: true },
+  { name: 'grazer',   eatsPlants: true,  eats: [],               vision: 3, steps: 1, costTick: 0.4, costStep: 0.1,  bite: 2, maxEnergy: 60,  startEnergy: 36, birthAt: 50,  maxAge: 500, attack: 0, defence: 20, teamwork: 0.3, canWork: false },
+  { name: 'predator', eatsPlants: false, eats: [GRAZER, PERSON], vision: 6, steps: 2, costTick: 0.5, costStep: 0.15, bite: 0, maxEnergy: 120, startEnergy: 72, birthAt: 115, maxAge: 700, attack: 2, defence: 4, teamwork: 0,   canWork: false },
 ];
 
 // ---------------------------------------------------------------------------------------------- fixed numbers
@@ -81,7 +81,16 @@ export const FIXED = {
   fieldAbove: 0.25,      // a cell that is tilled more than this counts as a field
   collapseMinPeople: 20, // a fall from fewer people than this is not called a collapse
   strayPredatorShare: 0.3, // of the animals that walk in from outside the map, this share are predators
+  // fertility of a land cell = fertileBase + fertileNearWater * (how near water it is, 0 to 1) + fertilePatch * (noise, 0 to 1)
+  fertileBase: 0.2,
+  fertileNearWater: 0.6,
+  fertilePatch: 0.2,
+  fertilePatchStep: 8,   // the patches of the fertility noise are about this many cells wide
 } as const;
+
+// The layers of noise that make the height of the map: [cells between two grid points, strength].
+// From broad hills to small bumps. Each layer is half as wide and half as strong as the one before.
+export const MAP_LAYERS = [[32, 1], [16, 0.5], [8, 0.25], [4, 0.125]] as const;
 
 // The fixed drives of the 'rules' brain mode (no network). Also the starting point for the instincts.
 export const RULES_DRIVES = {
@@ -132,6 +141,7 @@ export type Lever = {
   def: number;                    // the default value
   applies: 'now' | 'newWorld';    // 'now': changes the running world. 'newWorld': used when the next world is made.
   choices?: string[];             // for a lever that is a choice, the word for each whole number from min to max
+  whole?: boolean;                // true: only whole numbers make sense (a count of creatures or cells)
 };
 
 export const LEVER_GROUPS: LeverGroup[] = ['Climate', 'Land', 'People', 'Life', 'Map', 'Start'];
@@ -165,14 +175,14 @@ export const LEVERS: Lever[] = [
   // and without newcomers they would be gone for good.
   { name: 'strays',         label: 'Animals from outside', hint: 'Chance each tick that an animal walks in at the edge of the map. About one in three is a predator.', group: 'Life', min: 0, max: 0.2, step: 0.005, def: 0.02, applies: 'now' },
 
-  { name: 'size',           label: 'Map size',        hint: 'Cells along one side of the island.',                                     group: 'Map',     min: 64,   max: 192,    step: 16,       def: 128,     applies: 'newWorld' },
+  { name: 'size',           label: 'Map size',        hint: 'Cells along one side of the island.',                                     group: 'Map',     min: 64,   max: 192,    step: 16,       def: 128,     applies: 'newWorld', whole: true },
   { name: 'water',          label: 'Water',           hint: 'Share of the map that is water. Land near water is more fertile.',        group: 'Map',     min: 0.05, max: 0.5,    step: 0.01,     def: 0.2,     applies: 'newWorld' },
   { name: 'mountains',      label: 'Mountains',       hint: 'Share of the map that is rock. Nothing grows or walks there.',            group: 'Map',     min: 0,    max: 0.3,    step: 0.01,     def: 0.08,    applies: 'newWorld' },
 
   { name: 'brainMode',      label: 'Brains',          hint: 'instinct: networks start with basic instincts. blank: networks start random. rules: fixed rules and no network.', group: 'Start', min: 0, max: 2, step: 1, def: INSTINCT, applies: 'newWorld', choices: ['instinct', 'blank', 'rules'] },
-  { name: 'startPeople',    label: 'People at the start',    hint: 'Each person stands for one family group.',                         group: 'Start',   min: 0,    max: 1000,   step: 10,       def: 200,     applies: 'newWorld' },
-  { name: 'startGrazers',   label: 'Grazers at the start',   hint: 'Animals that eat plants.',                                         group: 'Start',   min: 0,    max: 2000,   step: 10,       def: 100,     applies: 'newWorld' },
-  { name: 'startPredators', label: 'Predators at the start', hint: 'Animals that eat grazers and people.',                             group: 'Start',   min: 0,    max: 200,    step: 1,        def: 4,       applies: 'newWorld' },
+  { name: 'startPeople',    label: 'People at the start',    hint: 'Each person stands for one family group.',                         group: 'Start',   min: 0,    max: 1000,   step: 10,       def: 200,     applies: 'newWorld', whole: true },
+  { name: 'startGrazers',   label: 'Grazers at the start',   hint: 'Animals that eat plants.',                                         group: 'Start',   min: 0,    max: 2000,   step: 10,       def: 100,     applies: 'newWorld', whole: true },
+  { name: 'startPredators', label: 'Predators at the start', hint: 'Animals that eat grazers and people.',                             group: 'Start',   min: 0,    max: 200,    step: 1,        def: 4,       applies: 'newWorld', whole: true },
 ];
 
 export type Settings = Record<LeverName, number>;

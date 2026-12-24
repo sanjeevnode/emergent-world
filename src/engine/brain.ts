@@ -72,7 +72,7 @@ function driveTable(drives: { ownKind: number; prey: number; flee: number }): nu
   for (const self of [PERSON, GRAZER, PREDATOR]) {
     for (const other of [PERSON, GRAZER, PREDATOR]) {
       const r = relation(self, other);
-      table.push(r === 'none' ? 0 : r === 'prey' ? drives.prey * SPECIES[self].chase : drives[r]);
+      table.push(r === 'none' ? 0 : drives[r]);
     }
   }
   return table;

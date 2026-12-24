@@ -121,6 +121,7 @@ export class Critters {
   }
 
   dispose(): void {
+    for (const mesh of this.meshes) mesh.dispose();       // frees the places of the copies on the graphics card
     for (const mesh of [...this.meshes, this.ring]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();

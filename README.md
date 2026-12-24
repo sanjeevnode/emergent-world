@@ -34,18 +34,21 @@ Then open the address that the command prints.
 | `npm run dev` | Starts the page. |
 | `npm test` | Runs the tests of the engine. |
 | `npm run check` | Checks the types. |
-| `npm run compare -- rain=0.5 --seeds 8 --ticks 10000` | Runs the default world and a changed world with the same seeds and prints both, as mean ± spread. |
-| `npm run checks` | Runs the "done when" checks of the design and writes `results/CHECKS.md`. Takes about 20 minutes. |
+| `npm run compare rain=0.5 seeds=8 ticks=10000` | Runs the default world and a changed world with the same seeds and prints both, as mean ± spread. |
+| `npm run checks` | Runs the "done when" checks of the design and writes `results/CHECKS.md`. Takes about half an hour. `npm run checks 5 6` runs only checks 5 and 6. |
 | `npm run bench` | Measures the speed of the engine. |
 
 More ways to write a comparison:
 
 ```
-npm run compare -- rain=0.5@2000                  the change comes at tick 2000
-npm run compare -- drought@5000                   the Drought button is pressed at tick 5000
-npm run compare -- copyChance=0 --base startGrazers=0,startPredators=0,strays=0
-                                                  --base changes both worlds
+npm run compare rain=0.5@2000                  the change comes at tick 2000
+npm run compare drought@5000                   the Drought button is pressed at tick 5000
+npm run compare copyChance=0 base=startGrazers=0,startPredators=0,strays=0
+                                               base= changes both worlds
+npm run compare rain=0.5 last=2000 name=dry    last= is the window of the table, name= names the files
 ```
+
+Write the options without dashes, as above. The usual form (`--seeds 8`) also works in most shells, but PowerShell hands words that start with `--` to npm itself.
 
 ## Where things are
 

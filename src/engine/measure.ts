@@ -89,7 +89,8 @@ export function findVillages(w: World): Village[] {
         }
       }
     }
-    if (tail >= FIXED.villageMin) villages.push({ x: Math.round(sumX / tail), y: Math.round(sumY / tail), size: tail });
+    // the middle of the group, to the nearest cell (floor of x + 0.5 is rounding, written with an allowed function)
+    if (tail >= FIXED.villageMin) villages.push({ x: Math.floor(sumX / tail + 0.5), y: Math.floor(sumY / tail + 0.5), size: tail });
   }
   return villages.sort((a, b) => b.size - a.size);
 }

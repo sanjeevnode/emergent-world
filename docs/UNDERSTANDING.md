@@ -82,7 +82,7 @@ So wild land grows slowly. One person who lives from wild plants needs about 40 
 
 ## 5. Creatures are rows of numbers
 
-**The idea.** All three species run on the same code. A species is one row in a table: what it eats, how far it sees, how fast it walks, what living costs, how strong it is. To add a species you would add a row.
+**The idea.** All three species run on the same code. A species is one row in a table: what it eats, how far it sees, how fast it walks, what living costs, how strong it is. No rule names a species. (The program is written for exactly these three. A fourth would also need its own sense and its own drive.)
 
 A creature is not an object with methods. The world keeps one long list for each property: all x positions in one list, all energies in another. A creature is a "slot": the same place in every list. This is the fastest way to loop over thousands of creatures.
 
@@ -289,10 +289,12 @@ The gap between rich and poor is the **Gini index**: 0 means every family has th
 One run is one roll of the dice. To know what a lever does, the compare command runs the default world and the changed world with the same seeds, several times, and prints each measurement as **mean ± spread**. The spread says how much of a difference is just luck. If two means differ by less than their spreads, the lever did nothing you can be sure of.
 
 ```
-npm run compare -- rain=0.5 --seeds 8 --ticks 10000
-npm run compare -- drought@5000 --seeds 5
-npm run compare -- copyChance=0 --base startGrazers=0,startPredators=0,strays=0
+npm run compare rain=0.5 seeds=8 ticks=10000
+npm run compare drought@5000 seeds=5
+npm run compare copyChance=0 base=startGrazers=0,startPredators=0,strays=0
 ```
+
+(`base=` changes both worlds. A wrong lever name, a value outside the lever's range or a change after the end of the run stops the command with a sentence that names it.)
 
 It also saves the numbers of every run as CSV files in `results/`.
 

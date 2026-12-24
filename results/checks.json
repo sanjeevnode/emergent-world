@@ -2,16 +2,18 @@
   "1": {
     "check": "Same seed, settings and events give the same state at tick 2000. A replayed session too.",
     "target": "equal state",
-    "measured": "tested by `npm test`: tests/determinism.test.ts and tests/events.test.ts",
+    "measured": "ran tests/determinism.test.ts, tests/events.test.ts, tests/invariants.test.ts",
     "pass": true,
-    "when": "2026-12-24"
+    "when": "2026-12-24",
+    "code": "fffbc3f + changes"
   },
   "2": {
     "check": "No energy from nothing.",
-    "target": "the books balance",
-    "measured": "tested by `npm test`: tests/ledger.test.ts (2,000 ticks, difference below one billionth of the energy moved)",
+    "target": "the books balance: after 2,000 ticks, and after every single tick of four smaller worlds",
+    "measured": "ran tests/ledger.test.ts, tests/hunting.test.ts, tests/strays.test.ts, tests/invariants.test.ts (the difference must stay below one billionth of the energy moved)",
     "pass": true,
-    "when": "2026-12-24"
+    "when": "2026-12-24",
+    "code": "fffbc3f + changes"
   },
   "3": {
     "check": "`rules` mode, people and plants only: the number of people settles at a level, and the level is lower with rain 0.5.",
@@ -81,6 +83,7 @@
     "target": "every file and every name under \"In the code\" exists",
     "measured": "19 sections point to 30 files and 50 names in them. Not found: none.",
     "pass": true,
-    "when": "2026-12-24"
+    "when": "2026-12-24",
+    "code": "fffbc3f + changes"
   }
 }

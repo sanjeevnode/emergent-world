@@ -195,10 +195,12 @@ function showNumbers(): void {
 // How many tags of villages are shown at most: the largest villages.
 const MOST_VILLAGE_TAGS = 12;
 
+// The map is cut into squares of this many cells. A village is named after its square, and one square shows one tag.
+const VILLAGE_SQUARE = 8;
+
 // A village gets its name from its place on the map, like a square on a paper map: column letter, row number.
-function villageName(w: World, x: number, y: number): string {
-  const block = w.size / 8;
-  return String.fromCharCode(65 + Math.min(7, Math.floor(x / block))) + (Math.min(7, Math.floor(y / block)) + 1);
+function villageName(x: number, y: number): string {
+  return String.fromCharCode(65 + Math.floor(x / VILLAGE_SQUARE)) + (Math.floor(y / VILLAGE_SQUARE) + 1);
 }
 
 // Puts a tag on each of the largest villages. A village is a measurement (see findVillages), not a thing in the rules.
@@ -207,10 +209,10 @@ function showVillages(w: World): void {
   const used = new Set<string>();
   for (const village of findVillages(w)) {
     // villages that lie close together share one tag: the larger one comes first and keeps it
-    const key = 'village-' + Math.floor(village.x / 8) + '-' + Math.floor(village.y / 8);
+    const key = 'village-' + villageName(village.x, village.y);
     if (used.has(key)) continue;
     used.add(key);
-    tags.push({ key, title: 'Village ' + villageName(w, village.x, village.y), detail: village.size + ' people', slot: -1, x: village.x, y: village.y });
+    tags.push({ key, title: 'Village ' + villageName(village.x, village.y), detail: village.size + ' people', slot: -1, x: village.x, y: village.y });
     if (tags.length === MOST_VILLAGE_TAGS) break;
   }
   sim.tags = [...tags, ...sim.tags.filter(tag => tag.key === 'creature')];

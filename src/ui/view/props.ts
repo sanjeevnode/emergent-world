@@ -153,6 +153,7 @@ export class Props {
     for (const mesh of [...this.plants.map(p => p.mesh), this.rocks, this.beds, this.crops, this.huts]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
+      mesh.dispose();       // frees the places of the copies on the graphics card
     }
   }
 }

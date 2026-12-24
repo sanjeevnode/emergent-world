@@ -19,7 +19,7 @@
       { key: 'maxSkill', label: 'highest', colour: '#c3a9e6' },
     ] },
     { title: 'Rich-poor gap', top: 1, lines: [{ key: 'gini', label: '0 is equal, 1 is one family owns all', colour: '#a3261b' }] },
-    { title: 'Rain', top: 2, lines: [{ key: 'rain', label: '1 is normal', colour: '#3f7fb8' }] },
+    { title: 'Rain', lines: [{ key: 'rain', label: '1 is normal', colour: '#3f7fb8' }] },
   ];
 
   let canvases: HTMLCanvasElement[] = $state([]);

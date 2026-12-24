@@ -37,12 +37,14 @@ test('about three in ten are predators', () => {
 
 test('the lever sets how often they come', () => {
   const w = flatWorld(16, { strays: 0.02, regrow: 0 });
+  w.plants.fill(0);                      // no food at all: nothing is born, so every new id is an animal that walked in
   let arrivals = 0;
   for (let t = 0; t < 5000; t++) {
     const before = w.nextId;
     stepWorld(w);
-    arrivals += w.nextId - before;       // every newcomer takes the next id. Nothing is born: there is no food.
+    arrivals += w.nextId - before;
   }
+  expect(w.tally.births[0] + w.tally.births[1] + w.tally.births[2]).toBe(0);
   expect(arrivals).toBeGreaterThan(60);  // 100 are expected
   expect(arrivals).toBeLessThan(140);
 });

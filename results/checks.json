@@ -74,10 +74,10 @@
   "10": {
     "check": "Each lever changes at least one measurement between its lowest and its highest value.",
     "target": "for each lever, the 5 low runs and the 5 high runs of the measurement named for it do not overlap, and the means are more than a tenth apart",
-    "measured": "rain: people 0 → 2989; seasonStrength: collapses 0.600 → 5.23; regrow: people 0 → 2995; farmGain: tilledCells 0.032 → 1747; soilWear: tilledCells 314 → 0.006; soilRecover: tilledCells 43.1 → 642; storeCap: people 0 → 220; spoilage: villages 7.35 → 0.084; ideaChance: meanSkill 0 → 0.847; teachLoss: meanSkill 0.422 → 0.180; copyChance: meanSkill 0.038 → 0.442; skillGain: people 281 → 2180; lifeSpan: old 0.689 → 0.043; disease: sick 0 → 0.148; mutation: largestVillage 84.0 → 34.4, NOT CLEAR (found by search: grazers 462 → 341); huntPeople: killed 0 → 0.267; strays: predators 10.6 → 43.3; size: grazers 74.2 → 1027; water: grazers 543 → 268; mountains: birthsGrazers 26.9 → 19.8; rivers: bridges 0 → 3.86; brainMode: tilledCells 164 → 5532; startPeople: people 0 → 471; startGrazers: people 328 → 61.0; startPredators: people 189 → 23.6. Not clear: mutation (see note F).",
+    "measured": "rain: people 0 → 2996; seasonStrength: collapses 0.800 → 4.78; regrow: people 0 → 2991; farmGain: tilledCells 0 → 1732; soilWear: tilledCells 334 → 0; soilRecover: tilledCells 45.5 → 674; storeCap: people 0 → 190; spoilage: villages 6.78 → 0; ideaChance: meanSkill 0 → 0.872; teachLoss: meanSkill 0.393 → 0.178; copyChance: meanSkill 0.035 → 0.335; skillGain: people 304 → 1314, NOT CLEAR (found by search: birthsPeople 5.50 → 28.7); lifeSpan: old 0.626 → 0.034; disease: sick 0 → 0.178; mutation: settledShare 0.775 → 0.594, NOT CLEAR (found by search: sick 0.089 → 0.011); huntPeople: killed 0 → 0.301; strays: predators 15.0 → 43.9; size: grazers 80.5 → 1065; water: grazers 490 → 264; mountains: birthsGrazers 27.5 → 20.1; rivers: bridges 0 → 5.22; brainMode: tilledCells 143 → 5417; startPeople: people 0 → 461; startGrazers: people 309 → 43.3; startPredators: people 146 → 11.4. Not clear: skillGain, mutation (see note F).",
     "pass": false,
     "when": "2026-12-25",
-    "code": "9d1a810"
+    "code": "4796d93"
   },
   "11": {
     "check": "Speed: at least 60 ticks each second with 3,000 creatures.",

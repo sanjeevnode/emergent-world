@@ -35,8 +35,12 @@ export type Ledger = {
 export type Tally = {
   births: Int32Array;    // for each species
   deaths: Int32Array;    // at species * 4 + cause
-  workTicks: number;     // turns in which a person worked the land
-  personTicks: number;   // all turns of people
+  workTicks: number;     // ticks in which a person worked the land
+  personTicks: number;   // all ticks of people
+  ticks: number;         // all ticks of all creatures
+  restTicks: number;     // of those, the ticks that a creature spent resting
+  walks: number;         // all walks of all creatures
+  hurried: number;       // of those, the walks that were made in a hurry
 };
 
 export type World = {
@@ -195,7 +199,7 @@ export function createWorld(seed: number, settings: Settings, cap: number = FIXE
     eventCursor: 0,
 
     ledger: { start: 0, arrived: 0, plantsEaten: 0, preyEaten: 0, living: 0, moving: 0, working: 0, attacking: 0, building: 0, unpaid: 0, spoiled: 0, lostAtDeath: 0 },
-    tally: { births: new Int32Array(SPECIES.length), deaths: new Int32Array(SPECIES.length * 4), workTicks: 0, personTicks: 0 },
+    tally: { births: new Int32Array(SPECIES.length), deaths: new Int32Array(SPECIES.length * 4), workTicks: 0, personTicks: 0, ticks: 0, restTicks: 0, walks: 0, hurried: 0 },
     history: [],
     peopleLog: [],
     collapses: 0,

@@ -2,8 +2,8 @@
 // Each rule is one small function. How long a turn takes is said in clock.ts.
 
 import { BRIDGE, FIXED, KILLED, LAND, OLD, PERSON, PREDATOR, RIVER, SICK, SPECIES, STARVED } from './config.ts';
-import { O_WANDER, O_WORK, inheritBrain } from './brain.ts';
-import { A_ATTACK, A_BUILD, A_EAT, A_KILL, A_WALK, A_WORK, mealTicks } from './clock.ts';
+import { O_PACE, O_WANDER, O_WORK, inheritBrain } from './brain.ts';
+import { A_ATTACK, A_BUILD, A_EAT, A_HURRY, A_KILL, A_REST, A_WALK, A_WORK, mealTicks } from './clock.ts';
 import { DIR_X, DIR_Y, moveTo, remove, spawn, walkable } from './creatures.ts';
 import { rand, randInt } from './rng.ts';
 import type { Senses } from './senses.ts';
@@ -40,7 +40,8 @@ export function buildBridge(w: World, i: number, x: number, y: number): boolean 
   return true;
 }
 
-// One walk: up to as many steps as the species can go in it. Returns the number of steps taken.
+// One walk of up to `steps` steps (as many as the species can go in a walk, or twice as many in a hurry).
+// Returns the number of steps taken.
 //
 // Each drive is an arrow toward its target, as long as the brain's output for it (a negative output points away).
 // The creature adds the arrows and takes the neighbour cell that fits the sum best.
@@ -49,8 +50,7 @@ export function buildBridge(w: World, i: number, x: number, y: number): boolean 
 // A river can lie in the way. If a river cell fits the wanted direction better than every cell that can be walked on,
 // the creature wants to cross. A person who can pay builds a bridge there, in place of its walk.
 // Everybody else takes the best cell that can be walked on, as at a lake.
-function walk(w: World, i: number, s: Senses, out: Float64Array): number {
-  const steps = SPECIES[w.species[i]].steps;
+function walk(w: World, i: number, s: Senses, out: Float64Array, steps: number): number {
   let taken = 0;
   for (let n = 0; n < steps; n++) {
     const x = w.x[i], y = w.y[i];
@@ -290,15 +290,37 @@ function growOlder(w: World, i: number): boolean {
 // The first tick of a turn. `s` and `out` are what this creature sensed and decided in this tick.
 // Everything it decided happens here, at once. The turn then lasts as many ticks as its parts take together,
 // and for the rest of them the creature is busy (see busyTick, and clock.ts).
+//
+// The pace is the choice of the network too (its output "hurry or rest"). Far below 0 the whole turn is a rest:
+// the creature sleeps for restTicks ticks at a part of the cost of living, and does nothing else. Far above 0 it
+// hurries: its walk goes hurrySteps times as far in the same ticks and costs hurryCost times as much. Nobody tells
+// a creature when to do which. A network that hurries when it pays and rests when it can leaves more children.
 export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): void {
   const kind = SPECIES[w.species[i]];
-  let cost = kind.costTick;
-  w.ledger.living += kind.costTick;
-
   w.worked[i] = 0;
   w.movedX[i] = 0;
   w.movedY[i] = 0;
   w.act[i] = 0;
+
+  if (out[O_PACE] < FIXED.restBelow) {
+    // It rests. Asleep it does not work, walk, eat, attack or learn, and it cannot flee.
+    const asleep = kind.costTick * FIXED.restCost;
+    w.ledger.living += asleep;
+    w.tally.ticks++;
+    w.tally.restTicks++;
+    w.still[i]++;
+    w.act[i] = A_REST;
+    w.span[i] = FIXED.restTicks;
+    w.busy[i] = FIXED.restTicks - 1;
+    settle(w, i, asleep);
+    if (kind.canWork) w.tally.personTicks++;
+    endOfFirstTick(w, i, s, FIXED.restTicks);
+    return;
+  }
+
+  let cost = kind.costTick;
+  w.ledger.living += kind.costTick;
+  w.tally.ticks++;
   let ticks = 0;
   if (kind.canWork && out[O_WORK] > 0 && w.terrain[w.y[i] * w.size + w.x[i]] === LAND) {
     // The work switch is on: it works the land and does not walk. (On a bridge there is no land to work.)
@@ -312,13 +334,22 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
     ticks += kind.workTicks;
   } else {
     const bridges = w.bridges;
-    const steps = walk(w, i, s, out);
+    const hurry = out[O_PACE] > FIXED.hurryAbove;
+    const steps = walk(w, i, s, out, hurry ? kind.steps * FIXED.hurrySteps : kind.steps);
     if (steps > 0) {
-      const walking = stepCost(w, i) * steps;
+      let walking = stepCost(w, i) * steps;
+      if (hurry) {
+        // In a hurry the walk costs hurryCost times as much: each step, and the living of the ticks of the walk.
+        // (The living of those ticks is paid once as living, tick by tick. What comes on top is paid here, as moving.)
+        walking = walking * FIXED.hurryCost + (FIXED.hurryCost - 1) * kind.costTick * kind.walkTicks;
+        w.act[i] |= A_HURRY;
+        w.tally.hurried++;
+      }
       cost += walking;
       w.ledger.moving += walking;
       w.still[i] = 0;
       w.act[i] |= A_WALK;
+      w.tally.walks++;
       ticks += kind.walkTicks;
     } else {
       w.still[i]++;
@@ -344,6 +375,11 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
     for (let n = 0; n < ticks; n++) maybeCopy(w, i, s.bestSkill);
   }
 
+  endOfFirstTick(w, i, s, ticks);
+}
+
+// The end of the first tick of a turn of `ticks` ticks: older, maybe dead, maybe sick, maybe two.
+function endOfFirstTick(w: World, i: number, s: Senses, ticks: number): void {
   if (!growOlder(w, i)) return;
   if (!w.sick[i]) {
     // The chance to get sick is a chance for each tick. It does not look around while it is busy,
@@ -351,16 +387,20 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
     const ill = diseaseChance(w.settings.disease, s.crowd, w.tick < w.plagueUntil);
     if (ill > 0) for (let n = 0; n < ticks && !w.sick[i]; n++) if (rand(w.rng) < ill) w.sick[i] = 1;
   }
-  if (w.energy[i] + w.store[i] >= kind.birthAt) split(w, i);
+  if (w.energy[i] + w.store[i] >= SPECIES[w.species[i]].birthAt) split(w, i);
 }
 
 // One tick of a creature that is in the middle of its turn. It does nothing new: it pays for living,
-// eats from its store if it is hungry, and gets older.
+// eats from its store if it is hungry, and gets older. A creature that rests pays only a part of the cost of living.
 export function busyTick(w: World, i: number): void {
   const kind = SPECIES[w.species[i]];
+  const resting = (w.act[i] & A_REST) !== 0;
+  const living = resting ? kind.costTick * FIXED.restCost : kind.costTick;
   w.busy[i]--;
-  w.ledger.living += kind.costTick;
-  settle(w, i, kind.costTick);
+  w.ledger.living += living;
+  settle(w, i, living);
+  w.tally.ticks++;
+  if (resting) w.tally.restTicks++;
   if (kind.canWork) w.tally.personTicks++;
   w.still[i]++;
   growOlder(w, i);

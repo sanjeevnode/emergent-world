@@ -250,7 +250,10 @@ function showVillages(w: World): void {
 }
 
 // The words of the page for what a creature is doing (engine/clock.ts).
-const DOING = { waiting: 'standing', walking: 'walking', working: 'working the land', building: 'building a bridge', eating: 'eating', attacking: 'attacking' };
+const DOING = {
+  waiting: 'standing', walking: 'walking', hurrying: 'walking in a hurry', working: 'working the land', building: 'building a bridge',
+  eating: 'eating', attacking: 'attacking', resting: 'resting',
+};
 
 // Reads the inspected creature. sense() and think() only read the world, so this changes nothing in the run.
 // (A creature that is busy does not look around. The panel still shows what it would sense and want now.)

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { FIXED, OLD, PERSON, SICK } from '../src/engine/config.ts';
-import { think } from '../src/engine/brain.ts';
+import { OUTPUTS, think } from '../src/engine/brain.ts';
 import { spawn } from '../src/engine/creatures.ts';
 import { addEvent } from '../src/engine/events.ts';
 import { rainNow } from '../src/engine/land.ts';
@@ -11,7 +11,7 @@ import type { World } from '../src/engine/world.ts';
 import { flatWorld, setPlants } from './helpers.ts';
 
 const senses = makeSenses();
-const drives = new Float64Array(6);
+const drives = new Float64Array(OUTPUTS);
 
 function turn(w: World, i: number): void {
   sense(w, i, senses);

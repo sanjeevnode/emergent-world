@@ -48,7 +48,10 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
         if (w.age[i] !== was.age + (was.sick ? FIXED.sickAgeing : 1)) broken.add('a creature did not age by 1, or by 5 if it was sick');
         if (was.sick && !w.sick[i]) broken.add('a sick creature got well');
         const dx = w.x[i] - was.x, dy = w.y[i] - was.y;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) > kind.steps) broken.add('a creature moved farther than its steps');
+        // (in a hurry a walk goes twice as far: clock.ts, the mark A_HURRY is 64)
+        const reach = (w.act[i] & 64) !== 0 ? kind.steps * FIXED.hurrySteps : kind.steps;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) > reach) broken.add('a creature moved farther than its steps');
+        if ((w.act[i] & 128) !== 0 && (w.act[i] !== 128 || dx !== 0 || dy !== 0)) broken.add('a resting creature did something');
         // (clock.ts) a turn that began in this tick has all of its ticks but this one still to go
         if (w.span[i] < 1 || w.busy[i] > w.span[i] - 1) broken.add('a turn has more ticks to go than it is long');
         if (w.busy[i] === w.span[i] - 1) {
@@ -149,9 +152,7 @@ test('a world with many rivers keeps every promise, and its people build bridges
 });
 
 test('a steered world keeps every promise', () => {
-  // (seed 12: a world in which some get sick and one dies of it. With the clock of 2026-12-25 fewer people live in this
-  // small world, so in most seeds the plague finds no crowd.)
-  const seen = watch(12, { ...small, disease: 0.0002 }, 1100, undefined, w => {
+  const seen = watch(9, { ...small, disease: 0.0002 }, 1100, undefined, w => {
     if (w.tick === 300) addEvent(w, { kind: 'set', name: 'storeCap', value: 40 });
     if (w.tick === 500) addEvent(w, { kind: 'plague' });
     if (w.tick === 700) addEvent(w, { kind: 'drought' });
@@ -159,5 +160,16 @@ test('a steered world keeps every promise', () => {
   });
   expect(seen.broken).toEqual([]);
   expect(seen.mostSick).toBeGreaterThan(0);           // or the test saw no sickness
-  expect(seen.diedSick).toBeGreaterThan(0);           // and nobody who died early of it
+});
+
+// Since the clock and the pace of 2026-12-25 the people of the steered world above are few when its plague comes,
+// and its drought starves the sick before they die of the disease. So the deaths by the disease are watched here,
+// in a world with three plagues and no drought.
+test('a world with plagues keeps every promise, and some die early of the disease', () => {
+  const seen = watch(12, { ...small, disease: 0.0002 }, 1100, undefined, w => {
+    if (w.tick === 100 || w.tick === 400 || w.tick === 700) addEvent(w, { kind: 'plague' });
+  });
+  expect(seen.broken).toEqual([]);
+  expect(seen.mostSick).toBeGreaterThan(0);
+  expect(seen.diedSick).toBeGreaterThan(0);           // or the test saw nobody who died early of it
 });

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { GRAZER, OLD, PERSON, SPECIES, STARVED, WATER } from '../src/engine/config.ts';
-import { think } from '../src/engine/brain.ts';
+import { OUTPUTS, think } from '../src/engine/brain.ts';
 import { spawn } from '../src/engine/creatures.ts';
 import { makeSenses, sense } from '../src/engine/senses.ts';
 import { eatPlants, settle, split, stepCost, takeTurn } from '../src/engine/turn.ts';
@@ -8,7 +8,7 @@ import type { World } from '../src/engine/world.ts';
 import { cellAt, flatWorld, setPlants } from './helpers.ts';
 
 const senses = makeSenses();
-const drives = new Float64Array(6);
+const drives = new Float64Array(OUTPUTS);
 
 // One whole turn of one creature, the way the world does it.
 function turn(w: World, i: number): void {

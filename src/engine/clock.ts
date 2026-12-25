@@ -6,6 +6,8 @@
 //   2. a meal of the plants on the cell where it then stands
 //   3. an attack on a creature next to it, and if that kills, a meal of the kill
 // The turn is as long as its parts together (the lengths are in SPECIES and FIXED, in ticks).
+// The network also chooses a pace. In a hurry the walk goes twice as far in the same ticks, and costs twice.
+// Or the whole turn is a rest: some ticks of sleep at half the cost of living, and nothing else.
 // Everything happens in the first tick of the turn. For the rest of it the creature is busy: it does not look around
 // and does not decide. It only lives: it pays for living, and it gets older. Then it decides again.
 //
@@ -20,6 +22,10 @@ import type { World } from './world.ts';
 
 // The parts a turn can have. `act` is the sum of the marks of its parts.
 export const A_WALK = 1, A_WORK = 2, A_BUILD = 4, A_EAT = 8, A_ATTACK = 16, A_KILL = 32;
+// Two marks for the pace that the network chose (the output "hurry or rest", see takeTurn in turn.ts).
+// A_HURRY goes with A_WALK: the walk went twice as far in the same ticks. A_REST stands alone: the turn is a rest
+// of FIXED.restTicks ticks, and nothing else.
+export const A_HURRY = 64, A_REST = 128;
 
 // How many ticks a meal of this many plants takes: one tick for each bite. A bite that was begun counts as a whole one.
 // (The engine may not use Math.ceil. Rounding up is the same as rounding the negative number down.)
@@ -27,18 +33,19 @@ export function mealTicks(bite: number, plants: number): number {
   return plants > 0 ? -Math.floor(-plants / bite) : 0;
 }
 
-export type Doing = 'waiting' | 'walking' | 'working' | 'building' | 'eating' | 'attacking';
+export type Doing = 'waiting' | 'walking' | 'hurrying' | 'working' | 'building' | 'eating' | 'attacking' | 'resting';
 
 // What creature i is doing now, and for how many ticks more it is busy after the tick that runs next.
 // Only the page asks this. The rules never do: they only count `busy` down.
 export function doingNow(w: World, i: number): { what: Doing; left: number } {
   const act = w.act[i], left = w.busy[i];
   if (act === 0) return { what: 'waiting', left };
+  if ((act & A_REST) !== 0) return { what: 'resting', left };
   const kind = SPECIES[w.species[i]];
   const over = w.span[i] - 1 - left;                 // the ticks of this turn that are over
 
   let until = 0;
-  if ((act & A_WALK) !== 0) { until += kind.walkTicks; if (over < until) return { what: 'walking', left }; }
+  if ((act & A_WALK) !== 0) { until += kind.walkTicks; if (over < until) return { what: (act & A_HURRY) !== 0 ? 'hurrying' : 'walking', left }; }
   if ((act & A_WORK) !== 0) { until += kind.workTicks; if (over < until) return { what: 'working', left }; }
   if ((act & A_BUILD) !== 0) { until += FIXED.bridgeTicks; if (over < until) return { what: 'building', left }; }
   // The meal of plants is what lies between the first part and the attack.

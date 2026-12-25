@@ -1,7 +1,7 @@
-// How a creature decides. The brain turns the 13 senses into 6 outputs:
-// five drives (how much it wants to go toward or away from something) and the work switch.
+// How a creature decides. The brain turns the 13 senses into 7 outputs:
+// five drives (how much it wants to go toward or away from something), the work switch, and the pace (hurry or rest).
 //
-// The brain is a small neural network: 13 inputs, 12 hidden neurons, 6 outputs. Its 246 numbers ("weights")
+// The brain is a small neural network: 13 inputs, 12 hidden neurons, 7 outputs. Its 259 numbers ("weights")
 // are the creature's whole character. A child gets its parent's weights with small random changes,
 // and nothing else ever changes them: a network does not learn during its life.
 
@@ -11,25 +11,28 @@ import { INPUTS, I_ENERGY, I_PLANTS, I_SOIL, I_TILLED } from './senses.ts';
 import type { World } from './world.ts';
 
 export const HIDDEN = 12;
-export const OUTPUTS = 6;
+export const OUTPUTS = 7;
 // The place of each output. The first four have the same places as the four targets of senses.ts.
 export const O_PLANTS = 0, O_PERSON = 1, O_GRAZER = 2, O_PREDATOR = 3, O_WANDER = 4, O_WORK = 5;
+// The pace (added on 2026-12-25, the owner asked for it). Above FIXED.hurryAbove the creature hurries,
+// below FIXED.restBelow it rests, in between it does neither. See takeTurn in turn.ts.
+export const O_PACE = 6;
 
 // The weights of one creature, in this order:
 //   156 weights from the inputs to the hidden neurons (12 rows of 13)
 //    12 biases of the hidden neurons (a bias is what a neuron gives when all its inputs are 0)
-//    72 weights from the hidden neurons to the outputs (6 rows of 12)
-//     6 biases of the outputs
+//    84 weights from the hidden neurons to the outputs (7 rows of 12)
+//     7 biases of the outputs
 const HIDDEN_BIAS = INPUTS * HIDDEN;
 const TO_OUTPUT = HIDDEN_BIAS + HIDDEN;
 const OUTPUT_BIAS = TO_OUTPUT + HIDDEN * OUTPUTS;
-export const WEIGHTS = OUTPUT_BIAS + OUTPUTS;     // 246
+export const WEIGHTS = OUTPUT_BIAS + OUTPUTS;     // 259
 
 export const INPUT_NAMES = [
   'energy', 'store', 'plants here', 'richest plants in view', 'soil here', 'field here',
   'person near', 'grazer near', 'predator near', 'own kind in view', 'season', 'season, a quarter year on', 'skill',
 ];
-export const OUTPUT_NAMES = ['to plants', 'to people', 'to grazers', 'to predators', 'keep walking', 'work the land'];
+export const OUTPUT_NAMES = ['to plants', 'to people', 'to grazers', 'to predators', 'keep walking', 'work the land', 'hurry or rest'];
 
 // Squeezes any number into -1 .. 1. Small numbers stay almost as they are, large ones come close to 1.
 // Why this curve and not the usual "tanh": it needs only a division, which gives the same result on every computer.
@@ -93,6 +96,8 @@ export function rulesOutputs(species: number, inputs: Float64Array, out: Float64
   const energy = (inputs[I_ENERGY] + 1) / 2, soil = (inputs[I_SOIL] + 1) / 2, tilled = (inputs[I_TILLED] + 1) / 2;
   const works = kind.canWork && energy > RULES_DRIVES.workAboveEnergy && soil > RULES_DRIVES.workAboveSoil && tilled < RULES_DRIVES.workBelowTilled;
   out[O_WORK] = works ? 1 : -1;
+  // The fixed rules neither hurry nor rest. They are the baseline: what a creature does without a pace of its own.
+  out[O_PACE] = 0;
 }
 
 // ---------------------------------------------------------------------------------------------- the networks
@@ -134,6 +139,11 @@ export function initBrain(w: World, i: number): void {
   const work = at + TO_OUTPUT + O_WORK * HIDDEN;
   for (let h = 0; h < HIDDEN; h++) weights[work + h] = around(w, s.workSpread);
   weights[at + OUTPUT_BIAS + O_WORK] = around(w, s.workSpread);
+  // The pace is not an instinct either. Each creature starts with its own random habit of hurrying and resting,
+  // and the children of those whose habit pays become many.
+  const pace = at + TO_OUTPUT + O_PACE * HIDDEN;
+  for (let h = 0; h < HIDDEN; h++) weights[pace + h] = around(w, s.paceSpread);
+  weights[at + OUTPUT_BIAS + O_PACE] = around(w, s.paceSpread);
 }
 
 // The square root of 6. randTri() times this has a typical size (standard deviation) of exactly 1.

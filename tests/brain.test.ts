@@ -20,8 +20,8 @@ test('squash keeps a number between -1 and 1', () => {
 });
 
 test('a brain is 246 numbers', () => {
-  expect(WEIGHTS).toBe(246);
-  expect(INPUTS * HIDDEN + HIDDEN + HIDDEN * OUTPUTS + OUTPUTS).toBe(246);
+  expect(WEIGHTS).toBe(259);        // 246 until 2026-12-25: the output "hurry or rest" added 13 (tests/hurry.test.ts)
+  expect(INPUTS * HIDDEN + HIDDEN + HIDDEN * OUTPUTS + OUTPUTS).toBe(259);
   expect(INPUT_NAMES.length).toBe(INPUTS);
   expect(OUTPUT_NAMES.length).toBe(OUTPUTS);
 });
@@ -38,7 +38,7 @@ test('a hand-made network', () => {
   forward(weights, at, inputs, out);
   expect(out[0]).toBe(0.5);                              // hidden 0 = squash(1) = 0.5, output 0 = squash(2 * 0.5)
   expect(out[1]).toBe(0.5);                              // squash(1)
-  expect(Array.from(out.slice(2))).toEqual([0, 0, 0, 0]);
+  expect(Array.from(out.slice(2))).toEqual(new Array(OUTPUTS - 2).fill(0));      // every other output is silent
 });
 
 test('instincts point the right way', () => {

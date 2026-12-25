@@ -8,8 +8,8 @@
   import Tags from './panels/Tags.svelte';
   import TitleCard from './panels/TitleCard.svelte';
   import ZoomCard from './panels/ZoomCard.svelte';
-  import { SPEEDS, showsDays } from './pace.ts';
-  import { advance, dayShare, getWorld, newWorld, refresh, select, selected, sim } from './sim.svelte.ts';
+  import { SPEEDS, dayPart, showsDays } from './pace.ts';
+  import { advance, getWorld, newWorld, refresh, select, selected, sim, tickShare } from './sim.svelte.ts';
   import { IslandView } from './view/island.ts';
   import { WAKE } from './view/sky.ts';
 
@@ -50,10 +50,10 @@
         shownVersion = sim.worldVersion;
       }
       const alpha = advance(ms);
-      // The sun rises and sets with the days of the world only when a day lasts long enough to see.
-      // A day of the world starts in the early morning.
-      const days = sim.dayNight && showsDays(SPEEDS[sim.speed].daysPerSecond);
-      island.pass(ms, sim.playing, days ? dayShare() + WAKE : null);
+      // Day and night: the sun of the picture takes DAY_TICKS ticks for one day and night (pace.ts).
+      // It rises and sets only when such a day lasts long enough to see. The first tick of a day is the early morning.
+      const days = sim.dayNight && showsDays(SPEEDS[sim.speed].ticksPerSecond);
+      island.pass(ms, sim.playing, days ? dayPart(world.tick, tickShare()) + WAKE : null);
       island.setSelected(selected());
       island.sync(world, alpha);
       if (island.needsRender) island.render();

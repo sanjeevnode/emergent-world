@@ -13,7 +13,7 @@ Words that come up often:
 
 | Word | Meaning |
 |---|---|
-| tick | One step of time. The whole world moves forward by one tick. A year is 360 ticks, so one tick is one day. The page says "day" where this document says "tick". |
+| tick | One step of time, and the unit for everything that takes time. The whole world moves forward by one tick. A year is 360 ticks. The page says "tick" too. |
 | cell | One square of the map. The default map has 128 by 128 cells. |
 | creature | A person, a grazer or a predator. One person stands for one family group. |
 | seed | A number that fixes all chance. The same seed gives the same world and the same history. |
@@ -38,30 +38,29 @@ Nothing else moves the world. There is no script that says what should happen in
 |---|---|
 | A person, a grazer, a predator | It senses, decides and acts once: it walks one cell (a predator up to two) or works its field, and it eats. It pays energy for living. It gets one tick older, or five if it is sick. |
 | The plants of a cell | They grow a little, more with rain and on good soil. |
-| A field | It fades a little if nobody works it, and it wears its soil a little. Left alone, it is wild land again after about 130 ticks. |
+| A field | It fades a little if nobody works it, and it wears its soil a little. Left alone, it is wild land again after 135 ticks at most. |
 | Soil | It gets a little better by itself. |
 | Food in a store | A small share of it rots. |
-| Season and rain | They move one step along the year: 180 ticks from the driest day to the wettest. |
+| Season and rain | They move one step along the year: 180 ticks from the driest tick to the wettest. |
 | A drought, a plague | They last 300 and 100 ticks. |
 | A river, a bridge | A river never changes. A bridge is built in one tick and stays. |
 
-Some lengths follow from these: a person with no food at all lasts about 100 ticks, and a person lives about 900 ticks. The page calls a tick a day only because a year, one round of the dry and the wet season, has 360 of them. Real time is not part of the world at all. It comes in only through the speed.
+Some lengths follow from these: a person with no food at all lasts about 100 ticks, and a person lives about 900 ticks. The page shows such a table too, in the group "Time" of the panel "Controls". Its numbers are read from the tables of the engine, so it cannot go out of date. Today every action takes exactly one tick. Real time is not part of the world at all. It comes in only through the speed.
 
-**The speed.** The slider at the bottom of the page sets how many ticks run in one second of real time. It has five stops. One tick is one day, so each stop can also be said in time of the world:
+**The speed.** The slider at the bottom of the page sets how many ticks run in one second of real time. It has four stops:
 
-| Stop | Ticks in one second | In time of the world |
+| Stop | What the title card says | Ticks in one second |
 |---|---|---|
-| Very slow | one tick every 10 seconds | 1 day takes 10 seconds |
-| Slow | 1 | 1 second is 1 day |
-| Normal | 7. The page starts with this one. | 1 second is 1 week |
-| Fast | 30 | 1 second is 1 month |
-| Max | as many as the computer can do | |
+| Slow | 1 second = 1 tick | 1 |
+| Normal | 1 second = 7 ticks | 7. The page starts with this one. |
+| Fast | 1 second = 30 ticks | 30 |
+| Max | as many ticks as this computer can | as many as the computer can do |
 
-While the world runs, the last line of the title card says how many days pass in each second. A computer cannot always run as many ticks as the stop asks for, above all when the world is full. Then the title card says what the computer really reaches, and at "Max" it always does. When the pointer rests on the slider, a small note says what the stop means in time of the world.
+The last line of the title card always says how real time and ticks stand to each other: "Speed: 1 second = 7 ticks". A computer cannot always run as many ticks as the stop asks for, above all when the world is full. Then the line says what the computer really reaches, and while the world runs at "Max" it always does.
 
 **In the code.** `src/engine/step.ts`, function `stepWorld`. It is about 30 lines and calls the other parts. The stops of the speed are the table `SPEEDS` in `src/ui/pace.ts`, and `advance` in `src/ui/sim.svelte.ts` runs the ticks that are due.
 
-**Try it.** Press the "One day" button (the triangle with a bar) a few times and watch the title card. Each press is one tick: "day 1" becomes "day 2", and the line below counts the days since the start.
+**Try it.** Press the "One tick" button (the triangle with a bar) a few times and watch the title card. Each press is one tick: "tick 1" becomes "tick 2", and the line below counts the ticks since the start. Then open "Controls" and the group "Time", and read how long each thing takes.
 
 **Measured.** The engine runs 110 to 122 ticks each second with about 2,900 creatures in Node, on the cloud machine that ran the checks on 2026-12-25 (check 11). That machine is shared, so its speed moves from minute to minute. On your laptop it was about 150 when the laptop was cool, and about 45 after an hour of full load, because a hot laptop slows itself down. The two laptop numbers are from the build, on older rules (note H).
 
@@ -73,7 +72,7 @@ The program never uses the browser's own random numbers, because those cannot be
 
 **In the code.** `src/engine/rng.ts`. `makeRng` makes a generator from a seed. `rand` gives the next number between 0 and 1. The generator is only 4 whole numbers, so it can be copied and compared.
 
-**Try it.** Open "Controls" and in it the group "New world". Type seed 7, press "New world", press play, and press pause in year 3. Write down the day and the people count. Do it again and stop on the same day (the "One day" button helps). The count is the same. Then try seed 8.
+**Try it.** Open "Controls" and in it the group "New world". Type seed 7, press "New world", press play, and press pause in year 3. Write down the tick and the people count. Do it again and stop on the same tick (the "One tick" button helps). The count is the same. Then try seed 8.
 
 **Measured.** Two runs with the same seed and settings are equal in every number at tick 2,000. A run that was steered by hand (rain changed at tick 100, a drought at tick 400) is equal to its replay (check 1, tests `determinism.test.ts` and `events.test.ts`). And on 2026-12-24 a cloud machine gave exactly the numbers that the laptop had given for the same five seeds (the row of check 9 of that day).
 
@@ -107,7 +106,7 @@ Three smaller things. The land of this map is very smooth, and on a smooth slope
 growth = regrowth × rain now × fertility × soil × field bonus
 ```
 
-- **Rain now** goes up and down over the year: a dry half and a wet half, 180 ticks each. A drought multiplies it by 0.2 for 300 ticks (ten months).
+- **Rain now** goes up and down over the year: a dry half and a wet half, 180 ticks each. A drought multiplies it by 0.2 for 300 ticks, which is most of a year.
 - **Soil** is the health of the cell's soil, from 0.05 to 1. It gets well by itself and a worked field wears it.
 - **Field bonus** is 1 for wild land. For a fully worked field it is 51 (the lever "Farming gain" is 50), and more if a skilled person worked it (section 13).
 
@@ -305,7 +304,7 @@ A predator gets no help from other predators (its teamwork is 0). So for every p
 
 So a tight herd is a safe place, and so is the cell next to another person. People have the highest teamwork: a person with a neighbour is safe, and a person alone is not. Nobody tells the creatures to stay together.
 
-A predator has a cheap body. A tick costs it 0.3 energy and a step 0.1 (a person pays 1.0 and 0.3). It can hold 200 energy and has young only when it has 180. So it can go many months without a kill.
+A predator has a cheap body. A tick costs it 0.3 energy and a step 0.1 (a person pays 1.0 and 0.3). It can hold 200 energy and has young only when it has 180. So with a full body it can go more than a year without a kill.
 
 Now and then an animal walks in at the edge of the map (lever "Animals from outside"). Without this, the predators of such a small island die out sooner or later and never come back.
 
@@ -344,7 +343,7 @@ The "Plague" button multiplies disease by 20 for 100 ticks. The "Drought" button
 
 **Measured.** Few people die of the disease in the default world: about 0.3 in 10 ticks, next to about 6 who die of old age. A plague made 2 to 8 of every 100 people die of the disease in the 400 ticks after it, and the number of people after it was not lower. So sickness is mild, and so is the "Plague" button (note I).
 
-A drought of 300 ticks (ten months) at tick 9,000 ends the people. About 1,330 lived before it. After it everybody died, on 5 of 5 seeds, between tick 9,350 and tick 9,600 (check 8, note G). In the same world without rivers, 1 to 14 people lived through it on 4 of 5 seeds. A farming society lives from its fields, and the stores last only a few months. People do not come from outside the map, so after the last one the island belongs to the animals.
+A drought of 300 ticks (most of a year) at tick 9,000 ends the people. About 1,330 lived before it. After it everybody died, on 5 of 5 seeds, between tick 9,350 and tick 9,600 (check 8, note G). In the same world without rivers, 1 to 14 people lived through it on 4 of 5 seeds. A farming society lives from its fields, and the stores last only a few months. People do not come from outside the map, so after the last one the island belongs to the animals.
 
 ## 17. Levers, events and replay
 
@@ -354,7 +353,7 @@ When you move a lever, the world does not change at once. The change is written 
 
 The levers under "Map" and "Start" are different. They write no event. They are used when you press "New world".
 
-In the page all of this is in the panel "Controls". Its groups open and close with a click on their heading: "Time" (no control: it says what a day is and what the speeds mean), "New world" (the seed, the button, and the levers of the map and the start), "Events" (drought and plague), "Climate", "Land", "People", "Life" (the levers that change the running world), and "Sky" (day and night in the picture, which is no lever: it changes no rule).
+In the page all of this is in the panel "Controls". Its groups open and close with a click on their heading: "Time" (no control: it says what a tick is, how long each thing takes, and what the speeds mean), "New world" (the seed, the button, and the levers of the map and the start), "Events" (drought and plague), "Climate", "Land", "People", "Life" (the levers that change the running world), and "Sky" (day and night in the picture, which is no lever: it changes no rule).
 
 **In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
 
@@ -395,19 +394,18 @@ It also saves the numbers of every run as CSV files in `results/`.
 | Clouds, and their shadows on the land | the rain now. Normal rain gives half of the 14 clouds, a drought almost none. |
 | Lit windows at night | nothing new: a hut still means "somebody is settled here" |
 
-**Day and night are only for the eye, but they follow the days of the world.** The rules of the world do not know them: one tick is one whole day, so the rules have no morning and no night. The picture adds the light. A day of the world starts in the early morning, a little after sunrise. The sun goes over the island and sets after about two thirds of the day. The night lasts until the next sunrise, and then the next tick runs.
+**Day and night are only for the eye.** The rules of the world do not know them. The picture adds them with a clock of its own, and that clock counts in ticks: one day and one night together take 24 ticks (`DAY_TICKS`). So for the sun one tick is like one hour. The first tick of a day is the early morning, a little after sunrise. The sun goes over the island and sets after about two thirds of the day. The night lasts until the next sunrise. A year of 360 ticks has 15 such days. The two were not made to fit a calendar: the year belongs to the rules, and the day to the picture.
 
-You see this at the speed "Very slow", where one day takes 10 seconds. At the other speeds a day lasts one second or less. Light and dark in that time would be a flicker, so there the light stays at noon. The switch "Day and night" in the group "Sky" of the panel "Controls" turns day and night off. If your system is set to "less motion", the sun keeps its place and only the light changes, and the clouds stand still.
+You see day and night at the speed "Slow", where a day takes 24 seconds, and at "Normal", where it takes about three and a half seconds. At "Fast" a day would take less than one second. Light and dark that fast would be a flicker, so at "Fast" and "Max" the light stays at noon. The rule is that a day must last at least 2 seconds on the screen (`showsDays`). The switch "Day and night" in the group "Sky" of the panel "Controls" turns day and night off. If your system is set to "less motion", they start switched off and the clouds stand still. If you switch them on then, the sun keeps its place and only the light changes.
 
 The engine moves a creature from cell to cell in one jump. The picture makes that look natural with a little mathematics:
 
 - **Easing.** A step starts slowly and ends slowly. The curve is `t × t × (3 − 2t)`.
 - **A hop.** During a step the creature rises and falls like a thrown ball: `height = 4 × top × t × (1 − t)`, a parabola.
-- **A step at the slowest speed.** There a day takes 10 seconds, and a hop that slow would look like floating. So the creature takes its step in the first second of the day and then stands where it went (`stepShare`).
 - **Squash and stretch.** In the middle of a hop it is a little taller and thinner. Its width changes by `1 / square root of the stretch`, so its volume stays the same, like a soft real body.
 - **Ink lines.** The thin dark line around a thing is the thing itself, drawn a second time: a little larger, in a dark version of its own colour, and only its far side. The real thing covers all of it but a thin rim. "Larger" means that every corner is pushed outward on the screen by the width of the line. Corners that lie at one place are pushed in one common direction (`outward`), so the line stays closed around sharp edges. Zoomed out, the line gets thinner and then disappears.
 - **Brush strokes.** Each colour is multiplied by a number near 1 that changes slowly along one direction and fast across it. That gives long streaks, like a flat brush. The number comes from "value noise": fixed random numbers on a grid, blended smoothly between the grid points. Streaks that would be thinner than a pixel are left out, because they would flicker.
-- **The light of the day.** One function, `daylight`, sets the lamps for each moment: the direction, colour and power of the sun, the light of the sky, the colour of the paper. Sun and moon change places while their power is 0, so the light never jumps. A test checks that. A second function, `skyStep`, moves the time of day that the picture shows toward the time that is wanted, by the short way and never faster than one day in a second and a half. So the light also does not jump when you change the speed or switch day and night off.
+- **The light of the day.** One function, `daylight`, sets the lamps for each moment: the direction, colour and power of the sun, the light of the sky, the colour of the paper. Sun and moon change places while their power is 0, so the light never jumps. A test checks that. A second function, `skyStep`, moves the time of day that the picture shows toward the time that is wanted, by the short way and never faster than one day in a second and a half. So the light also does not jump when you change the speed or switch day and night off. A third function, `dayPart` in `src/ui/pace.ts`, says which part of the day a tick is.
 - **Moving the picture.** A drag moves the camera so that the ground under the pointer stays under the pointer (`pan`). A test checks that too, because the first version got it wrong.
 - **Smooth shapes.** The creatures are built from balls and capsules. Each point of such a shape carries the direction of the surface there, and the light is blended between the points. That is why they look round, while the trees and rocks (which give each flat face one direction) look cut from paper.
 

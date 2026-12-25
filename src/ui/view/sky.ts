@@ -1,7 +1,8 @@
 // The sky over the island: the light of day and night, and the clouds.
 // Day and night are only for the eye. The rules of the world do not know them: one tick is a whole day.
-// But the picture ties them to the days of the world: at a slow speed the sun rises and sets once in each day.
-// When the days pass too fast for that, the sun stays at noon (see showsDays in pace.ts).
+// The picture gives them a fixed length in ticks (DAY_TICKS in pace.ts): at the speeds "Slow" and "Normal"
+// the sun rises and sets once in each such day. When the days pass too fast for that, the sun stays at noon
+// (see showsDays in pace.ts).
 // The clouds do mean something: the more it rains now, the more of them there are.
 
 import * as THREE from 'three';
@@ -15,7 +16,7 @@ import { fleck } from './terrain.ts';
 export const DAY_SHARE = 0.72;      // the part of a day and a night that is day
 export const NOON = DAY_SHARE / 2;
 export const RUSH_SECONDS = 1.5;    // the shown time of day never moves faster than one whole day in this many seconds
-// A day of the world starts at this time of day: in the early morning, a little after sunrise.
+// The first tick of a day of the picture is at this time of day: in the early morning, a little after sunrise.
 // Why not at sunrise itself: at that moment it is still dark, and a new world would start as a black picture.
 export const WAKE = 0.08;
 

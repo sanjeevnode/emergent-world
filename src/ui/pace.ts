@@ -1,59 +1,51 @@
-// How fast the world runs on the page, said in time of the world for each second of real time.
-// One tick of the engine is one day of the world. So a speed is simply a number of days for each second.
-
-import { FIXED } from '../engine/config.ts';
+// The time system of the page. The tick is the unit for everything.
+// One tick is one step of the world: every creature acts once. Real time comes in only here:
+// a speed is a number of ticks in one second of real time.
 
 export type Speed = {
-  label: string;           // the name of the stop, as the page shows it
-  says: string;            // what the stop means in real time. The page shows it when the pointer rests on the slider.
-  daysPerSecond: number;   // days of the world in one second. Infinity: as many as the computer manages.
+  label: string;            // the name of the stop, as the page shows it
+  says: string;             // what the stop means: real time to ticks
+  ticksPerSecond: number;   // Infinity: as many as the computer manages
 };
 
-// The stops of the speed slider, from slow to fast.
-// The page shows the plain names: the owner asked for them. One stop was added below "Slow", because only there
-// a day is long enough to show its sunrise and its sunset (see showsDays).
-// A month is a twelfth of the engine's year (30 days), so that the stops stay true if the year is ever changed.
+// The stops of the speed slider, from slow to fast. The owner asked for these four names,
+// and for a usual speed of 5 to 10 ticks in a second.
 export const SPEEDS: Speed[] = [
-  { label: 'Very slow', says: '1 day takes 10 seconds', daysPerSecond: 0.1 },
-  { label: 'Slow', says: '1 second is 1 day', daysPerSecond: 1 },
-  { label: 'Normal', says: '1 second is 1 week', daysPerSecond: 7 },
-  { label: 'Fast', says: '1 second is 1 month', daysPerSecond: FIXED.yearLength / 12 },
-  { label: 'Max', says: 'as fast as this computer can', daysPerSecond: Infinity },
+  { label: 'Slow', says: '1 second = 1 tick', ticksPerSecond: 1 },
+  { label: 'Normal', says: '1 second = 7 ticks', ticksPerSecond: 7 },
+  { label: 'Fast', says: '1 second = 30 ticks', ticksPerSecond: 30 },
+  { label: 'Max', says: 'as many ticks as this computer can', ticksPerSecond: Infinity },
 ];
 
 // The stop the page starts with.
-export const START_SPEED = 2;
+export const START_SPEED = 1;
+
+// How real time and ticks stand to each other right now, for the title card: "1 second = 7 ticks".
+// playing: false while the world stands still. measured: the ticks that really ran in each of the last seconds.
+// behind: true when the computer cannot run as many ticks as the stop asks for.
+// While the world runs at "Max", or cannot keep up, the line says what the computer really reaches.
+export function rateText(speed: Speed, playing: boolean, behind: boolean, measured: number): string {
+  const real = playing && measured > 0 && (speed.ticksPerSecond === Infinity || behind);
+  if (!real) return speed.says;
+  const ticks = measured >= 10 ? Math.round(measured).toLocaleString('en') : String(Math.round(measured * 10) / 10);
+  return '1 second = ' + ticks + (ticks === '1' ? ' tick' : ' ticks');
+}
+
+// ---------------------------------------------------------------------------------------------- day and night
+// Day and night are only in the picture: the rules of the world do not know them.
+// One day and one night together take this many ticks. So one tick is like one hour for the sun.
+export const DAY_TICKS = 24;
+
+// The time of day as a part of a day: 0 at the first tick of a day, 1 at the first tick of the next.
+// tick: the tick that runs next. tickShare: the part of that tick that has already passed on the screen, 0 to 1.
+export function dayPart(tick: number, tickShare: number): number {
+  return (tick % DAY_TICKS + tickShare) / DAY_TICKS;
+}
 
 // The picture shows a day with its sunrise and its sunset only when the day lasts at least this long on the screen.
-// Why: a faster change from light to dark would be a flicker, not a day.
+// Why: a faster change from light to dark would be a flicker, not a day. Then the light stays at noon.
 export const SHOW_DAY_SECONDS = 2;
 
-export function showsDays(daysPerSecond: number): boolean {
-  return daysPerSecond > 0 && 1 / daysPerSecond >= SHOW_DAY_SECONDS;
-}
-
-// A creature takes its step at the start of a day, and the picture shows that step for at most this many seconds.
-// Why: at a slow speed it would otherwise float through the air for the whole day.
-export const STEP_SECONDS = 1;
-
-// How fast the days pass right now, for the line "... days since the start" of the title card:
-// "7 each second", or "1 every 10 seconds" at the slowest stop.
-// measured: the days that really ran in each of the last seconds. behind: true when the computer cannot run
-// as many days as the stop asks for. Then, and at "Max", the line says what the computer reaches.
-// It is empty when there is nothing to say yet.
-export function rateText(speed: Speed, behind: boolean, measured: number): string {
-  if (speed.daysPerSecond === Infinity || behind) {
-    if (measured <= 0) return '';
-    const days = measured >= 10 ? Math.round(measured).toLocaleString('en') : String(Math.round(measured * 10) / 10);
-    return days + ' each second';
-  }
-  if (speed.daysPerSecond >= 1) return speed.daysPerSecond + ' each second';
-  return '1 every ' + Math.round(1 / speed.daysPerSecond) + ' seconds';
-}
-
-// How much of a creature's step is done. dayShare: the part of the running day that has passed, 0 to 1.
-export function stepShare(dayShare: number, daysPerSecond: number): number {
-  const secondsIntoDay = dayShare / daysPerSecond;       // 0 at Max, where a day takes no time at all
-  const share = STEP_SECONDS * daysPerSecond >= 1 ? dayShare : secondsIntoDay / STEP_SECONDS;
-  return share < 1 ? share : 1;
+export function showsDays(ticksPerSecond: number): boolean {
+  return ticksPerSecond > 0 && DAY_TICKS / ticksPerSecond >= SHOW_DAY_SECONDS;
 }

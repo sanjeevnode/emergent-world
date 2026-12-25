@@ -89,6 +89,28 @@
     <button class="btn plain" title="Sets every slider back to the value it starts with" onclick={resetLevers}>Defaults</button>
   </header>
 
+  <!-- no control: the words for time that the page uses, and what each stop of the speed slider means -->
+  <details bind:open={open['Time']} ontoggle={reveal}>
+    {@render head('Time', 'What a day is, and what the speeds mean')}
+    <div class="body">
+      <p class="hint">
+        The world moves in steps. In one step every creature acts once: it walks one cell, works its field or eats.
+        The plants grow a little, and every creature gets one step older.
+      </p>
+      <p class="hint">
+        The page calls one step a day, because a year has {FIXED.yearLength} of them. A year is one round of the dry and the wet season.
+      </p>
+      <p class="hint">The speed says how many days pass in one second on your screen:</p>
+      <table class="speeds">
+        <tbody>
+          {#each SPEEDS as stop, k (stop.label)}
+            <tr class={{ on: k === sim.speed }}><th scope="row">{stop.label}</th><td>{stop.says}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  </details>
+
   <details bind:open={open['New world']} ontoggle={reveal}>
     {@render head('New world', 'Seed, map and who lives there at the start')}
     <div class="body">
@@ -202,6 +224,10 @@
   .hint { margin-top: 1px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
   form + .hint { margin-top: 8px; }
   .hint + .hint { margin-top: 6px; }
+  .speeds { margin-top: 6px; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
+  .speeds th { padding: 0 14px 0 0; text-align: left; font-weight: 600; white-space: nowrap; }
+  .speeds td { padding: 0; color: var(--ink-2); }
+  .speeds tr.on th, .speeds tr.on td { color: var(--leaf); }
   .hint.now { margin-top: 6px; color: var(--ink); }
   .choice { display: flex; gap: 2px; margin: 4px 0 2px; box-shadow: inset 0 0 0 1px var(--rule); width: max-content; }
   .choice .ib { height: 32px; min-width: 0; padding: 0 11px; font-size: 13.5px; }

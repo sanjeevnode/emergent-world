@@ -48,12 +48,15 @@
   // A field that nobody works loses a share of its "tilled" in each tick. Below FIXED.wildBelow it is wild land again.
   // "tilled" is 1 at most, so this is the longest that a field can last without work.
   const fieldLasts = Math.ceil(Math.log(FIXED.wildBelow) / Math.log(1 - FIXED.tilledFade));
+  const ticks = (n: number) => n === 1 ? '1 tick' : n + ' ticks';
+  const cells = (n: number) => n === 1 ? '1 cell' : n + ' cells';
   const TASKS: [string, string][] = [
-    ['Walking one cell', `1 tick. A predator walks ${predator.steps} cells in a tick.`],
-    ['Working the field', '1 tick each time'],
-    ['Eating', `up to ${person.bite} plants in a tick for a person, ${grazer.bite} for a grazer. It eats in the same tick in which it walks or works.`],
-    ['An attack', '1 tick'],
-    ['Building a bridge', '1 tick'],
+    ['One walk', `a person: ${cells(person.steps)} in ${ticks(person.walkTicks)}. A grazer: ${cells(grazer.steps)} in ${ticks(grazer.walkTicks)}. A predator: ${cells(predator.steps)} in ${ticks(predator.walkTicks)}.`],
+    ['A meal', `1 tick for each bite. A person eats ${person.bite} plants in a tick, for ${ticks(person.eatTicks)} at most. A grazer ${grazer.bite}, for ${ticks(grazer.eatTicks)} at most.`],
+    ['Eating a kill', `${ticks(predator.eatTicks)} for a predator, ${ticks(person.eatTicks)} for a person`],
+    ['Working the field', `${ticks(person.workTicks)} in one go`],
+    ['An attack', ticks(FIXED.attackTicks)],
+    ['Building a bridge', `${ticks(FIXED.bridgeTicks)}. The bridge can be used at once.`],
     ['A body without food', `lasts about ${Math.round(person.maxEnergy / person.costTick)} ticks (a person)`],
     ['A field without work', `is wild land again after ${fieldLasts} ticks at most`],
     ['A life', `about ${person.maxAge} ticks for a person, ${grazer.maxAge} for a grazer, ${predator.maxAge} for a predator`],
@@ -116,8 +119,9 @@
     {@render head('Time', 'What a tick is, how long things take, and the speeds')}
     <div class="body">
       <p class="hint">
-        The world moves in ticks. In one tick every creature acts once: it walks one cell or works its field, and it eats.
-        The plants grow a little, and every creature gets one tick older.
+        The world moves in ticks. A creature decides what to do, and that takes some ticks: a walk or work, then a meal,
+        then an attack if it hunts. While it is busy it does not look around. When it is done, it decides again.
+        So each kind lives at its own pace. In every tick the plants grow a little, and every creature gets one tick older.
       </p>
       <p class="hint">Everything that takes time takes a number of ticks:</p>
       <table class="times">

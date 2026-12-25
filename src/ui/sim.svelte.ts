@@ -1,6 +1,7 @@
 // The page's side of the simulation: which world runs, how fast, and the numbers that the panels show.
 
 import { OUTPUTS, think } from '../engine/brain.ts';
+import { doingNow } from '../engine/clock.ts';
 import { FIXED, GRAZER, LEVERS, PERSON, PREDATOR, SPECIES, defaultSettings } from '../engine/config.ts';
 import type { LeverName } from '../engine/config.ts';
 import { addEvent } from '../engine/events.ts';
@@ -33,7 +34,9 @@ export type Inspected = {
   lifespan: number;      // the age at which it dies of old age, in ticks: its own length of life times the lever "Life span"
   sick: boolean;
   energy: number; maxEnergy: number; store: number; skill: number; canWork: boolean;
-  doing: string;
+  doing: string;         // what it does in the tick that runs next: "walking", "eating", ...
+  busyLeft: number;      // for how many ticks after that one it is still busy with its turn. 0: then it decides again.
+  settled: boolean;      // it has not moved for FIXED.settleTicks ticks
   senses: number[];      // the 13 inputs of its brain
   drives: number[];      // the 6 outputs
 };
@@ -246,7 +249,11 @@ function showVillages(w: World): void {
   sim.tags = [...tags, ...sim.tags.filter(tag => tag.key === 'creature')];
 }
 
+// The words of the page for what a creature is doing (engine/clock.ts).
+const DOING = { waiting: 'standing', walking: 'walking', working: 'working the land', building: 'building a bridge', eating: 'eating', attacking: 'attacking' };
+
 // Reads the inspected creature. sense() and think() only read the world, so this changes nothing in the run.
+// (A creature that is busy does not look around. The panel still shows what it would sense and want now.)
 function showInspected(w: World): void {
   const i = selectedSlot;
   if (i < 0 || !w.alive[i] || w.id[i] !== selectedId) {
@@ -259,13 +266,15 @@ function showInspected(w: World): void {
   const kind = SPECIES[w.species[i]];
   sense(w, i, senses);
   think(w, i, senses.inputs, drives);
-  const doing = w.worked[i] ? 'working the land' : w.still[i] >= FIXED.settleTicks ? 'settled here' : w.still[i] > 0 ? 'standing' : 'walking';
+  const now = doingNow(w, i);
+  const doing = DOING[now.what];
+  const settled = w.still[i] >= FIXED.settleTicks;
   sim.inspected = {
     slot: i, id: w.id[i], species: kind.name, age: w.age[i], generation: w.generation[i],
     lifespan: w.lifespan[i] * w.settings.lifeSpan,
     sick: w.sick[i] === 1,
     energy: w.energy[i], maxEnergy: kind.maxEnergy, store: w.store[i], skill: w.skill[i], canWork: kind.canWork,
-    doing,
+    doing, busyLeft: now.left, settled,
     senses: Array.from(senses.inputs),
     drives: Array.from(drives),
   };

@@ -1,6 +1,7 @@
 // The creatures on the island: one instanced mesh for each species, and how they move between two ticks.
 
 import * as THREE from 'three';
+import { A_WORK, walkDone } from '../../engine/clock.ts';
 import { SPECIES } from '../../engine/config.ts';
 import type { World } from '../../engine/world.ts';
 import { grazer, person, predator } from './models.ts';
@@ -25,6 +26,32 @@ const SICK_TINT = [0.78, 1.0, 0.56];
 // This is the "smooth step" curve: 0 at 0, 1 at 1, flat at both ends.
 function ease(t: number): number {
   return t * t * (3 - 2 * t);
+}
+
+// A walk can take more than one tick (engine/clock.ts): a person needs two for one cell. The picture draws such a walk
+// as so many small steps, one in each tick, and each of them starts slowly and ends slowly.
+// alpha: the part of the next tick that has passed.
+
+// How much of its whole walk creature i has done on the screen, 0 to 1. 1 also for a creature that is not walking.
+function walkShown(w: World, i: number, alpha: number): number {
+  const part = walkDone(w, i, alpha);
+  if (part >= 1) return 1;
+  const ticks = SPECIES[w.species[i]].walkTicks;
+  const t = part * ticks, whole = Math.floor(t);
+  return (whole + ease(t - whole)) / ticks;
+}
+
+// How far it is through the small step it is taking, 0 to 1. 0 for a creature that is not walking.
+function stepShown(w: World, i: number, alpha: number): number {
+  const part = walkDone(w, i, alpha);
+  if (part >= 1) return 0;
+  const t = part * SPECIES[w.species[i]].walkTicks;
+  return ease(t - Math.floor(t));
+}
+
+// True while creature i is in the ticks of its turn in which it works the land.
+function working(w: World, i: number): boolean {
+  return (w.act[i] & A_WORK) !== 0 && w.span[i] - 1 - w.busy[i] < SPECIES[w.species[i]].workTicks;
 }
 
 export class Critters {
@@ -59,11 +86,11 @@ export class Critters {
   }
 
   // Where creature i stands on the ground. alpha: the part of the next tick that has passed.
-  // A creature that moved in the last tick is drawn on its way, so it slides from cell to cell and does not jump.
+  // A creature that is walking is drawn on its way, so it slides from cell to cell and does not jump.
   groundOf(w: World, i: number, alpha: number, out: THREE.Vector3): void {
     const size = this.size, half = size / 2;
     const heights = this.terrain.cellHeight;
-    const done = ease(alpha), left = 1 - done;
+    const done = walkShown(w, i, alpha), left = 1 - done;
     const x = w.x[i], y = w.y[i], id = w.id[i];
     const fromX = x - w.movedX[i], fromY = y - w.movedY[i];
     // each creature keeps its own small place inside its cell, so that two on one cell do not hide each other
@@ -79,16 +106,13 @@ export class Critters {
   // height = 4 * top * t * (1 - t), which is 0 at the start and the end and `top` in the middle.
   positionOf(w: World, i: number, alpha: number, out: THREE.Vector3): void {
     this.groundOf(w, i, alpha, out);
-    if (w.movedX[i] !== 0 || w.movedY[i] !== 0) {
-      const done = ease(alpha);
-      out.y += 4 * HOP[w.species[i]] * done * (1 - done);
-    }
+    const step = stepShown(w, i, alpha);
+    out.y += 4 * HOP[w.species[i]] * step * (1 - step);
   }
 
   // selected: the slot of the creature that is being inspected, or -1.
   update(w: World, alpha: number, selected: number): void {
     const at = this.at;
-    const done = ease(alpha);
     this.used.fill(0);
 
     for (let i = 0; i < w.cap; i++) {
@@ -105,10 +129,10 @@ export class Critters {
       this.facing[i] += turn * TURN_SHARE;
 
       // Squash and stretch: in the middle of a hop it is a little taller, at its ends a little flatter.
-      // A person at work bends down once in each tick.
+      // A person at work bends down once in each tick of the work. Somebody who eats or waits stands still.
       let stretch = 1;
-      if (w.movedX[i] !== 0 || w.movedY[i] !== 0) stretch = 0.94 + 0.48 * done * (1 - done);
-      else if (w.worked[i]) stretch = 1 - 0.12 * Math.sin(Math.PI * alpha);
+      if (walkDone(w, i, alpha) < 1) { const step = stepShown(w, i, alpha); stretch = 0.94 + 0.48 * step * (1 - step); }
+      else if (working(w, i)) stretch = 1 - 0.12 * Math.sin(Math.PI * alpha);
 
       const mesh = this.meshes[species], k = this.used[species]++;
       place(mesh, k, at.x, at.y, at.z, DRAWN_SIZE[species], this.facing[i], stretch);

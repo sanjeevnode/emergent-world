@@ -18,7 +18,10 @@
       </button>
     </header>
     <p class="quiet num">
-      {count(it.age)} ticks old, can reach {count(it.lifespan)}, generation {it.generation}, {it.doing}
+      {count(it.age)} ticks old, can reach {count(it.lifespan)}, generation {it.generation}{it.settled ? ', settled here' : ''}
+    </p>
+    <p class="now num" title="A creature decides, and what it decided takes some ticks. While it is busy it does not look around. Then it decides again.">
+      Now: <b>{it.doing}</b>{it.busyLeft > 0 ? `, busy for ${it.busyLeft} more ${it.busyLeft === 1 ? 'tick' : 'ticks'}` : ', then it decides again'}
     </p>
     {#if it.sick}
       <p class="sick">Sick. It ages {FIXED.sickAgeing} times as fast, so it will die early.</p>
@@ -53,7 +56,10 @@
             </li>
           {/each}
         </ul>
-        <p class="key quiet">A bar to the right: toward it, or yes. To the left: away from it, or no.</p>
+        <p class="key quiet">
+          A bar to the right: toward it, or yes. To the left: away from it, or no.
+          {#if it.busyLeft > 0}It is busy and does not look around now: the bars show what it would sense and want.{/if}
+        </p>
       </section>
     </div>
   </aside>
@@ -66,6 +72,8 @@
     max-height: calc(100vh - 228px); overflow-y: auto; padding: 4px 16px 14px;
   }
   header { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
+  .now { margin-top: 2px; font-size: 13.5px; color: var(--ink-2); }
+  .now b { font-weight: 650; color: var(--ink); }
   .sick { margin-top: 4px; font-size: 13.5px; color: var(--alarm); }
   .facts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; font-size: 14px; }
   .facts b { font: 650 16px/1 var(--display); }

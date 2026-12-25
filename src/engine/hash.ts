@@ -27,7 +27,7 @@ export function stateHash(w: World): string {
   const arrays: ArrayBufferView[] = [
     w.soil, w.plants, w.tilled, w.fieldSkill,
     w.alive, w.species, w.x, w.y, w.id, w.energy, w.store, w.skill,
-    w.age, w.lifespan, w.generation, w.headX, w.headY, w.still,
+    w.age, w.lifespan, w.generation, w.headX, w.headY, w.still, w.busy, w.span, w.act,
   ];
   for (const a of arrays) h = stir(h, bytesOf(a));
   // the brains of the living

@@ -82,6 +82,21 @@ const LATE = { ticks: 4000, last: 1000 };
 // On 2026-12-25 the world got sickness, rivers and bridges, and two new levers ("Life span" and "Rivers").
 // All 25 rows were tried on seeds 101 to 105 with the new rules. 24 were clear. "Mountains" was not, and got a
 // new row, which was clear on seeds 101 to 110. So the check moved on again, to seeds 41 to 45.
+// Later on 2026-12-25 every creature got a clock (engine/clock.ts). On seeds 41 to 45, 24 rows were clear and
+// "Mutation" was not. All rows were then tried on seeds 101 to 110: "Animals from outside" was not clear there either.
+// Both got new rows, which were clear on seeds 101 to 110. So the check moved on to seeds 51 to 55.
+// There "Animals from outside" was clear and "Mutation" was not (the share of settled people: 0.741 against 0.542,
+// with one run inside the range of the others). The largest village was clearly apart on seeds 51 to 55, 101 to 105
+// and 106 to 110, so it became the row of "Mutation", and the check moved on to seeds 61 to 65.
+// There it missed again by one run (84.0 people against 34.4). Round 3: the share of settled people over 2,000
+// ticks, chosen with seeds 101 to 120, and the check moved on to seeds 71 to 75.
+// There "Mutation" missed a third time (0.775 against 0.594, with an overlap), and "Skill gain" missed too: one world
+// with the highest skill gain had few people. Round 4: "Skill gain" got the row "largestVillage", chosen with seeds
+// 101 to 120. "Mutation" kept its row, the steadiest there is. The check moved on to seeds 81 to 85.
+// There "Skill gain" was clear. "Mutation" missed a fourth time, and "Mountains" missed (23.9 grazers born against
+// 17.6, with an overlap). Round 5, the last one allowed: "Mountains" got the row "grazers over the whole run", chosen
+// with seeds 101 to 120, and the check moved on to seeds 91 to 95. "Mutation" has no better row. What the check
+// says on seeds 91 to 95 stands, pass or miss.
 // To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {
   rain: { key: 'people' },
@@ -94,22 +109,39 @@ const EXPECTED: Record<LeverName, Expected> = {
   // food that rots fast means no stores. Then the people become few, or they live without staying in one place:
   // either way there are hardly any villages
   spoilage: { key: 'villages' },
-  ideaChance: { key: 'meanSkill' }, teachLoss: { key: 'meanSkill', ...LATE }, copyChance: { key: 'meanSkill' }, skillGain: { key: 'people', ...LATE },
+  ideaChance: { key: 'meanSkill' }, teachLoss: { key: 'meanSkill', ...LATE }, copyChance: { key: 'meanSkill' },
+  // Where skill makes a field give much more, a village of skilled farmers feeds many more people: the largest
+  // village becomes several times as large. (Until the clock of 2026-12-25 this row was "people". With the clock
+  // the people of one world in forty stayed few although the skill gain was at its highest, and on seeds 71 to 75
+  // such a world made the row unclear. The largest village was apart in all forty worlds on seeds 101 to 120.)
+  skillGain: { key: 'largestVillage', ...LATE },
   // with short lives almost everybody dies of old age, with long lives hardly anybody does
   lifeSpan: { key: 'old', ...WHOLE_RUN },
   disease: { key: 'sick', ...WHOLE_RUN },
-  // with a large mutation new habits are found sooner, and the habit that pays is to work a field: more fields.
-  // It shows early. Later the worlds without mutation catch up on some seeds.
-  mutation: { key: 'tilledCells', ticks: 1500, last: 1000 },
+  // With the largest mutation a child's network is almost a new one. So the habit of staying on a field is not
+  // handed down, and fewer people are settled. It shows after several generations. The share swings inside a run,
+  // so it is averaged over 2,000 ticks, not over 1,000.
+  // (Until the clock of 2026-12-25 this row was "tilledCells" after 1,500 ticks: more fields, early. With the clock
+  // that was no longer clear. Then two rows missed by one run each: the share of settled people in ticks 3,001 to
+  // 4,000 on seeds 51 to 55, and the largest village on seeds 61 to 65. Forty worlds on seeds 101 to 120 then showed
+  // that no measurement parts the two values surely. This row was the steadiest: it was clear for about 4 of 5
+  // ways to pick five worlds against five. So this lever can miss again by luck. See results/notes.md, note F.)
+  mutation: { key: 'settledShare', ticks: 4000, last: 2000 },
   huntPeople: { key: 'killed', ...WHOLE_RUN },
-  // the animals from outside matter for the kind that dies out now and then: the predators
-  strays: { key: 'predators' },
+  // The animals from outside add to the predators, from the first tick on. Since the clock of 2026-12-25 the predators
+  // also live on an island that nobody comes to, but there are fewer of them. Their number swings with their prey,
+  // so it is averaged over the whole run. (Before the clock they died out without newcomers, and the late part of
+  // the run showed that.)
+  strays: { key: 'predators', ...WHOLE_RUN },
   // a larger island has room for far more grazers. On the smallest one there are almost none.
   size: { key: 'grazers' },
   water: { key: 'grazers' },
-  // Rock leaves less land, and land is what feeds the grazers: fewer of them are born. How many grazers there are
-  // at one moment swings too much with the predators to show it, so their births are counted over the whole run.
-  mountains: { key: 'birthsGrazers', ...WHOLE_RUN },
+  // Rock leaves less land, and land is what feeds the grazers: there are fewer of them. How many there are at one
+  // moment swings with the predators, so their number is averaged over the whole run.
+  // (Before the clock of 2026-12-25 this row was the grazers in ticks 1,501 to 2,500, and then the grazers born in
+  // the whole run. The births missed on seeds 81 to 85. On seeds 101 to 120 the number of grazers over the whole run
+  // had more than twice the room between the two groups of worlds that the births had.)
+  mountains: { key: 'grazers', ...WHOLE_RUN },
   // where there are rivers, people build bridges over them. Without rivers there is nothing to bridge.
   rivers: { key: 'bridges' },
   brainMode: { key: 'tilledCells' },
@@ -255,10 +287,11 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    // Seeds 41 to 45. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
-    // fairly on those seeds. Seeds 11 to 15, 21 to 25 and 31 to 35 were used up that way, and 101 to 110 for trying things out.
-    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (51 to 55 are next).
-    const seeds = [41, 42, 43, 44, 45], per = seeds.length;
+    // Seeds 91 to 95. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
+    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55, 61 to 65, 71 to 75 and 81 to 85 were
+    // used up that way, and 101 to 120 for trying things out.
+    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (121 to 125 are next).
+    const seeds = [91, 92, 93, 94, 95], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);

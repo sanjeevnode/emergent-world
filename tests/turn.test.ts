@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { GRAZER, OLD, PERSON, STARVED, WATER } from '../src/engine/config.ts';
+import { GRAZER, OLD, PERSON, SPECIES, STARVED, WATER } from '../src/engine/config.ts';
 import { think } from '../src/engine/brain.ts';
 import { spawn } from '../src/engine/creatures.ts';
 import { makeSenses, sense } from '../src/engine/senses.ts';
@@ -17,23 +17,35 @@ function turn(w: World, i: number): void {
   takeTurn(w, i, senses, drives);
 }
 
-test('a person eats up to its bite', () => {
+// A full meal: one bite for each tick that a meal can last (tests/clock.test.ts says how long the creature is then busy).
+const MEAL = SPECIES[PERSON].bite * SPECIES[PERSON].eatTicks;
+
+test('a person eats up to a full meal', () => {
   const w = flatWorld(8);
-  setPlants(w, 10);
+  setPlants(w, 20);
   const p = spawn(w, PERSON, 3, 3, 50);
-  eatPlants(w, p);
-  expect(w.energy[p]).toBe(54);
-  expect(w.plants[cellAt(w, 3, 3)]).toBe(6);
-  expect(w.ledger.plantsEaten).toBe(4);
+  expect(eatPlants(w, p)).toBe(MEAL);
+  expect(w.energy[p]).toBe(50 + MEAL);
+  expect(w.plants[cellAt(w, 3, 3)]).toBe(20 - MEAL);
+  expect(w.ledger.plantsEaten).toBe(MEAL);
+});
+
+test('a meal is never more than what is there', () => {
+  const w = flatWorld(8);
+  setPlants(w, 3);
+  const p = spawn(w, PERSON, 3, 3, 50);
+  expect(eatPlants(w, p)).toBe(3);
+  expect(w.plants[cellAt(w, 3, 3)]).toBe(0);
+  expect(eatPlants(w, p)).toBe(0);
 });
 
 test('surplus goes to the store', () => {
   const w = flatWorld(8);
-  setPlants(w, 10);
+  setPlants(w, 20);
   const p = spawn(w, PERSON, 3, 3, 99);
   eatPlants(w, p);
   expect(w.energy[p]).toBe(100);
-  expect(w.store[p]).toBe(3);
+  expect(w.store[p]).toBe(MEAL - 1);
 });
 
 test('a full store takes no more', () => {
@@ -172,5 +184,5 @@ test('it stays where the food is', () => {
   expect(w.x[p]).toBe(4);
   expect(w.y[p]).toBe(4);
   expect(w.still[p]).toBe(1);
-  expect(w.energy[p]).toBe(50 + 4 - 1);
+  expect(w.energy[p]).toBe(50 + MEAL - 1);
 });

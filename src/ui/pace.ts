@@ -1,5 +1,5 @@
 // The time system of the page. The tick is the unit for everything.
-// One tick is one step of the world: every creature acts once. Real time comes in only here:
+// One tick is one step of the world (what a creature does takes one or more of them). Real time comes in only here:
 // a speed is a number of ticks in one second of real time.
 
 export type Speed = {

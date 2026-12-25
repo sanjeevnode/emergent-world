@@ -44,11 +44,13 @@ test('people in a crowd get sick, people with room do not', () => {
   expect(crowded.tally.deaths[PERSON * 4 + SICK]).toBe(0);             // the disease does not kill at once
   expect(crowded.count).toBe(40);
 
+  // Eight people with no food around: they live from their bodies, so nobody has a child and they stay eight.
   const roomy = flatWorld(9, { disease: 0.01, farmGain: 0 });
-  setPlants(roomy, 20);
+  setPlants(roomy, 0);
   const few: number[] = [];
-  for (let n = 0; n < 8; n++) few.push(spawn(roomy, PERSON, 4, 4, 50));
+  for (let n = 0; n < 8; n++) few.push(spawn(roomy, PERSON, 4, 4, 100));
   for (let t = 0; t < 50; t++) for (const i of few) if (roomy.alive[i]) turn(roomy, i);
+  expect(roomy.count).toBe(8);
   expect(sickAmong(roomy, few)).toBe(0);
 });
 

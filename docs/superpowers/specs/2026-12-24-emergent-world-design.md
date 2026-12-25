@@ -151,14 +151,18 @@ All three species use the same code. A species is one row of numbers in a table.
 | Eats | plants, grazers | plants | grazers, people |
 | Start count | 200 | 100 (design: 300) | 4 (design: 20) |
 | Vision (cells in each direction) | 4 | 3 | 6 |
-| Steps each tick | 1 | 1 | 2 |
+| Cells in one walk | 1 | 1 | 2 |
+| Ticks for one walk (since the clock of 2026-12-25) | 2 | 1 | 1 |
 | Cost each tick | 1.0 | 0.4 | 0.3 (design: 0.8) |
 | Cost each step | 0.3 | 0.1 | 0.1 (design: 0.15) |
-| Bite (plants each tick) | 4 | 2 | none |
+| Bite (plants in each tick of a meal) | 8 (before the clock: 4) | 2 | none |
+| Longest meal of plants (ticks) | 2 | 3 | none |
+| Eating a kill (ticks) | 2 | | 4 |
+| Work in one go (ticks) | 3 | | |
 | Maximum energy | 100 | 60 | 200 (design: 120) |
 | Gives birth when energy plus store reaches | 160 | 50 | 180 (design: 100) |
 | Maximum age (ticks) | 900 | 500 | 700 |
-| Attack | 2 | 0 | 2 (design: 3) |
+| Attack | 4 (before the clock: 2) | 0 | 4 (design: 3, before the clock: 2) |
 | Defence | 40 (design: 3) | 20 (design: 1) | 4 |
 | Teamwork | 1.0 | 0.3 | 0 |
 | Can work land, store food, learn skill | yes | no | no |
@@ -173,17 +177,23 @@ Each person stands for one family group. More than one creature can stand on one
 apply the lever changes and events for this tick
 the world grows (section 7)
 for each living creature, in a new random order:
-    sense -> network -> act (work the land, or move, or stay)
-    eat plants on its cell; attack if it eats meat and prey is next to it
-    pay the energy costs; put surplus in the store; eat from the store
-    people: maybe get an idea, maybe copy skill from a neighbour
-    die (no energy, old age, disease) or give birth
+    if it is in the middle of a turn, it is busy:
+        pay the cost of living; eat from the store; get older; die (no energy, old age)
+    otherwise its turn begins:
+        sense -> network -> act (work the land, or walk, or build a bridge, or stay)
+        a meal of the plants on its cell; attack if it eats meat and prey is next to it
+        pay the energy costs; put surplus in the store; eat from the store
+        people: maybe get an idea, maybe copy skill from a neighbour
+        the turn lasts as many ticks as its parts take together
+        die (no energy, old age, disease) or give birth
 every 10 ticks: record the measurements (section 12)
 ```
 
-**Eating plants.** A plant eater takes plants from its own cell, up to its bite and up to what it can hold. Creatures on the same cell share: the one that acts first eats first.
+**The clock (added on 2026-12-25, you asked for it).** In the first version every creature did all of this in every tick, so all of them moved at the same moment. Now a turn is up to three things in a row, and each takes ticks: a walk (2 ticks for a person, 1 for a grazer, 1 for a predator, which goes 2 cells), or work (3 ticks in one go, with the work and the cost of 3 ticks), or the building of a bridge (10 ticks). Then a meal of plants: one tick for each bite, at most 2 ticks for a person and 3 for a grazer. Then an attack (1 tick), and the eating of a kill (2 ticks for a person, 4 for a predator). Everything happens in the first tick of the turn. For the other ticks the creature is busy: it does not sense and does not decide. A turn with none of these parts takes one tick. Two numbers were tuned with it, because eating and attacking were free before and now take ticks: the bite of a person is 8 (it was 4), and the attack of both hunters is 4 (it was 2) with the limit of hunting at 8.6% (it was 4.5%). Why and what was tried: `results/notes.md`, note K.
 
-**Hunting.** A meat eater that has room for more food (energy below 90% of its maximum, or a store that is not full) looks at the creatures that it can eat and that are at most 1 cell away. It attacks the one that is easiest to kill. If even that chance is below `attackAbove` (4.5%), it does not attack. One attempt each tick, cost 0.5 energy.
+**Eating plants.** A plant eater takes a meal from its own cell: up to one bite for each tick that a meal of its kind can last, up to what is there and up to what it can hold. The meal takes one tick for each bite, and the whole meal is taken in its first tick. Creatures on the same cell share: the one that acts first eats first.
+
+**Hunting.** A meat eater that has room for more food (energy below 90% of its maximum, or a store that is not full) looks at the creatures that it can eat and that are at most 1 cell away. It attacks the one that is easiest to kill. If even that chance is below `attackAbove` (8.6%, and 4.5% before the clock), it does not attack. One attempt in each turn. It costs 0.5 energy and one tick.
 
 ```
 A = attack  × (1 + teamwork × friends next to the attacker)
@@ -193,9 +203,9 @@ chance of success = A / (A + D)
 
 A friend is a creature of the same species at most 1 cell away. On success the prey dies and the attacker gets 60% of the prey's energy. A lever turns "predators hunt people" on or off.
 
-**Changed on 2026-12-24, after the build.** The first rule was "attack the nearest creature that it can eat", with no limit. With it the predators starved even among hundreds of grazers, and with a cheaper body they killed all the people on 2 of 3 seeds. Now a predator does not attack a grazer that has 4 other grazers next to it (its chance would be 4.3%). It also does not attack two people who stand next to each other (2.4%). This is a change of a rule, not only of a number. It names no result. See `results/notes.md`, note E.
+**Changed on 2026-12-24, after the build.** The first rule was "attack the nearest creature that it can eat", with no limit. With it the predators starved even among hundreds of grazers, and with a cheaper body they killed all the people on 2 of 3 seeds. Now a predator does not attack a grazer that has 4 other grazers next to it (its chance would be 4.3%). It also does not attack two people who stand next to each other (2.4%). (Those were the chances then. Since the clock they are 8.3% and 4.8%, against a limit of 8.6%: the same groups are safe.) This is a change of a rule, not only of a number. It names no result. See `results/notes.md`, note E.
 
-**Costs.** Each tick: the cost each tick, plus the cost for each step, plus the cost of work or attack.
+**Costs.** In every tick: the cost of living. In the first tick of a turn also: the cost for each step, and the cost of work or of an attack.
 
 **Birth.** When energy plus store reaches the birth value, the creature splits. People need a store for this, because 160 is above their maximum energy of 100: a family must put food aside before it has a child. The child gets half of the energy and half of the store. It gets a copy of the network with mutation (section 9). It starts on the same cell or a free cell next to it.
 
@@ -394,7 +404,9 @@ Version 1 is done when all of these hold. Checks 3 to 9 use the compare command 
 
 **What happened (2026-12-25).** You asked for four new rules and chose how each should work: a lever for the life span, sickness in place of sudden death, rivers, and bridges (sections 7, 8 and 11 say where). The first run of the checks on them missed check 9 with 2 of 5 seeds: with rivers there was more good land and there were more people, and the grazers died out. One round of tuning changed one number: the help of a river for the land ends 3 cells from it, where a lake's ends 10 cells away. Check 9 then passed with 4 of 5 seeds (8 of 10 on ten seeds, where it was 10 of 10 before the rivers). Check 10 got rows for the two new levers and a new row for "Mountains", moved to seeds 41 to 45, and passed with 25 of 25. All 12 checks pass on the rules as they are now. Three things came out other than one might expect, and the notes say so: a drought now ends the people on 5 of 5 seeds (note G), the "Plague" button does little since the disease no longer kills at once (note I), and wanderers build bridges too, not only farmers (note J).
 
-Later on that day you asked for a time system in ticks, and said yes to four of the five parts of the suggestion. They change no rule: the page says "tick" where it said "day", a table in the panel "Controls" gives the length of each task in ticks, the speed is a number of ticks in one second, and a day and night of the picture takes 24 ticks (decisions 41 to 44 in `results/notes.md`). The fifth part, tasks that take more than one tick, would be a new rule. It is not built.
+Later on that day you asked for a time system in ticks, and said yes to four of the five parts of the suggestion. They change no rule: the page says "tick" where it said "day", a table in the panel "Controls" gives the length of each task in ticks, the speed is a number of ticks in one second, and a day and night of the picture takes 24 ticks (decisions 41 to 44 in `results/notes.md`). The fifth part, tasks that take more than one tick, would be a new rule. It was not built then.
+
+Then you asked for different ticks for the kinds, and said yes to step 1 of a second suggestion: a clock for each creature. Every action takes a number of ticks, the number differs between the kinds, and a creature that is busy does not look around and does not decide (section 8). The lengths alone did not give a living world: the people died out on 4 of 5 seeds. Eating and attacking had been free and now took ticks, and each needed one number: the bite of a person became 8, and the attack of both hunters 4, with the limit of hunting moved so that the same groups are safe. On the first run 11 of 12 checks passed. Check 10 then took the five rounds that are allowed, with no change to the world, and passed on the fifth set of seeds: the lever "Mutation" changes little that can be seen now (`results/notes.md`, note F). All 12 checks pass. What the clock changed: about 500 people where there were about 1,400, all three kinds alive on 10 of 10 seeds, fewer bridges, a drought that the people now survive on 1 seed of 5, and an engine that is about three times as fast (note K). Step 2 of that suggestion, in which the network of a creature chooses its own pace, is not built.
 
 | # | Check |
 |---|---|

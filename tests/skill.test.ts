@@ -55,13 +55,16 @@ test('a child learns from its parent', () => {
 
 // A tenth, not a half: learning from a neighbour takes a large part of a life.
 // So what a parent teaches its child matters (the lever "Teaching loss"), and skill does not only go up.
+// A turn has one look for each of its ticks: a long turn teaches as much as so many short ones did.
 test('one look at a more skilled person closes a tenth of the gap', () => {
   const w = flatWorld(9, { copyChance: 1 });
   setPlants(w, 20);
   const novice = spawn(w, PERSON, 4, 4, 50), master = spawn(w, PERSON, 5, 4, 50);
   w.skill[master] = 1;
   turn(w, novice);
-  expect(w.skill[novice]).toBeCloseTo(0.1, 12);
+  const looks = w.span[novice];
+  expect(looks).toBeGreaterThanOrEqual(1);
+  expect(w.skill[novice]).toBeCloseTo(1 - 0.9 ** looks, 12);      // after one look 0.1, after two 0.19, ...
   turn(w, master);                        // the master sees only a less skilled person: nothing to copy
   expect(w.skill[master]).toBe(1);
 });

@@ -60,6 +60,9 @@ export function spawn(w: World, species: number, x: number, y: number, energy: n
   w.movedY[i] = 0;
   w.still[i] = 0;
   w.worked[i] = 0;
+  w.busy[i] = 0;          // it is free: it decides in its first tick
+  w.span[i] = 1;
+  w.act[i] = 0;
 
   link(w, i);
   w.count++;

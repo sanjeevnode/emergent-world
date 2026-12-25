@@ -1,11 +1,13 @@
 // The picture of the world: a small 3D island on white paper, seen from above at a slant.
-// This file owns the renderer, the light, the sky, the camera and the pointer (drag to move, wheel to zoom).
+// This file owns the renderer, the light, the sky, the camera and the pointer (drag to move, wheel or two fingers to zoom).
 // It only reads the world. It never changes it.
 
 import * as THREE from 'three';
 import { rainNow } from '../../engine/land.ts';
 import type { World } from '../../engine/world.ts';
-import { TILT, TURN, groundAt, pan } from './aim.ts';
+import { TILT, TURN, groundAt, pan, pinch, zoomAt } from './aim.ts';
+import { Fingers } from './fingers.ts';
+import type { Gesture } from './fingers.ts';
 import { Critters } from './critters.ts';
 import { PAINT } from './palette.ts';
 import { setInk } from './paint.ts';
@@ -62,7 +64,7 @@ export class IslandView {
   private height = 1;
   private paintedTick = -1;
   private paintedAt = 0;
-  private drag: { id: number; x: number; y: number; moved: number } | null = null;
+  private fingers = new Fingers();        // the pointers that are down on the island, and what their moves mean
   private stop: (() => void)[] = [];
 
   // Throws if the browser has no WebGL. The page shows a sentence then.
@@ -85,23 +87,22 @@ export class IslandView {
       canvas.addEventListener(type, fn, options);
       this.stop.push(() => canvas.removeEventListener(type, fn, options));
     };
+    // One pointer drags the picture, two fingers zoom it, and a press that did not move is a click (fingers.ts).
     on('pointerdown', e => {
       canvas.setPointerCapture(e.pointerId);
-      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+      this.fingers.down(e.pointerId, e.clientX, e.clientY);
     });
     on('pointermove', e => {
-      if (!this.drag || this.drag.id !== e.pointerId) return;
-      this.moveBy(e.clientX - this.drag.x, e.clientY - this.drag.y);
-      this.drag.moved += Math.abs(e.clientX - this.drag.x) + Math.abs(e.clientY - this.drag.y);
-      this.drag.x = e.clientX; this.drag.y = e.clientY;
+      const gesture = this.fingers.move(e.pointerId, e.clientX, e.clientY);
+      if (!gesture) return;
+      if (gesture.kind === 'drag') this.moveBy(gesture.dx, gesture.dy);
+      else this.pinchBy(gesture);
     });
     on('pointerup', e => {
-      if (this.drag?.id !== e.pointerId) return;
-      // a press that did not move is a click: it picks the creature under it
-      if (this.drag.moved < 5) this.onPick?.(this.pick(e.clientX, e.clientY));
-      this.drag = null;
+      // a click picks the creature under it
+      if (this.fingers.up(e.pointerId)) this.onPick?.(this.pick(e.clientX, e.clientY));
     });
-    on('pointercancel', e => { if (this.drag?.id === e.pointerId) this.drag = null; });
+    on('pointercancel', e => this.fingers.cancel(e.pointerId));
     on('wheel', e => {
       e.preventDefault();
       this.zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
@@ -292,11 +293,27 @@ export class IslandView {
     const box = this.canvas.getBoundingClientRect();
     const px = clientX === undefined ? 0 : clientX - box.left - this.width / 2;
     const py = clientY === undefined ? 0 : clientY - box.top - this.height / 2;
-    const before = this.groundAt(px, py);
-    this.zoom = Math.min(MAX_ZOOM, Math.max(this.fitZoom * 0.6, this.zoom * factor));
-    const after = this.groundAt(px, py);
-    this.target.add(before).sub(after);
+    const to = Math.min(MAX_ZOOM, Math.max(this.leastZoom(), this.zoom * factor));
+    zoomAt(this.target, this.zoom, to, px, py);
+    this.zoom = to;
     this.aim();
+  }
+
+  // Two fingers moved: the picture grows or shrinks with their distance and goes with them.
+  private pinchBy(gesture: Extract<Gesture, { kind: 'pinch' }>): void {
+    const box = this.canvas.getBoundingClientRect();
+    // the arithmetic counts from the middle of the picture
+    const fromMiddle = (p: { x: number; y: number }) => ({ x: p.x - box.left - this.width / 2, y: p.y - box.top - this.height / 2 });
+    this.zoom = pinch(
+      this.target, this.zoom, fromMiddle(gesture.a0), fromMiddle(gesture.b0), fromMiddle(gesture.a1), fromMiddle(gesture.b1),
+      this.leastZoom(), MAX_ZOOM,
+    );
+    this.aim();
+  }
+
+  // The smallest zoom: the whole island with some paper around it.
+  private leastZoom(): number {
+    return this.fitZoom * 0.6;
   }
 
   // Shows the whole island.

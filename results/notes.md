@@ -366,6 +366,7 @@ You said "I want you to build. I will understand later", so the build did not st
 | 56 | In a small window, opening the controls closes the charts and the other way round. A tap on a creature closes both. A chosen creature stays chosen while another panel is open. If the creature would stand under its own panel, the picture moves it into the free part of the screen. | A phone has room for one panel. And a panel that covers the creature it describes is of little use. | In a wide window the panels open and close as before, and the picture does not move by itself. |
 | 57 | Three overlaps in wide windows were removed on the way: the bar under the zoom buttons in a window 621 to 680 wide (the two panel buttons show only their drawing there now), the creature panel under the controls in a window about 770 wide, and the creature panel under the charts in a window that is wide and not high (the panel ends where the charts begin, and scrolls). | The script that measured the phone sizes found them. They were there before. | In a window that is wide and not high, with the charts open, the creature panel can be short: about 90 points at 1024 by 560. |
 | 58 | For a finger, the block of a slider is larger (13 by 24 points, it was 9 by 18), and a text field has letters of 16 points. | A finger is wider than a mouse pointer. And a phone zooms the whole page when a field with smaller letters is touched. | Only on devices that are used by touch. With a mouse nothing changed. |
+| 59 | Two fingers zoom the island on a phone. The picture grows and shrinks with the distance of the fingers and goes with them. When one finger goes up, the other drags on, and lifting it picks no creature. | You said "Build finger zoom". Before, a second finger took the drag over from the first, the picture jumped, and only the zoom buttons could zoom. | The mouse works as before: the wheel, the drag and the click were checked again. It was tested with touches sent to a headless browser (Chromium), not on a real phone and not in Safari. |
 
 Smaller things that the code review found and that were left as they are:
 
@@ -378,7 +379,6 @@ Smaller things that the code review found and that were left as they are:
 
 Smaller things that were seen on 2026-12-25 and left as they are:
 
-- Two fingers do not zoom the island on a phone. A second finger takes the drag over from the first, so the picture jumps a little. The zoom buttons work.
 - When a phone is turned while the world stands still, the charts keep their old width until the next number arrives.
 - From near, the edge of a river is a row of small steps.
 - Since the clock the whole meal of a creature is taken in the first tick of the meal, and the work of 3 ticks is done in the first tick of the work. The picture and the creature panel show it eating or working for the right number of ticks.

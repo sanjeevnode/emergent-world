@@ -82,6 +82,9 @@ const LATE = { ticks: 4000, last: 1000 };
 // On 2026-12-25 the world got sickness, rivers and bridges, and two new levers ("Life span" and "Rivers").
 // All 25 rows were tried on seeds 101 to 105 with the new rules. 24 were clear. "Mountains" was not, and got a
 // new row, which was clear on seeds 101 to 110. So the check moved on again, to seeds 41 to 45.
+// Later on 2026-12-25 every creature got a clock (engine/clock.ts). On seeds 41 to 45, 24 rows were clear and
+// "Mutation" was not. All rows were then tried on seeds 101 to 110: "Animals from outside" was not clear there either.
+// Both got new rows, which were clear on seeds 101 to 110. So the check moved on to seeds 51 to 55.
 // To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {
   rain: { key: 'people' },
@@ -98,12 +101,17 @@ const EXPECTED: Record<LeverName, Expected> = {
   // with short lives almost everybody dies of old age, with long lives hardly anybody does
   lifeSpan: { key: 'old', ...WHOLE_RUN },
   disease: { key: 'sick', ...WHOLE_RUN },
-  // with a large mutation new habits are found sooner, and the habit that pays is to work a field: more fields.
-  // It shows early. Later the worlds without mutation catch up on some seeds.
-  mutation: { key: 'tilledCells', ticks: 1500, last: 1000 },
+  // With the largest mutation a child's network is almost a new one. So the habit of staying on a field is not
+  // handed down, and fewer people are settled. It shows late, after several generations.
+  // (Until the clock of 2026-12-25 this row was "tilledCells" after 1,500 ticks: more fields, early. With the clock
+  // that was no longer clear.)
+  mutation: { key: 'settledShare', ...LATE },
   huntPeople: { key: 'killed', ...WHOLE_RUN },
-  // the animals from outside matter for the kind that dies out now and then: the predators
-  strays: { key: 'predators' },
+  // The animals from outside add to the predators, from the first tick on. Since the clock of 2026-12-25 the predators
+  // also live on an island that nobody comes to, but there are fewer of them. Their number swings with their prey,
+  // so it is averaged over the whole run. (Before the clock they died out without newcomers, and the late part of
+  // the run showed that.)
+  strays: { key: 'predators', ...WHOLE_RUN },
   // a larger island has room for far more grazers. On the smallest one there are almost none.
   size: { key: 'grazers' },
   water: { key: 'grazers' },
@@ -255,10 +263,10 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    // Seeds 41 to 45. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
-    // fairly on those seeds. Seeds 11 to 15, 21 to 25 and 31 to 35 were used up that way, and 101 to 110 for trying things out.
-    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (51 to 55 are next).
-    const seeds = [41, 42, 43, 44, 45], per = seeds.length;
+    // Seeds 51 to 55. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
+    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35 and 41 to 45 were used up that way, and 101 to 110 for trying things out.
+    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (61 to 65 are next).
+    const seeds = [51, 52, 53, 54, 55], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);

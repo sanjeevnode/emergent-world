@@ -71,7 +71,8 @@ export type World = {
   energy: Float64Array;
   store: Float64Array;        // food put aside (people only)
   skill: Float64Array;        // people only
-  age: Int32Array;
+  age: Int32Array;            // in ticks. A sick creature's age goes up faster than time passes.
+  sick: Uint8Array;           // 1 if it has the disease. It never gets well again.
   born: Int32Array;           // the tick it was born in. -1 for the creatures the world started with.
   lifespan: Int32Array;       // its own length of life in ticks, before the lever "Life span" multiplies it
   generation: Int32Array;
@@ -150,6 +151,7 @@ export function createWorld(seed: number, settings: Settings, cap: number = FIXE
     store: new Float64Array(cap),
     skill: new Float64Array(cap),
     age: new Int32Array(cap),
+    sick: new Uint8Array(cap),
     born: new Int32Array(cap),
     lifespan: new Int32Array(cap),
     generation: new Int32Array(cap),

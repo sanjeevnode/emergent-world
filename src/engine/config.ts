@@ -79,6 +79,9 @@ export const FIXED = {
   copyStep: 0.1,         // share of the gap to a more skilled person that one look at that person closes
   crowdFree: 10,         // disease starts when more than this many of the own kind are near
   crowdReach: 2,         // "near" for disease: this many cells in each direction
+  // Changed on 2026-12-25, the owner asked for it. Before, the disease killed at once. Now a creature gets sick,
+  // stays sick, and its age goes up by this much each tick (a well creature's by 1). So it dies early.
+  sickAgeing: 5,
   settleTicks: 20,       // a person that has not moved for this many ticks counts as settled
   villageMin: 8,         // a village has at least this many settled people
   villageReach: 2,       // settled people at most this many cells apart belong to one village
@@ -187,7 +190,7 @@ export const LEVERS: Lever[] = [
   // Added on 2026-12-25, the owner asked for it. Every creature has its own length of life (see spawn): this lever
   // multiplies all of them, at once and for everybody. With the default 1 the world is the same as before the lever.
   { name: 'lifeSpan',       label: 'Life span',       hint: 'How long all lives are. With 1 a person lives about 900 days, a grazer 500 and a predator 700.', group: 'Life', min: 0.2, max: 3, step: 0.05, def: 1, applies: 'now' },
-  { name: 'disease',        label: 'Disease',         hint: 'Chance of death each day, for each neighbour above ten.',                 group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
+  { name: 'disease',        label: 'Disease',         hint: 'Chance each day to get sick, for each neighbour above ten. A sick creature ages 5 times as fast.', group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
   // The top of mutation was tuned after the build (first value: 0.3). Between 0 and 0.3 no measurement of the world
   // was clearly apart on all three sets of five seeds that were tried. With 1, each weight of a child changes by about 1, and the weights themselves are
   // about that large. So a child's network is almost a new one. That shows early: more fields and more people than

@@ -182,9 +182,10 @@ export function hunt(w: World, i: number): number {
   return FIXED.attackCost;
 }
 
-// The chance that a creature dies of disease in this tick.
+// The chance that a creature gets sick in this tick.
 // Up to FIXED.crowdFree neighbours of its own kind cost nothing. Each one more adds the same chance.
 // So crowded places are dangerous, and a village pays for its size. A plague multiplies the chance.
+// A sick creature is not dead: it lives on and ages faster (FIXED.sickAgeing), so it dies early.
 export function diseaseChance(disease: number, ownKindNear: number, plague: boolean): number {
   const tooMany = ownKindNear - FIXED.crowdFree;
   if (tooMany <= 0) return 0;
@@ -275,11 +276,15 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
     maybeCopy(w, i, s.bestSkill);
   }
 
-  w.age[i]++;
+  // one day older, or five if it is sick
+  w.age[i] += w.sick[i] ? FIXED.sickAgeing : 1;
   if (w.energy[i] <= 0) { remove(w, i, STARVED); return; }
-  // its own length of life, made longer or shorter by the lever "Life span"
-  if (w.age[i] > w.lifespan[i] * w.settings.lifeSpan) { remove(w, i, OLD); return; }
-  const ill = diseaseChance(w.settings.disease, s.crowd, w.tick < w.plagueUntil);
-  if (ill > 0 && rand(w.rng) < ill) { remove(w, i, SICK); return; }
+  // its own length of life, made longer or shorter by the lever "Life span".
+  // A sick creature reaches it early: that is a death by the disease, not of old age.
+  if (w.age[i] > w.lifespan[i] * w.settings.lifeSpan) { remove(w, i, w.sick[i] ? SICK : OLD); return; }
+  if (!w.sick[i]) {
+    const ill = diseaseChance(w.settings.disease, s.crowd, w.tick < w.plagueUntil);
+    if (ill > 0 && rand(w.rng) < ill) w.sick[i] = 1;
+  }
   if (w.energy[i] + w.store[i] >= kind.birthAt) split(w, i);
 }

@@ -31,6 +31,7 @@ const MOST_RECORDS = 4000;
 export type Inspected = {
   slot: number; id: number; species: string; age: number; generation: number;
   lifespan: number;      // the age at which it dies of old age, in ticks: its own length of life times the lever "Life span"
+  sick: boolean;
   energy: number; maxEnergy: number; store: number; skill: number; canWork: boolean;
   doing: string;
   senses: number[];      // the 13 inputs of its brain
@@ -259,11 +260,12 @@ function showInspected(w: World): void {
   sim.inspected = {
     slot: i, id: w.id[i], species: kind.name, age: w.age[i], generation: w.generation[i],
     lifespan: w.lifespan[i] * w.settings.lifeSpan,
+    sick: w.sick[i] === 1,
     energy: w.energy[i], maxEnergy: kind.maxEnergy, store: w.store[i], skill: w.skill[i], canWork: kind.canWork,
     doing,
     senses: Array.from(senses.inputs),
     drives: Array.from(drives),
   };
-  const tag: Tag = { key: 'creature', title: kind.name, detail: doing, slot: i, x: 0, y: 0 };
+  const tag: Tag = { key: 'creature', title: kind.name, detail: w.sick[i] ? doing + ', sick' : doing, slot: i, x: 0, y: 0 };
   sim.tags = [...sim.tags.filter(t => t.key !== 'creature'), tag];
 }

@@ -47,6 +47,7 @@ export function spawn(w: World, species: number, x: number, y: number, energy: n
   w.store[i] = 0;
   w.skill[i] = 0;
   w.age[i] = 0;
+  w.sick[i] = 0;
   w.born[i] = w.tick;
   w.lifespan[i] = Math.floor(kind.maxAge * (1 - FIXED.lifespanSpread + 2 * FIXED.lifespanSpread * rand(w.rng)));
   w.generation[i] = 0;

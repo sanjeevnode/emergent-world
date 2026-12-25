@@ -12,17 +12,17 @@ import { createWorld } from '../src/engine/world.ts';
 import type { World } from '../src/engine/world.ts';
 import { booksEnergy } from './helpers.ts';
 
-type Outcome = { broken: string[]; mostAlive: number; newcomers: number; slotsReusedAtOnce: number; ticksFull: number };
+type Outcome = { broken: string[]; mostAlive: number; newcomers: number; slotsReusedAtOnce: number; ticksFull: number; mostSick: number; diedSick: number };
 
 // Runs a world and returns every kind of thing that went wrong, each named once.
 function watch(seed: number, settings: Settings, ticks: number, cap?: number, steer?: (w: World) => void): Outcome {
   const w = createWorld(seed, settings, cap);
   const broken = new Set<string>();
-  let mostAlive = 0, newcomers = 0, slotsReusedAtOnce = 0, ticksFull = 0;
-  let before = new Map<number, { age: number; x: number; y: number }>();
+  let mostAlive = 0, newcomers = 0, slotsReusedAtOnce = 0, ticksFull = 0, mostSick = 0, diedSick = 0;
+  let before = new Map<number, { age: number; x: number; y: number; sick: number }>();
   const remember = () => {
     before = new Map();
-    for (let i = 0; i < w.cap; i++) if (w.alive[i]) before.set(w.id[i], { age: w.age[i], x: w.x[i], y: w.y[i] });
+    for (let i = 0; i < w.cap; i++) if (w.alive[i]) before.set(w.id[i], { age: w.age[i], x: w.x[i], y: w.y[i], sick: w.sick[i] });
   };
   remember();
 
@@ -32,7 +32,7 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
     const idBefore = Int32Array.from(w.id), aliveBefore = Uint8Array.from(w.alive);
     stepWorld(w);
 
-    let alive = 0, energy = 0;
+    let alive = 0, energy = 0, sick = 0;
     const each = [0, 0, 0];
     for (let i = 0; i < w.cap; i++) {
       if (!w.alive[i]) continue;
@@ -43,8 +43,9 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
       const was = before.get(w.id[i]);
       if (aliveBefore[i] && idBefore[i] !== w.id[i]) slotsReusedAtOnce++;
       if (was) {
-        // it lived through the tick: it had exactly one turn
-        if (w.age[i] !== was.age + 1) broken.add('a creature did not age by exactly 1');
+        // it lived through the tick: it had exactly one turn. A creature that was sick aged 5 days in it.
+        if (w.age[i] !== was.age + (was.sick ? FIXED.sickAgeing : 1)) broken.add('a creature did not age by 1, or by 5 if it was sick');
+        if (was.sick && !w.sick[i]) broken.add('a sick creature got well');
         const dx = w.x[i] - was.x, dy = w.y[i] - was.y;
         if (Math.max(Math.abs(dx), Math.abs(dy)) > kind.steps) broken.add('a creature moved farther than its steps');
         if (w.movedX[i] !== dx || w.movedY[i] !== dy) broken.add('movedX, movedY are not the real move');
@@ -56,7 +57,10 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
         newcomers++;
         if (w.age[i] !== 0) broken.add('a newcomer acted in the tick it arrived in');
         if (w.born[i] !== ran) broken.add('a newcomer has the wrong birth tick');
+        if (w.sick[i]) broken.add('a newcomer is sick');
       }
+      if (w.sick[i]) sick++;
+      if (w.sick[i] !== 0 && w.sick[i] !== 1) broken.add('sick is not 0 or 1');
       if (!(w.energy[i] <= kind.maxEnergy)) broken.add('energy above the maximum');
       if (!(w.store[i] >= 0)) broken.add('a negative store');
       if (!kind.canWork && w.store[i] !== 0) broken.add('an animal with a store');
@@ -69,6 +73,7 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
     if (w.full !== (w.freeCount === 0)) broken.add('full is not "no free slot"');
     if (w.full) ticksFull++;
     if (alive > mostAlive) mostAlive = alive;
+    if (sick > mostSick) mostSick = sick;
 
     // the chains of the cells and the cells themselves, every 7th tick (it is the slow part)
     if (t % 7 === 0) {
@@ -95,7 +100,8 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
     remember();
   }
   for (const m of w.history) for (const key of MEASURE_KEYS) if (!Number.isFinite(m[key])) broken.add('a measurement is not a number: ' + key);
-  return { broken: [...broken], mostAlive, newcomers, slotsReusedAtOnce, ticksFull };
+  for (const m of w.history) diedSick += m.sick;
+  return { broken: [...broken], mostAlive, newcomers, slotsReusedAtOnce, ticksFull, mostSick, diedSick };
 }
 
 const small = { ...defaultSettings(), size: 64 };
@@ -128,4 +134,6 @@ test('a steered world keeps every promise', () => {
     if (w.tick === 900) addEvent(w, { kind: 'set', name: 'storeCap', value: 0 });
   });
   expect(seen.broken).toEqual([]);
+  expect(seen.mostSick).toBeGreaterThan(0);           // or the test saw no sickness
+  expect(seen.diedSick).toBeGreaterThan(0);           // and nobody who died early of it
 });

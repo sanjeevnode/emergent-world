@@ -282,7 +282,7 @@ So a rich family is slow to move. Staying in one place is not a rule. It becomes
 
 ## 11. Levers and events
 
-All levers are rows in one table in the code (name, hint, lowest, highest, default). The page builds its sliders from that table. 23 levers in groups (the seed is not a lever: you type it in the title card):
+All levers are rows in one table in the code (name, hint, lowest, highest, default). The page builds its sliders from that table. 23 levers in groups (the seed is not a lever: you type it in the panel "Controls", in the group "New world"):
 
 | Group | Levers | Applies |
 |---|---|---|
@@ -342,22 +342,22 @@ What the reference looks like, and what this program takes from it:
 | Tag with a name and a number | one village of the village measurement (section 10) and its number of people. The name is made from the village's place on the map. |
 | Clouds, and their shadows on the land | rain now. Normal rain gives half of the 14 clouds, no rain gives none. Zoomed in, the clouds fade so that they do not hide the creatures. |
 
-**Day and night (added on 2026-12-24, you asked for it) are only for the eye.** A day and a night together take 2 minutes of real time while the world runs, at every speed. The windows of the huts are lit at night. The rules do not know day and night: one tick is a whole day. With the system setting "less motion" the sun stays at noon and the clouds stand still.
+**Day and night (added on 2026-12-24, changed on 2026-12-25, you asked for both) are only for the eye.** The rules do not know day and night: one tick is a whole day. The picture ties them to the days of the world: a day starts in the early morning, the sun sets after about two thirds of it, and the night lasts until the next sunrise. The windows of the huts are lit at night. This shows at the slowest speed, where one day takes 10 seconds. At the faster speeds a day is too short to show, and the light stays at noon. A switch in the panel "Controls" turns day and night off. With the system setting "less motion" the sun keeps its place, only the light changes, and the clouds stand still. (First version: a day and a night took 2 minutes of real time at every speed, so the sun did not follow the days of the world.)
 
 **Layout.** The island fills the window. Paper panels float over it:
 
 ```
 +--------------------------------------------------------------------+
 | [Emergent World     ]              [people 212] [grazers 280] [..] |
-| [seed 7  New world  ]                               +------------+ |
-| [Year 12, day 251   ]                               | LEVERS     | |
-|                                                     |  Rain --o- | |
-|                the island                           |  ...       | |
-|          (tags stand on the villages)               | [Drought]  | |
-| +-----------------+                                 | [Plague]   | |
-| | CREATURE        |                                 +------------+ |
-| |  person, age 212|                                                |
-| |  senses  drives |   [play step  speed | levers charts]     [+][-] |
+| [Year 12, day 251   ]                               +------------+ |
+| [4,211 days         ]                               | CONTROLS   | |
+|                                                     | > New world| |
+|                the island                           | v Events   | |
+|          (tags stand on the villages)               |  [Drought] | |
+| +-----------------+                                 |  [Plague]  | |
+| | CREATURE        |                                 | > Climate..| |
+| |  person, age 212|                                 +------------+ |
+| |  senses  drives |  [play step  speed | controls charts]    [+][-] |
 +--------------------------------------------------------------------+
 | CHARTS (open or closed): creatures | villages | settled | skill    |
 |                          rich-poor gap | rain                      |
@@ -365,9 +365,9 @@ What the reference looks like, and what this program takes from it:
 ```
 
 - Click a creature to inspect it. The creature panel shows its 13 senses and 6 drives as small bars.
-- The lever panel and the chart panel open and close with buttons in the bottom bar.
+- The panel "Controls" and the chart panel open and close with buttons in the bottom bar. "Controls" holds everything that steers the world, in groups that open and close: New world (the seed, the button, the levers of the map and the start), Events, Climate, Land, People, Life, and Sky (the switch for day and night). Until 2026-12-25 the panel was called "Levers", and the seed and "New world" were in the title card.
 
-Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do).
+Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do). Since 2026-12-25 the speed is a slider with six stops, and each stop is said in real time: 1 day takes 10 seconds, 1 second is 1 day, 1 week, 1 month, 1 year, and Max. (First version: four buttons, Slow, Normal, Fast and Max, with 3, 12 and 60 ticks each second.)
 
 **Compare command:**
 
@@ -439,8 +439,10 @@ Each of these is one new sense, action, lever or species row. None is needed for
 - Memory inside the network. Learning during life by copying a successful neighbour's network.
 - Body features that evolve (vision, size). More species.
 - A compare panel in the page with spread bands. Two worlds side by side from the same start.
-- Save, load and a link to share a world. Putting it online.
-- Turning the camera. A switch for day and night.
+- Save, load and a link to share a world.
+- Turning the camera.
+
+Done since version 1: the page is online (eworld.sanjeevnode.in), and day and night have a switch (both 2026-12-25).
 
 ## 18. Left to the builder
 

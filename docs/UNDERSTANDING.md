@@ -17,7 +17,7 @@ Words that come up often:
 | cell | One square of the map. The default map has 128 by 128 cells. |
 | creature | A person, a grazer or a predator. One person stands for one family group. |
 | seed | A number that fixes all chance. The same seed gives the same world and the same history. |
-| lever | A number of the world that you can change. Most levers change the world while it runs. The levers under "Map" and "Start" are used when you press "New world". |
+| lever | A number of the world that you can change. The page shows the levers as sliders in the panel "Controls". Most levers change the world while it runs. The levers under "Map" and "Start" are used when you press "New world". |
 | weight | One number inside a creature's brain. A brain has 246 of them. |
 
 ## 1. One tick of the world
@@ -32,7 +32,20 @@ Words that come up often:
 
 Nothing else moves the world. There is no script that says what should happen in year 20.
 
-**In the code.** `src/engine/step.ts`, function `stepWorld`. It is about 30 lines and calls the other parts.
+**The speed.** The slider at the bottom of the page sets how many ticks run in one second of real time. One tick is one day, so each of its six stops can be said in time of the world:
+
+| Stop | Ticks in one second |
+|---|---|
+| 1 day takes 10 seconds | one tick every 10 seconds |
+| 1 second is 1 day | 1 |
+| 1 second is 1 week | 7. The page starts with this one. |
+| 1 second is 1 month | 30 |
+| 1 second is 1 year | 360 |
+| Max | as many as the computer can do |
+
+A computer cannot always run as many ticks as the stop asks for, above all when the world is full. Then the line over the slider says what one second really is, for example "1 second is 212 days, not 1 year". At "Max" it always says what the computer reaches.
+
+**In the code.** `src/engine/step.ts`, function `stepWorld`. It is about 30 lines and calls the other parts. The stops of the speed are the table `SPEEDS` in `src/ui/pace.ts`, and `advance` in `src/ui/sim.svelte.ts` runs the ticks that are due.
 
 **Try it.** Press the "One day" button (the triangle with a bar) a few times and watch the title card. Each press is one tick: "day 1" becomes "day 2", and the line below counts the days since the start.
 
@@ -46,7 +59,7 @@ The program never uses the browser's own random numbers, because those cannot be
 
 **In the code.** `src/engine/rng.ts`. `makeRng` makes a generator from a seed. `rand` gives the next number between 0 and 1. The generator is only 4 whole numbers, so it can be copied and compared.
 
-**Try it.** Type seed 7, press "New world", press play, and press pause in year 3. Write down the day and the people count. Do it again and stop on the same day (the "One day" button helps). The count is the same. Then try seed 8.
+**Try it.** Open "Controls" and in it the group "New world". Type seed 7, press "New world", press play, and press pause in year 3. Write down the day and the people count. Do it again and stop on the same day (the "One day" button helps). The count is the same. Then try seed 8.
 
 **Measured.** Two runs with the same seed and settings are equal in every number at tick 2,000. A run that was steered by hand (rain changed at tick 100, a drought at tick 400) is equal to its replay (check 1, tests `determinism.test.ts` and `events.test.ts`). And a cloud machine gave exactly the numbers that the laptop had given for the same five seeds (the row of check 9).
 
@@ -58,7 +71,7 @@ Each land cell has a fertility from 0.2 to 1 that never changes. Land next to wa
 
 **In the code.** `src/engine/map.ts`. `addNoise` makes one layer of hills, `distanceToWater` measures how far each cell is from water, `makeMap` puts it together.
 
-**Try it.** Open "Levers", go down to "Map", set "Water" to 0.40 and press "New world". There is more shore, so more good land.
+**Try it.** Open "Controls" and in it the group "New world". Under "Map", set "Water" to 0.40 and press "New world". There is more shore, so more good land.
 
 ## 4. The land: seasons, rain, plants, soil
 
@@ -106,7 +119,7 @@ A birth is a split: the child gets half of the energy and half of the store, and
 
 **In the code.** `src/engine/turn.ts`. `takeTurn` is the whole turn. Each rule is its own small function: `walk`, `work`, `eatPlants`, `hunt`, `settle` (paying), `split`.
 
-**Try it.** Set the speed to "Slow", zoom in and follow one person with a click.
+**Try it.** Move the speed slider to "1 second is 1 day", zoom in and follow one person with a click.
 
 **Measured.** No energy comes from nothing. The program keeps books of every bit of energy that is eaten, spent, lost or handed down. After 2,000 ticks the books and the creatures agree to one part in a billion (check 2, `ledger.test.ts`).
 
@@ -159,7 +172,7 @@ That is all. No rule says which behaviour is good. Behaviour that keeps a creatu
 
 **In the code.** `inheritBrain` in `src/engine/brain.ts` (6 lines). It is called from `split` in `src/engine/turn.ts`.
 
-**Try it.** Under "Start", set "Brains" to "blank" and press "New world". Now every brain starts with random weights. Most people walk away from food and starve. A few are lucky. Watch the people count fall and then recover.
+**Try it.** In "Controls", open the group "New world". Under "Start", set "Brains" to "blank" and press "New world". Now every brain starts with random weights. Most people walk away from food and starve. A few are lucky. Watch the people count fall and then recover.
 
 **Measured.** In a world without farming and without animals, the blank world has 183 ± 10 people after 10,000 ticks. The world with fixed, hand-written rules has 188 ± 67. So brains that start random learn to find food as well as the rules, on 5 of 5 seeds (check 4). They even do one thing better. Their number stays between about 135 and 235 through the year. The number of the rule people swings between about 20 and about 500 (section 4).
 
@@ -186,7 +199,7 @@ Staying in one place is not a rule. On good land it is worth staying: a family t
 
 **In the code.** `work` in `src/engine/turn.ts`. The growth and the fading are in `growLand` in `src/engine/land.ts`.
 
-**Try it.** Let the default world run to about year 10 (the speed "Fast" takes about a minute). Then set "Farming gain" to 0. The fields no longer give more food than wild land, the villages die, and the survivors go back to wandering. Or set "Soil wear" to its highest value: a field then ruins its soil within a year, and almost all fields disappear.
+**Try it.** Let the default world run to about year 10 (at the speed "1 second is 1 month" that takes two minutes). Then set "Farming gain" to 0. The fields no longer give more food than wild land, the villages die, and the survivors go back to wandering. Or set "Soil wear" to its highest value: a field then ruins its soil within a year, and almost all fields disappear.
 
 **Measured.** In the default world, 37% of the people are settled at tick 10,000, and there are about 1,400 people. With farming gain 0 nobody is settled, and the people almost die out: next to grazers and predators, wild plants alone do not feed them (check 5). In a world without animals the numbers are 41% settled and about 600 people with farming, and about 190 wandering people without it. So the world with animals has more people. One likely reason is that people also eat grazers. This was not tested.
 
@@ -296,6 +309,8 @@ When you move a lever, the world does not change at once. The change is written 
 
 The levers under "Map" and "Start" are different. They write no event. They are used when you press "New world".
 
+In the page all of this is in the panel "Controls". Its groups open and close with a click on their heading: "New world" (the seed, the button, and the levers of the map and the start), "Events" (drought and plague), "Climate", "Land", "People", "Life" (the levers that change the running world), and "Sky" (day and night in the picture, which is no lever: it changes no rule).
+
 **In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
 
 **Measured.** Check 10 names one measurement for each lever and compares 5 runs at the lever's lowest value with 5 at its highest. All 23 levers clearly change their measurement. That took one round of tuning. On the first run with the final rules, 3 levers were not clear. Then 8 rows of the check's table were changed (another measurement, another running time or another window), the lever "Mutation" got a higher top value (1, where it was 0.3), and the check ran once on seeds that nobody had looked at. Note F has the numbers of all 23 levers and says what was changed and why.
@@ -335,20 +350,23 @@ It also saves the numbers of every run as CSV files in `results/`.
 | Clouds, and their shadows on the land | the rain now. Normal rain gives half of the 14 clouds, a drought almost none. |
 | Lit windows at night | nothing new: a hut still means "somebody is settled here" |
 
-**Day and night are only for the eye.** A day and a night together take 2 minutes of real time while the world runs, at every speed. The rules of the world do not know them: one tick is one whole day, so the rules have no morning and no night. The sun on the screen follows real time, not the days of the world. At the speed "Normal", 1,440 days of the world (4 years) pass during one day and night of the picture. If your system is set to "less motion", the sun stays at noon and the clouds stand still.
+**Day and night are only for the eye, but they follow the days of the world.** The rules of the world do not know them: one tick is one whole day, so the rules have no morning and no night. The picture adds the light. A day of the world starts in the early morning, a little after sunrise. The sun goes over the island and sets after about two thirds of the day. The night lasts until the next sunrise, and then the next tick runs.
+
+You see this at the slowest speed, "1 day takes 10 seconds". At the faster speeds a day lasts one second or less. Light and dark in that time would be a flicker, so there the light stays at noon. The switch "Day and night" in the group "Sky" of the panel "Controls" turns day and night off. If your system is set to "less motion", the sun keeps its place and only the light changes, and the clouds stand still.
 
 The engine moves a creature from cell to cell in one jump. The picture makes that look natural with a little mathematics:
 
 - **Easing.** A step starts slowly and ends slowly. The curve is `t × t × (3 − 2t)`.
 - **A hop.** During a step the creature rises and falls like a thrown ball: `height = 4 × top × t × (1 − t)`, a parabola.
+- **A step at the slowest speed.** There a day takes 10 seconds, and a hop that slow would look like floating. So the creature takes its step in the first second of the day and then stands where it went (`stepShare`).
 - **Squash and stretch.** In the middle of a hop it is a little taller and thinner. Its width changes by `1 / square root of the stretch`, so its volume stays the same, like a soft real body.
 - **Ink lines.** The thin dark line around a thing is the thing itself, drawn a second time: a little larger, in a dark version of its own colour, and only its far side. The real thing covers all of it but a thin rim. "Larger" means that every corner is pushed outward on the screen by the width of the line. Corners that lie at one place are pushed in one common direction (`outward`), so the line stays closed around sharp edges. Zoomed out, the line gets thinner and then disappears.
 - **Brush strokes.** Each colour is multiplied by a number near 1 that changes slowly along one direction and fast across it. That gives long streaks, like a flat brush. The number comes from "value noise": fixed random numbers on a grid, blended smoothly between the grid points. Streaks that would be thinner than a pixel are left out, because they would flicker.
-- **The light of the day.** One function, `daylight`, sets the lamps for each moment: the direction, colour and power of the sun, the light of the sky, the colour of the paper. Sun and moon change places while their power is 0, so the light never jumps. A test checks that.
+- **The light of the day.** One function, `daylight`, sets the lamps for each moment: the direction, colour and power of the sun, the light of the sky, the colour of the paper. Sun and moon change places while their power is 0, so the light never jumps. A test checks that. A second function, `skyStep`, moves the time of day that the picture shows toward the time that is wanted, by the short way and never faster than one day in a second and a half. So the light also does not jump when you change the speed or switch day and night off.
 - **Moving the picture.** A drag moves the camera so that the ground under the pointer stays under the pointer (`pan`). A test checks that too, because the first version got it wrong.
 - **Smooth shapes.** The creatures are built from balls and capsules. Each point of such a shape carries the direction of the surface there, and the light is blended between the points. That is why they look round, while the trees and rocks (which give each flat face one direction) look cut from paper.
 
-**In the code.** `src/ui/view/`: `terrain.ts` (ground and water), `props.ts` (plants, fields, huts), `critters.ts` (creatures and their motion), `models.ts` (the shapes), `paint.ts` (brush strokes and ink lines: `painted`, `inked`, `outward`), `sky.ts` (day and night, clouds: `daylight`, `cloudCover`), `aim.ts` (the camera's arithmetic: `groundAt`, `pan`), `island.ts` (camera, light, pointer).
+**In the code.** `src/ui/view/`: `terrain.ts` (ground and water), `props.ts` (plants, fields, huts), `critters.ts` (creatures and their motion), `models.ts` (the shapes), `paint.ts` (brush strokes and ink lines: `painted`, `inked`, `outward`), `sky.ts` (day and night, clouds: `daylight`, `skyStep`, `cloudCover`), `aim.ts` (the camera's arithmetic: `groundAt`, `pan`), `island.ts` (camera, light, pointer).
 
 **Measured.** With 1,496 people and 193 grazers on the island, one picture takes 3 to 5 thousandths of a second on the RTX 2050 of the machine it was built on. The ink lines are about 1 of them. The clouds cost almost nothing.
 

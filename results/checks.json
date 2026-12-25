@@ -90,9 +90,9 @@
   "12": {
     "check": "The understanding document exists and each section points to the code it explains.",
     "target": "every file and every name under \"In the code\" exists",
-    "measured": "19 sections point to 30 files and 57 names in them. Not found: none.",
+    "measured": "19 sections point to 32 files and 60 names in them. Not found: none.",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "f572110"
+    "when": "2026-12-25",
+    "code": "45aa643"
   }
 }

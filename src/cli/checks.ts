@@ -101,6 +101,8 @@ const LATE = { ticks: 4000, last: 1000 };
 // clear and "Mutation" was not. A fault of the measurement was found with it: a creature that rests does not move
 // and was counted as settled. That was corrected (the ticks of a rest do not count), "Mutation" got the row
 // "hurryShare", chosen with seeds 101 to 120, and the check moved on to seeds 121 to 125.
+// There "Mutation" was clear (0.034 against 0.882) and "Rivers" was not: one world with eight rivers had no bridge yet.
+// Round 2: "Rivers" is measured after 6,000 ticks, and the check moved on to seeds 131 to 135.
 // To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {
   rain: { key: 'people' },
@@ -145,8 +147,11 @@ const EXPECTED: Record<LeverName, Expected> = {
   // the whole run. The births missed on seeds 81 to 85. On seeds 101 to 120 the number of grazers over the whole run
   // had more than twice the room between the two groups of worlds that the births had.)
   mountains: { key: 'grazers', ...WHOLE_RUN },
-  // where there are rivers, people build bridges over them. Without rivers there is nothing to bridge.
-  rivers: { key: 'bridges' },
+  // Where there are rivers, people build bridges over them. Without rivers there is nothing to bridge.
+  // Since the clock of 2026-12-25 people put less food aside and build late: after 2,500 ticks a world with eight
+  // rivers can still be without a bridge (one of five was, on seeds 121 to 125). After 6,000 ticks each of twenty
+  // such worlds on seeds 101 to 120 had 4 bridges or more.
+  rivers: { key: 'bridges', ticks: 6000 },
   brainMode: { key: 'tilledCells' },
   startPeople: { key: 'people', ...EARLY }, startGrazers: { key: 'people', ...EARLY }, startPredators: { key: 'people', ...EARLY },
 };
@@ -290,11 +295,11 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    // Seeds 121 to 125. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
-    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55, 61 to 65, 71 to 75, 81 to 85 and
-    // 91 to 95 were used up that way, and 101 to 120 for trying things out.
-    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (131 to 135 are next).
-    const seeds = [121, 122, 123, 124, 125], per = seeds.length;
+    // Seeds 131 to 135. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
+    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55, 61 to 65, 71 to 75, 81 to 85,
+    // 91 to 95 and 121 to 125 were used up that way, and 101 to 120 for trying things out.
+    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (141 to 145 are next).
+    const seeds = [131, 132, 133, 134, 135], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);

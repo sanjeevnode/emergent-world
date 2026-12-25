@@ -58,6 +58,7 @@
         </ul>
         <p class="key quiet">
           A bar to the right: toward it, or yes. To the left: away from it, or no.
+          For "hurry or rest": far to the right it hurries, far to the left it rests.
           {#if it.busyLeft > 0}It is busy and does not look around now: the bars show what it would sense and want.{/if}
         </p>
       </section>

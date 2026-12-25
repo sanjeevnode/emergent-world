@@ -56,6 +56,8 @@
     ['Eating a kill', `${ticks(predator.eatTicks)} for a predator, ${ticks(person.eatTicks)} for a person`],
     ['Working the field', `${ticks(person.workTicks)} in one go`],
     ['An attack', ticks(FIXED.attackTicks)],
+    ['In a hurry', `a walk goes ${FIXED.hurrySteps} times as far in the same ticks, and costs ${FIXED.hurryCost} times as much`],
+    ['A rest', `${ticks(FIXED.restTicks)} of sleep, at ${FIXED.restCost} of the cost of living. A creature that rests does nothing else.`],
     ['Building a bridge', `${ticks(FIXED.bridgeTicks)}. The bridge can be used at once.`],
     ['A body without food', `lasts about ${Math.round(person.maxEnergy / person.costTick)} ticks (a person)`],
     ['A field without work', `is wild land again after ${fieldLasts} ticks at most`],
@@ -121,7 +123,8 @@
       <p class="hint">
         The world moves in ticks. A creature decides what to do, and that takes some ticks: a walk or work, then a meal,
         then an attack if it hunts. While it is busy it does not look around. When it is done, it decides again.
-        So each kind lives at its own pace. In every tick the plants grow a little, and every creature gets one tick older.
+        So each kind lives at its own pace. Its network also chooses a pace of its own: it can hurry, or rest.
+        In every tick the plants grow a little, and every creature gets one tick older.
       </p>
       <p class="hint">Everything that takes time takes a number of ticks:</p>
       <table class="times">

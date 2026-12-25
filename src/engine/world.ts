@@ -80,10 +80,14 @@ export type World = {
   generation: Int32Array;
   headX: Int8Array;           // the way it is going. The wander drive keeps it on this way.
   headY: Int8Array;
-  movedX: Int8Array;          // its move in the last tick. The page slides the picture along it.
+  movedX: Int8Array;          // its move in the turn it is in. The page slides the picture along it.
   movedY: Int8Array;
   still: Int32Array;          // ticks since it last moved
-  worked: Uint8Array;         // 1 if it worked the land in the last tick
+  worked: Uint8Array;         // 1 if it worked the land in the turn it is in
+  // its clock (see clock.ts)
+  busy: Uint8Array;           // ticks that its turn still lasts after the tick that runs. 0: it decides in its next tick.
+  span: Uint8Array;           // how many ticks its whole turn takes
+  act: Uint8Array;            // what its turn is made of: the sum of the marks A_WALK, A_WORK, ... of clock.ts
   nextInCell: Int32Array;
   prevInCell: Int32Array;
   free: Int32Array;           // the empty slots, as a pile
@@ -173,6 +177,9 @@ export function createWorld(seed: number, settings: Settings, cap: number = FIXE
     movedY: new Int8Array(cap),
     still: new Int32Array(cap),
     worked: new Uint8Array(cap),
+    busy: new Uint8Array(cap),
+    span: new Uint8Array(cap).fill(1),
+    act: new Uint8Array(cap),
     nextInCell: new Int32Array(cap).fill(-1),
     prevInCell: new Int32Array(cap).fill(-1),
     free,

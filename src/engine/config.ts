@@ -18,10 +18,13 @@ export type Species = {
   eatsPlants: boolean;
   eats: number[];        // ids of the species it hunts
   vision: number;        // cells it sees in each direction
-  steps: number;         // cells it can walk each tick
+  steps: number;         // cells it goes in one walk
+  walkTicks: number;     // ticks that one walk takes
   costTick: number;      // energy it pays each tick for being alive
   costStep: number;      // energy it pays for each step
-  bite: number;          // plants it can eat each tick
+  bite: number;          // plants it eats in each tick of a meal
+  eatTicks: number;      // ticks that a meal lasts at most. Eating what it killed takes this many ticks too.
+  workTicks: number;     // ticks that it works the land in one go (0: it cannot work)
   maxEnergy: number;
   startEnergy: number;   // energy of the creatures a new world starts with
   birthAt: number;       // it splits in two when energy plus store reaches this
@@ -45,10 +48,22 @@ export type Species = {
 // splits at 180 (100). Before that, predators starved even among hundreds of grazers: a hunt brought in less than
 // living and running cost. Now a predator eats little, can go a long time without a kill, and has young only when
 // it is well fed. On 10 seeds all three kinds were alive at tick 10,000.
+//
+// The lengths in ticks (walkTicks, eatTicks, workTicks) were added on 2026-12-25, the owner asked for them: each kind
+// lives at its own pace. A person goes one cell in 2 ticks, a grazer one cell in 1 tick, a predator 2 cells in 1 tick.
+// See clock.ts for how a turn is put together from them.
+//
+// Three numbers were tuned with the lengths, on the same day, because two things that were free now take ticks:
+// - A creature eats only in the ticks of its meal. Before, it ate in every tick, while it walked or worked. With the
+//   old bite of 4 the people died out on 4 of 5 seeds: the grazers, who do nothing but walk and eat, took the land.
+//   With a bite of 8 a family that works and eats gets about as much food in a tick as before.
+// - An attack takes a tick of its own, so a hunter attacks about half as often. With the old attack of 2 the predators
+//   starved among 400 grazers (2 to 5 of them were alive, and often none). So the attack of both hunters is 4, and
+//   FIXED.attackAbove moved with it, so that exactly the same groups are safe from an attack as before.
 export const SPECIES: Species[] = [
-  { name: 'person',   eatsPlants: true,  eats: [GRAZER],         vision: 4, steps: 1, costTick: 1.0, costStep: 0.3,  bite: 4, maxEnergy: 100, startEnergy: 60, birthAt: 160, maxAge: 900, attack: 2, defence: 40, teamwork: 1.0, canWork: true },
-  { name: 'grazer',   eatsPlants: true,  eats: [],               vision: 3, steps: 1, costTick: 0.4, costStep: 0.1,  bite: 2, maxEnergy: 60,  startEnergy: 36, birthAt: 50,  maxAge: 500, attack: 0, defence: 20, teamwork: 0.3, canWork: false },
-  { name: 'predator', eatsPlants: false, eats: [GRAZER, PERSON], vision: 6, steps: 2, costTick: 0.3, costStep: 0.1,  bite: 0, maxEnergy: 200, startEnergy: 72, birthAt: 180, maxAge: 700, attack: 2, defence: 4, teamwork: 0,   canWork: false },
+  { name: 'person',   eatsPlants: true,  eats: [GRAZER],         vision: 4, steps: 1, walkTicks: 2, costTick: 1.0, costStep: 0.3,  bite: 8, eatTicks: 2, workTicks: 3, maxEnergy: 100, startEnergy: 60, birthAt: 160, maxAge: 900, attack: 4, defence: 40, teamwork: 1.0, canWork: true },
+  { name: 'grazer',   eatsPlants: true,  eats: [],               vision: 3, steps: 1, walkTicks: 1, costTick: 0.4, costStep: 0.1,  bite: 2, eatTicks: 3, workTicks: 0, maxEnergy: 60,  startEnergy: 36, birthAt: 50,  maxAge: 500, attack: 0, defence: 20, teamwork: 0.3, canWork: false },
+  { name: 'predator', eatsPlants: false, eats: [GRAZER, PERSON], vision: 6, steps: 2, walkTicks: 1, costTick: 0.3, costStep: 0.1,  bite: 0, eatTicks: 4, workTicks: 0, maxEnergy: 200, startEnergy: 72, birthAt: 180, maxAge: 700, attack: 4, defence: 4, teamwork: 0,   canWork: false },
 ];
 
 // ---------------------------------------------------------------------------------------------- fixed numbers
@@ -68,10 +83,12 @@ export const FIXED = {
   workGain: 0.25,        // how much one tick of work adds to "tilled"
   workCost: 0.5,         // energy for one tick of work
   attackCost: 0.5,       // energy for one attack, hit or miss
-  // A lone predator has this chance against a lone person (4.8%) and against a grazer with up to 3 others beside it.
+  attackTicks: 1,        // ticks that one attack takes, hit or miss
+  // A lone predator has this chance against a lone person (9.1%) and against a grazer with up to 3 others beside it.
   // A grazer in a herd of 5 and two people side by side are safe from it. That is the safe place the grazers
   // need: without it the predators hunted them out.
-  attackAbove: 0.045,    // a hunter attacks only if its chance of a kill is at least this
+  // (It was 0.045 while the attack of a hunter was 2. With an attack of 4 the same herds are safe at 0.086.)
+  attackAbove: 0.086,    // a hunter attacks only if its chance of a kill is at least this
   meatShare: 0.6,        // share of the prey's energy that the hunter gets
   hungryBelow: 0.9,      // a meat eater hunts when its energy is below this share of its maximum
   storeDrag: 50,         // each 50 units of stored food make a step cost one more time its normal cost
@@ -126,6 +143,8 @@ export const FIXED = {
   // With 5 a world gets about 8 to 13 bridges.
   bridgeCost: 50,        // food that a bridge costs. It is paid from the store, so only somebody who has put food aside can build.
   bridgeApart: 5,        // nobody builds a bridge that would be this near to another bridge, or nearer, in cells
+  // The bridge can be used from the tick in which the building begins. Its builder is busy for this long.
+  bridgeTicks: 10,       // ticks that the building of a bridge takes
 } as const;
 
 // The layers of noise that make the height of the map: [cells between two grid points, strength].

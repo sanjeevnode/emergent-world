@@ -2,8 +2,9 @@
 // The bridge stays, and everybody can walk over it.
 
 import { expect, test } from 'vitest';
-import { BRIDGE, FIXED, GRAZER, LAND, PERSON, PREDATOR, RIVER, WATER, defaultSettings } from '../src/engine/config.ts';
+import { BRIDGE, FIXED, GRAZER, LAND, PERSON, PREDATOR, RIVER, SPECIES, WATER, defaultSettings } from '../src/engine/config.ts';
 import { think } from '../src/engine/brain.ts';
+import { A_BUILD, A_EAT, A_WALK } from '../src/engine/clock.ts';
 import { spawn, walkable } from '../src/engine/creatures.ts';
 import { measure } from '../src/engine/measure.ts';
 import { makeSenses, sense } from '../src/engine/senses.ts';
@@ -51,9 +52,16 @@ test('a person with enough food in store builds a bridge over the river in its w
   expect(w.terrain[cellAt(w, 4, 4)]).toBe(BRIDGE);
   expect(w.bridges).toBe(1);
   expect(walkable(w, 4, 4)).toBe(true);
-  // building was its step of this day: it still stands on the bank
+  // building took the place of its walk: it still stands on the bank
   expect(w.x[p]).toBe(3);
   expect(w.y[p]).toBe(4);
+  // The bridge can be used at once. Its builder is busy with it for bridgeTicks ticks (and for a meal, if it ate).
+  expect(w.act[p] & A_BUILD).toBe(A_BUILD);
+  expect(w.act[p] & A_WALK).toBe(0);
+  const meal = (w.act[p] & A_EAT) !== 0 ? 1 : 0;
+  expect(w.span[p]).toBeGreaterThanOrEqual(FIXED.bridgeTicks + meal);
+  expect(w.span[p]).toBeLessThanOrEqual(FIXED.bridgeTicks + meal * SPECIES[PERSON].eatTicks);
+  expect(w.busy[p]).toBe(w.span[p] - 1);
   // the other cells of the river are as they were
   for (let y = 0; y < 9; y++) if (y !== 4) expect(w.terrain[cellAt(w, 4, y)]).toBe(RIVER);
 });

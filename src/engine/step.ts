@@ -8,7 +8,7 @@ import { growLand } from './land.ts';
 import { record } from './measure.ts';
 import { rand, randInt } from './rng.ts';
 import { makeSenses, sense } from './senses.ts';
-import { takeTurn } from './turn.ts';
+import { busyTick, takeTurn } from './turn.ts';
 import type { World } from './world.ts';
 
 // Working space for the creature that is having its turn. Not part of the world's state.
@@ -52,6 +52,8 @@ export function stepWorld(w: World): void {
     const i = order[k];
     // skip the ones that died earlier in this tick, and a newborn that took a dead one's slot: it acts from the next tick
     if (!w.alive[i] || w.born[i] === w.tick) continue;
+    // In the middle of its turn it does not look around and does not decide: it only lives through the tick (clock.ts).
+    if (w.busy[i] > 0) { busyTick(w, i); continue; }
     sense(w, i, senses);
     think(w, i, senses.inputs, drives);
     takeTurn(w, i, senses, drives);

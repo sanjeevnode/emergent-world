@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { GRAZER, PERSON } from '../src/engine/config.ts';
+import { GRAZER, PERSON, SPECIES } from '../src/engine/config.ts';
 import { OUTPUTS, O_WORK, rulesOutputs } from '../src/engine/brain.ts';
 import { spawn } from '../src/engine/creatures.ts';
 import { INPUTS, I_ENERGY, I_SOIL, I_TILLED, makeSenses, sense } from '../src/engine/senses.ts';
@@ -32,10 +32,12 @@ test('a working person stays and pays', () => {
   takeTurn(w, p, s, drives);
   expect([w.x[p], w.y[p]]).toEqual([3, 3]);
   expect(w.still[p]).toBe(1);
-  expect(w.energy[p]).toBe(80 - 1 - 0.5);
-  expect(w.ledger.working).toBe(0.5);
-  expect(w.tally.workTicks).toBe(1);
-  expect(w.tilled[cellAt(w, 3, 3)]).toBe(0.25);
+  // it works for workTicks ticks in one go: that is the work and the cost of so many ticks (tests/clock.test.ts)
+  const ticks = SPECIES[PERSON].workTicks;
+  expect(w.energy[p]).toBe(80 - 1 - 0.5 * ticks);
+  expect(w.ledger.working).toBe(0.5 * ticks);
+  expect(w.tally.workTicks).toBe(ticks);
+  expect(w.tilled[cellAt(w, 3, 3)]).toBe(Math.min(1, 0.25 * ticks));
 });
 
 test('only people work', () => {

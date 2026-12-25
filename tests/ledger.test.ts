@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { PERSON, defaultSettings } from '../src/engine/config.ts';
+import { PERSON, SPECIES, defaultSettings } from '../src/engine/config.ts';
 import { spawn } from '../src/engine/creatures.ts';
 import { runWorld } from '../src/engine/run.ts';
 import { eatPlants } from '../src/engine/turn.ts';
@@ -17,11 +17,12 @@ test('no energy from nothing', () => {
 
 test('plants eaten leave the cells', () => {
   const w = flatWorld(8);
-  setPlants(w, 10);
+  setPlants(w, 20);
   const before = w.plants.reduce((sum, p) => sum + p, 0);
   const p = spawn(w, PERSON, 3, 3, 50);
-  eatPlants(w, p);
+  const meal = eatPlants(w, p);
   const after = w.plants.reduce((sum, p) => sum + p, 0);
-  expect(before - after).toBe(4);
-  expect(w.ledger.plantsEaten).toBe(4);
+  expect(meal).toBe(SPECIES[PERSON].bite * SPECIES[PERSON].eatTicks);      // one bite for each tick of a full meal
+  expect(before - after).toBe(meal);
+  expect(w.ledger.plantsEaten).toBe(meal);
 });

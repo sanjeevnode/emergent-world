@@ -44,12 +44,18 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
       const was = before.get(w.id[i]);
       if (aliveBefore[i] && idBefore[i] !== w.id[i]) slotsReusedAtOnce++;
       if (was) {
-        // it lived through the tick: it had exactly one turn. A creature that was sick aged 5 days in it.
+        // it lived through the tick: it began a turn in it, or it was busy with one. A creature that was sick aged 5 ticks in it.
         if (w.age[i] !== was.age + (was.sick ? FIXED.sickAgeing : 1)) broken.add('a creature did not age by 1, or by 5 if it was sick');
         if (was.sick && !w.sick[i]) broken.add('a sick creature got well');
         const dx = w.x[i] - was.x, dy = w.y[i] - was.y;
         if (Math.max(Math.abs(dx), Math.abs(dy)) > kind.steps) broken.add('a creature moved farther than its steps');
-        if (w.movedX[i] !== dx || w.movedY[i] !== dy) broken.add('movedX, movedY are not the real move');
+        // (clock.ts) a turn that began in this tick has all of its ticks but this one still to go
+        if (w.span[i] < 1 || w.busy[i] > w.span[i] - 1) broken.add('a turn has more ticks to go than it is long');
+        if (w.busy[i] === w.span[i] - 1) {
+          if (w.movedX[i] !== dx || w.movedY[i] !== dy) broken.add('movedX, movedY are not the real move of the turn');
+        } else if (dx !== 0 || dy !== 0) {
+          broken.add('a creature moved in the middle of its turn');
+        }
         if ((dx !== 0 || dy !== 0) && w.still[i] !== 0) broken.add('a creature moved but counts as still');
         if (!(w.energy[i] > 0)) broken.add('a creature lives on without energy');
         if (kind.canWork && w.store[i] > w.settings.storeCap + 1e-9) broken.add('a store is above the storage size');
@@ -143,7 +149,9 @@ test('a world with many rivers keeps every promise, and its people build bridges
 });
 
 test('a steered world keeps every promise', () => {
-  const seen = watch(9, { ...small, disease: 0.0002 }, 1100, undefined, w => {
+  // (seed 12: a world in which some get sick and one dies of it. With the clock of 2026-12-25 fewer people live in this
+  // small world, so in most seeds the plague finds no crowd.)
+  const seen = watch(12, { ...small, disease: 0.0002 }, 1100, undefined, w => {
     if (w.tick === 300) addEvent(w, { kind: 'set', name: 'storeCap', value: 40 });
     if (w.tick === 500) addEvent(w, { kind: 'plague' });
     if (w.tick === 700) addEvent(w, { kind: 'drought' });

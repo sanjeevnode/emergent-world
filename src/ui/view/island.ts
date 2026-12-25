@@ -246,6 +246,14 @@ export class IslandView {
   }
 
   // Where a creature is on the page, in pixels from the canvas's top left corner. False if it is outside the canvas.
+  // Moves the picture so that the creature in `slot` stands at x, y (pixels from the top left of the island).
+  bringCreatureTo(slot: number, x: number, y: number): void {
+    const at = { x: 0, y: 0 };
+    this.creatureOnScreen(slot, at);
+    if (!this.world?.alive[slot]) return;
+    this.moveBy(x - at.x, y - at.y);
+  }
+
   creatureOnScreen(slot: number, out: { x: number; y: number }): boolean {
     const w = this.world;
     if (!w || !this.critters || !w.alive[slot]) return false;

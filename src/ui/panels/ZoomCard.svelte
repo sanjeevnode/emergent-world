@@ -18,4 +18,12 @@
 
 <style>
   #zoom { position: fixed; z-index: 5; right: var(--edge); bottom: var(--edge); display: flex; flex-direction: column; gap: 2px; padding: 4px; }
+  /* narrow: a row on the right, over the bar and over an open panel (the frame #bottom in App.svelte) */
+  @media (max-width: 620px) {
+    #zoom { position: static; flex-direction: row; align-self: flex-end; order: 1; flex: none; pointer-events: auto; }
+  }
+  /* low: a row at the bottom right, beside the bar */
+  @media (min-width: 621px) and (max-height: 480px) {
+    #zoom { position: static; flex-direction: row; grid-column: 3; grid-row: 2; pointer-events: auto; }
+  }
 </style>

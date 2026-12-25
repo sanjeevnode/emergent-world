@@ -223,6 +223,20 @@
     position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
     padding: 12px 0 10px; background: var(--paper); box-shadow: 0 1px 0 var(--rule);
   }
+  /* narrow: a sheet over the bottom bar, as wide as the window (the frame #bottom in App.svelte) */
+  @media (max-width: 620px) {
+    #controls {
+      position: static; order: 2; flex: 0 1 auto; min-height: 0; width: auto; max-width: none;
+      max-height: 46vh; max-height: 46dvh; pointer-events: auto;
+    }
+  }
+  /* low: a sheet on the right, over the bottom bar, as tall as the window allows */
+  @media (min-width: 621px) and (max-height: 480px) {
+    #controls {
+      position: static; grid-column: 2 / 4; grid-row: 1; justify-self: end; align-self: end;
+      width: 340px; max-width: calc(100vw - 2 * var(--edge) - 200px); max-height: 100%; pointer-events: auto;
+    }
+  }
 
   /* a group: a heading that opens and closes what is under it */
   details { scroll-margin: 58px 0 4px; }      /* when the panel scrolls to a group, the group stays clear of the panel's heading */

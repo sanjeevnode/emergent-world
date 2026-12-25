@@ -52,10 +52,22 @@
       latest[c] = last ? show(last[chart.lines[0].key], chart) : '';
     });
   });
+
+  // In a wide window the panel of a creature stands over the charts and must end where they begin.
+  // The charts are one row or two, as the window allows, so the page is told how tall they are (Inspector.svelte reads it).
+  function tellHeight(panel: HTMLElement) {
+    const root = document.documentElement;
+    const watcher = new ResizeObserver(() => root.style.setProperty('--charts-tall', panel.offsetHeight + 8 + 'px'));
+    watcher.observe(panel);
+    return () => {
+      watcher.disconnect();
+      root.style.removeProperty('--charts-tall');
+    };
+  }
 </script>
 
 <!-- with the panel of the controls open, the charts end where that panel begins -->
-<section id="charts" class={['panel', { beside: sim.showControls }]} aria-label="Charts over time">
+<section id="charts" class={['panel', { beside: sim.showControls }]} aria-label="Charts over time" {@attach tellHeight}>
   {#each CHARTS as chart, c}
     <figure>
       <figcaption>
@@ -87,8 +99,20 @@
   .key span { display: inline-flex; align-items: center; gap: 5px; }
   .key i { width: 10px; height: 3px; flex: none; }
   @media (max-width: 1100px) { #charts, #charts.beside { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  /* narrow: a sheet over the bottom bar, two charts in a row. It scrolls when it is taller than its room. */
   @media (max-width: 620px) {
-    #charts, #charts.beside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #charts { right: var(--edge); }
+    #charts, #charts.beside {
+      position: static; order: 2; flex: 0 1 auto; min-height: 0; max-height: 46vh; max-height: 46dvh;
+      overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 12px 14px;
+    }
+  }
+  /* low: a sheet on the right, over the bottom bar, three charts in a row */
+  @media (min-width: 621px) and (max-height: 480px) {
+    #charts, #charts.beside {
+      position: static; grid-column: 2 / 4; grid-row: 1; justify-self: end; align-self: end;
+      width: 452px; max-width: calc(100vw - 2 * var(--edge) - 200px); max-height: 100%; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px;
+    }
   }
 </style>

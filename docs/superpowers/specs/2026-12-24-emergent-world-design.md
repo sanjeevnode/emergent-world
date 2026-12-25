@@ -406,6 +406,7 @@ What the reference looks like, and what this program takes from it:
 - "Upright" is a window up to 620 points wide, "on its side" a wider one up to 480 points high.
 - The controls, the charts and the creature panel share one place and are shown one at a time. Opening one closes the other. A chosen creature stays chosen while another panel is open, and its panel comes back after.
 - If the creature you tapped would stand under its own panel, the picture moves it into the free part of the screen.
+- Two fingers zoom the island, and one finger drags it (added a little later on that day, you asked for it).
 - In a wide window nothing changed.
 
 Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do). Since 2026-12-25 the speed is a slider with four stops, and each stop is a number of ticks in one second of real time: Slow (1), Normal (7), Fast (30) and Max. The title card shows it as "1 second = 7 ticks". (First version: four buttons, Slow, Normal, Fast and Max, with 3, 12 and 60 ticks each second. For some hours of 2026-12-25 the slider had a fifth stop, "Very slow", and the stops were said in days of the world.)
@@ -437,6 +438,8 @@ Then you asked for different ticks for the kinds, and said yes to step 1 of a se
 Then you said "Build step 2". The network of every creature got a seventh output, "hurry or rest" (section 9). In a hurry a walk goes twice as far in the same ticks and costs twice as much. A rest is 4 ticks of sleep and nothing else. I had told you that a sensible use might not appear, and half of it did not: the creatures hurry less and less while a world runs, and in no state clearly more than in another. Rest did come to be used with some sense, after one number was tuned (a rest costs a quarter of the cost of living, where I had named a half): people rest about twice as often in the dry season as in the wet one, hungry grazers rest and full ones do not, and in a drought everybody rests more. The checks found a fault of mine on the way: a creature that sleeps was counted as "settled". That is corrected. Check 10 took two more rounds, and all 12 checks pass. What hurry and rest changed: about 840 people where there were about 500 with the clock alone, a drought that the people now survive on 4 of 5 seeds, and a lever "Mutation" that is easy to see again (`results/notes.md`, note L).
 
 Then you said "Fix phone layout". On a phone the counts lay over the title card, and the zoom buttons lay over the "Charts" button, so the charts could not be opened at all. A small window now has a layout of its own (section 13). No rule of the world changed, so no check had to run again. It was measured in a headless browser in 9 window sizes, not on a real phone.
+
+Then you said "Build finger zoom". Two fingers now zoom the island on a phone, and the ground under the fingers stays under them. It was tested with touches sent to a headless browser.
 
 | # | Check |
 |---|---|

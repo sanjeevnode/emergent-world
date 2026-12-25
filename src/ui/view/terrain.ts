@@ -6,7 +6,7 @@
 // and the corners blend it into its neighbours.
 
 import * as THREE from 'three';
-import { FIXED, LAND, MOUNTAIN, RIVER, WATER } from '../../engine/config.ts';
+import { BRIDGE, FIXED, LAND, MOUNTAIN, RIVER, WATER } from '../../engine/config.ts';
 import { rainNow } from '../../engine/land.ts';
 import type { World } from '../../engine/world.ts';
 import { PAINT, hexToRgb, lawnColour } from './palette.ts';
@@ -51,7 +51,8 @@ export class Terrain {
   readonly cellHeight: Float32Array;       // height of the middle of each cell
 
   private size: number;
-  private river: Uint8Array;               // 1 for each cell of a river
+  private river: Uint8Array;               // 1 for each cell of a river, with or without a bridge
+  private bankHeight: Float32Array;        // for a cell of a river: how high the land would be there. A bridge lies at that height.
   private cellRgb: Float32Array;           // the colour of each cell, 3 numbers each
   private colours: THREE.BufferAttribute;  // the colour of each point of the ground mesh
   private ground: THREE.Mesh;
@@ -70,11 +71,16 @@ export class Terrain {
     const high = w.rockLine < 1 ? w.rockLine : 1;
     this.cellHeight = new Float32Array(cells);
     this.river = new Uint8Array(cells);
+    this.bankHeight = new Float32Array(cells);
     for (let i = 0; i < cells; i++) {
-      if (w.terrain[i] === RIVER) this.river[i] = 1;
       const e = w.elevation[i];
+      const isRiver = w.terrain[i] === RIVER || w.terrain[i] === BRIDGE;
+      if (isRiver) {
+        this.river[i] = 1;
+        this.bankHeight[i] = LAND_LOW + LAND_RISE * Math.max(0, e - low) / (high - low);
+      }
       if (w.terrain[i] === WATER) this.cellHeight[i] = -0.15 - BED_DROP * (low - e) / low;
-      else if (w.terrain[i] === RIVER) this.cellHeight[i] = RIVER_BED;
+      else if (isRiver) this.cellHeight[i] = RIVER_BED;
       // the square root makes a mountain rise steeply at its foot, so it reads as a wall that nobody can cross
       else if (w.terrain[i] === MOUNTAIN) this.cellHeight[i] = LAND_LOW + LAND_RISE + 0.6 + PEAK_RISE * Math.sqrt((e - high) / (1 - high));
       else this.cellHeight[i] = LAND_LOW + LAND_RISE * (e - low) / (high - low);
@@ -126,7 +132,7 @@ export class Terrain {
     for (let i = 0; i < cells; i++) {
       const e = w.elevation[i];
       if (w.terrain[i] === WATER) between(bank, deep, (low - e) / low * 3, this.cellRgb, i * 3);
-      else if (w.terrain[i] === RIVER) between(bank, deep, RIVER_SHADE, this.cellRgb, i * 3);
+      else if (this.river[i]) between(bank, deep, RIVER_SHADE, this.cellRgb, i * 3);
       else if (w.terrain[i] === MOUNTAIN) between(stone, peak, Math.sqrt((e - high) / (1 - high)) * 1.6, this.cellRgb, i * 3);
     }
 
@@ -139,7 +145,17 @@ export class Terrain {
 
     this.sides = this.buildSides();
     this.group.add(this.ground, this.water, this.sides);
+    // The ground mesh is built: its points keep the river bed. From here on cellHeight is where a creature stands,
+    // and on a bridge that is the height of the boards.
+    for (let i = 0; i < cells; i++) if (w.terrain[i] === BRIDGE) this.cellHeight[i] = this.bankHeight[i];
     this.paint(w);
+  }
+
+  // A bridge was built on this cell of a river: from now on creatures stand at the height of its boards.
+  // Returns that height. The ground under the bridge stays the river bed.
+  raise(cell: number): number {
+    if (this.river[cell]) this.cellHeight[cell] = this.bankHeight[cell];
+    return this.cellHeight[cell];
   }
 
   // A corner is as high as the average of the cells that meet at it.

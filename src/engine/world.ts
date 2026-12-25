@@ -4,7 +4,7 @@
 // and plain arrays of numbers are the fastest thing to loop over.
 // Cell (x, y) is at index y * size + x. A creature is a "slot": one index into every creature array.
 
-import { FIXED, GRAZER, LAND, PERSON, PREDATOR, SPECIES } from './config.ts';
+import { BRIDGE, FIXED, GRAZER, LAND, PERSON, PREDATOR, RIVER, SPECIES } from './config.ts';
 import type { Settings } from './config.ts';
 import { WEIGHTS, initBrain } from './brain.ts';
 import { spawn } from './creatures.ts';
@@ -15,7 +15,7 @@ import { makeRng, randInt } from './rng.ts';
 import type { Rng } from './rng.ts';
 
 // The books of all energy. They let a test prove that no energy comes from nothing:
-//   energy and stores of the living = start + arrived + plantsEaten + preyEaten - living - moving - working - attacking + unpaid - spoiled - lostAtDeath
+//   energy and stores of the living = start + arrived + plantsEaten + preyEaten - living - moving - working - attacking - building + unpaid - spoiled - lostAtDeath
 export type Ledger = {
   start: number;         // energy of the creatures the world started with
   arrived: number;       // energy of the animals that walked in from outside the map
@@ -25,6 +25,7 @@ export type Ledger = {
   moving: number;        // paid for steps
   working: number;       // paid for work on the land
   attacking: number;     // paid for attacks
+  building: number;      // food from the stores that was paid for bridges
   unpaid: number;        // costs that a creature could not pay because it had nothing left
   spoiled: number;       // stored food that rotted
   lostAtDeath: number;   // what the dead still carried
@@ -45,8 +46,9 @@ export type World = {
   tick: number;               // the next tick that will run
   size: number;
 
-  // ---- cells: fixed by the map
+  // ---- cells: fixed by the map, but for one thing: a RIVER cell becomes a BRIDGE cell when somebody builds a bridge on it
   terrain: Uint8Array;
+  bridges: number;            // how many bridges there are
   elevation: Float64Array;
   fertility: Float64Array;
   waterLine: number;
@@ -116,6 +118,15 @@ export function createWorld(seed: number, settings: Settings, cap: number = FIXE
   const plants = new Float64Array(cells);
   for (let i = 0; i < cells; i++) plants[i] = FIXED.plantCap * map.fertility[i] * FIXED.startPlants;
 
+  // The soil of land starts at its best. The bed of a river is no soil: a creature that stands on a bridge
+  // senses the poorest soil there is, so that it does not take the bridge for a good place for a field.
+  const soil = new Float64Array(cells).fill(1);
+  let bridges = 0;
+  for (let i = 0; i < cells; i++) {
+    if (map.terrain[i] === RIVER || map.terrain[i] === BRIDGE) soil[i] = FIXED.minSoil;
+    if (map.terrain[i] === BRIDGE) bridges++;
+  }
+
   const free = new Int32Array(cap);
   for (let k = 0; k < cap; k++) free[k] = cap - 1 - k;     // so that slot 0 is taken first
 
@@ -128,11 +139,12 @@ export function createWorld(seed: number, settings: Settings, cap: number = FIXE
     size: map.size,
 
     terrain: map.terrain,
+    bridges,
     elevation: map.elevation,
     fertility: map.fertility,
     waterLine: map.waterLine,
     rockLine: map.rockLine,
-    soil: new Float64Array(cells).fill(1),
+    soil,
     plants,
     tilled: new Float64Array(cells),
     fieldSkill: new Float64Array(cells),
@@ -175,7 +187,7 @@ export function createWorld(seed: number, settings: Settings, cap: number = FIXE
     events: [],
     eventCursor: 0,
 
-    ledger: { start: 0, arrived: 0, plantsEaten: 0, preyEaten: 0, living: 0, moving: 0, working: 0, attacking: 0, unpaid: 0, spoiled: 0, lostAtDeath: 0 },
+    ledger: { start: 0, arrived: 0, plantsEaten: 0, preyEaten: 0, living: 0, moving: 0, working: 0, attacking: 0, building: 0, unpaid: 0, spoiled: 0, lostAtDeath: 0 },
     tally: { births: new Int32Array(SPECIES.length), deaths: new Int32Array(SPECIES.length * 4), workTicks: 0, personTicks: 0 },
     history: [],
     peopleLog: [],

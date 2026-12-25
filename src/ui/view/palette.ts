@@ -37,6 +37,7 @@ export const PAINT = {
   hutWall: 0xf3e7d0,
   hutRoof: 0xc65a3c,
   hutDoor: 0x6b4a33,
+  plank: 0xc9a06a,        // the boards of a bridge
 
   // creatures
   tunic: 0xd9552e,

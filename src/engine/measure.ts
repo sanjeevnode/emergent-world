@@ -28,6 +28,7 @@ export type Measurement = {
   meanWealth: number;        // energy plus store
   gini: number;              // gap between rich and poor: 0 = all equal, 1 = one family owns all
   tilledCells: number;
+  bridges: number;           // bridges over rivers that people have built, since the start
   rain: number;
   collapses: number;         // how often the number of people fell by 40% or more within 300 ticks, since the start
 };
@@ -39,7 +40,7 @@ export const MEASURE_KEYS: (keyof Measurement)[] = [
   'tick', 'people', 'grazers', 'predators', 'birthsPeople', 'birthsGrazers', 'birthsPredators',
   'starved', 'old', 'sick', 'killed', 'deathsGrazers', 'deathsPredators',
   'villages', 'largestVillage', 'settledShare', 'workShare', 'meanSkill', 'maxSkill', 'meanWealth', 'gini',
-  'tilledCells', 'rain', 'collapses',
+  'tilledCells', 'bridges', 'rain', 'collapses',
 ];
 
 // The Gini index of the first n values. It sorts them (so the array changes).
@@ -138,6 +139,7 @@ export function measure(w: World): Measurement {
     meanWealth: people > 0 ? wealthSum / people : 0,
     gini: gini(wealth, people),
     tilledCells,
+    bridges: w.bridges,
     rain: rainNow(w),
     collapses: w.collapses,
   };

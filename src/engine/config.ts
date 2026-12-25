@@ -7,6 +7,7 @@
 export const PERSON = 0, GRAZER = 1, PREDATOR = 2;        // species ids. Also the row in SPECIES.
 export const WATER = 0, LAND = 1, MOUNTAIN = 2;           // terrain ids
 export const RIVER = 3;                                   // a cell of a river: water too, but one that a bridge can cross
+export const BRIDGE = 4;                                  // a cell of a river with a bridge on it: everybody can walk over it
 export const STARVED = 0, OLD = 1, SICK = 2, KILLED = 3;  // causes of death
 export const INSTINCT = 0, BLANK = 1, RULES = 2;          // values of the brainMode lever
 
@@ -114,6 +115,13 @@ export const FIXED = {
   riverWindStep: 3,      // the bumps of the wobble are about this many cells wide
   riverTries: 30,        // for each river that is wanted, this many springs are tried before the map gives up
   highLandShare: 0.02,   // on a map without mountains the springs lie on this share of the land: the highest
+  // Bridges (added on 2026-12-25, the owner asked for them).
+  // Tuned when it was built (first values: 60 and 2). A family splits in two when it has 160 in all, and a body holds
+  // at most 100. So no store ever reaches 60: with that price not one bridge was built in 6,000 ticks on three seeds.
+  // About one person in twenty has 50 or more in store. And with 2 cells between bridges, every river had a bridge
+  // on every third cell within three years, so it was no barrier any more. With 5 a world gets about 8 to 14 bridges.
+  bridgeCost: 50,        // food that a bridge costs. It is paid from the store, so only somebody who has put food aside can build.
+  bridgeApart: 5,        // nobody builds a bridge that would be this near to another bridge, or nearer, in cells
 } as const;
 
 // The layers of noise that make the height of the map: [cells between two grid points, strength].
@@ -215,7 +223,7 @@ export const LEVERS: Lever[] = [
   { name: 'mountains',      label: 'Mountains',       hint: 'Share of the map that is rock. Nothing grows or walks there.',            group: 'Map',     min: 0,    max: 0.3,    step: 0.01,     def: 0.08,    applies: 'newWorld' },
   // Added on 2026-12-25, the owner asked for rivers. A river is water: the two old rules for water hold for it
   // (nobody walks on it, the land near it is fertile). What is new is where the water is.
-  { name: 'rivers',         label: 'Rivers',          hint: 'How many rivers run from the mountains down to the lakes. Nobody can walk through a river, and the land beside it is fertile.', group: 'Map', min: 0, max: 8, step: 1, def: 3, applies: 'newWorld', whole: true },
+  { name: 'rivers',         label: 'Rivers',          hint: 'How many rivers run from the mountains down to the lakes. Nobody can walk through a river, and the land beside it is fertile. A person with enough food in store builds a bridge.', group: 'Map', min: 0, max: 8, step: 1, def: 3, applies: 'newWorld', whole: true },
 
   { name: 'brainMode',      label: 'Brains',          hint: 'instinct: networks start with basic instincts. blank: networks start random. rules: fixed rules and no network.', group: 'Start', min: 0, max: 2, step: 1, def: INSTINCT, applies: 'newWorld', choices: ['instinct', 'blank', 'rules'] },
   { name: 'startPeople',    label: 'People at the start',    hint: 'Each person stands for one family group.',                         group: 'Start',   min: 0,    max: 1000,   step: 10,       def: 200,     applies: 'newWorld', whole: true },

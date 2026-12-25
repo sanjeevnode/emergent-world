@@ -3,7 +3,7 @@
 // (The idea and the list of checks come from the code review of 2026-12-24.)
 
 import { expect, test } from 'vitest';
-import { BLANK, FIXED, LAND, RULES, SPECIES, defaultSettings } from '../src/engine/config.ts';
+import { BLANK, BRIDGE, FIXED, LAND, RIVER, RULES, SPECIES, defaultSettings } from '../src/engine/config.ts';
 import type { Settings } from '../src/engine/config.ts';
 import { addEvent } from '../src/engine/events.ts';
 import { MEASURE_KEYS } from '../src/engine/measure.ts';
@@ -12,13 +12,14 @@ import { createWorld } from '../src/engine/world.ts';
 import type { World } from '../src/engine/world.ts';
 import { booksEnergy } from './helpers.ts';
 
-type Outcome = { broken: string[]; mostAlive: number; newcomers: number; slotsReusedAtOnce: number; ticksFull: number; mostSick: number; diedSick: number };
+type Outcome = { broken: string[]; mostAlive: number; newcomers: number; slotsReusedAtOnce: number; ticksFull: number; mostSick: number; diedSick: number; bridges: number; onBridge: number };
 
 // Runs a world and returns every kind of thing that went wrong, each named once.
 function watch(seed: number, settings: Settings, ticks: number, cap?: number, steer?: (w: World) => void): Outcome {
   const w = createWorld(seed, settings, cap);
   const broken = new Set<string>();
-  let mostAlive = 0, newcomers = 0, slotsReusedAtOnce = 0, ticksFull = 0, mostSick = 0, diedSick = 0;
+  let mostAlive = 0, newcomers = 0, slotsReusedAtOnce = 0, ticksFull = 0, mostSick = 0, diedSick = 0, onBridge = 0;
+  const firstTerrain = Uint8Array.from(w.terrain);
   let before = new Map<number, { age: number; x: number; y: number; sick: number }>();
   const remember = () => {
     before = new Map();
@@ -64,7 +65,9 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
       if (!(w.energy[i] <= kind.maxEnergy)) broken.add('energy above the maximum');
       if (!(w.store[i] >= 0)) broken.add('a negative store');
       if (!kind.canWork && w.store[i] !== 0) broken.add('an animal with a store');
-      if (w.terrain[w.y[i] * w.size + w.x[i]] !== LAND) broken.add('a creature stands on water or rock');
+      const under = w.terrain[w.y[i] * w.size + w.x[i]];
+      if (under !== LAND && under !== BRIDGE) broken.add('a creature stands on water or rock');
+      if (under === BRIDGE) onBridge++;
       if (!Number.isFinite(w.energy[i] + w.store[i] + w.skill[i])) broken.add('a creature value is not a number');
     }
     if (alive !== w.count) broken.add('count is not the number of the living');
@@ -77,7 +80,13 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
 
     // the chains of the cells and the cells themselves, every 7th tick (it is the slow part)
     if (t % 7 === 0) {
-      let chained = 0;
+      let chained = 0, bridges = 0;
+      for (let c = 0; c < w.size * w.size; c++) {
+        // the map never changes, but for one thing: a cell of a river can get a bridge
+        if (w.terrain[c] === BRIDGE) { bridges++; if (firstTerrain[c] !== RIVER) broken.add('a bridge where no river was'); }
+        else if (w.terrain[c] !== firstTerrain[c]) broken.add('the map changed');
+      }
+      if (bridges !== w.bridges) broken.add('the count of the bridges is wrong');
       for (let c = 0; c < w.size * w.size; c++) {
         let previous = -1;
         for (let i = w.cellHead[c]; i >= 0 && chained <= w.cap; i = w.nextInCell[i]) {
@@ -101,7 +110,7 @@ function watch(seed: number, settings: Settings, ticks: number, cap?: number, st
   }
   for (const m of w.history) for (const key of MEASURE_KEYS) if (!Number.isFinite(m[key])) broken.add('a measurement is not a number: ' + key);
   for (const m of w.history) diedSick += m.sick;
-  return { broken: [...broken], mostAlive, newcomers, slotsReusedAtOnce, ticksFull, mostSick, diedSick };
+  return { broken: [...broken], mostAlive, newcomers, slotsReusedAtOnce, ticksFull, mostSick, diedSick, bridges: w.bridges, onBridge };
 }
 
 const small = { ...defaultSettings(), size: 64 };
@@ -124,6 +133,13 @@ test('a full world keeps every promise', () => {
 test('the fixed rules and the blank brains keep every promise', () => {
   expect(watch(4, { ...small, brainMode: RULES }, 700).broken).toEqual([]);
   expect(watch(6, { ...small, brainMode: BLANK }, 700).broken).toEqual([]);
+});
+
+test('a world with many rivers keeps every promise, and its people build bridges and walk over them', () => {
+  const seen = watch(2, { ...small, rivers: 8 }, 900);
+  expect(seen.broken).toEqual([]);
+  expect(seen.bridges).toBeGreaterThan(0);
+  expect(seen.onBridge).toBeGreaterThan(0);
 });
 
 test('a steered world keeps every promise', () => {

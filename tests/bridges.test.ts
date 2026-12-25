@@ -3,7 +3,7 @@
 
 import { expect, test } from 'vitest';
 import { BRIDGE, FIXED, GRAZER, LAND, PERSON, PREDATOR, RIVER, SPECIES, WATER, defaultSettings } from '../src/engine/config.ts';
-import { think } from '../src/engine/brain.ts';
+import { OUTPUTS, think } from '../src/engine/brain.ts';
 import { A_BUILD, A_EAT, A_WALK } from '../src/engine/clock.ts';
 import { spawn, walkable } from '../src/engine/creatures.ts';
 import { measure } from '../src/engine/measure.ts';
@@ -15,7 +15,7 @@ import type { World } from '../src/engine/world.ts';
 import { booksEnergy, cellAt, flatWorld, livingEnergy, setPlants } from './helpers.ts';
 
 const senses = makeSenses();
-const drives = new Float64Array(6);
+const drives = new Float64Array(OUTPUTS);
 
 function turn(w: World, i: number): void {
   sense(w, i, senses);

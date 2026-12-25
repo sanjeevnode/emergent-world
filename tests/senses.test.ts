@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { FIXED, GRAZER, PERSON, PREDATOR } from '../src/engine/config.ts';
-import { think } from '../src/engine/brain.ts';
+import { OUTPUTS, think } from '../src/engine/brain.ts';
 import { spawn } from '../src/engine/creatures.ts';
 import { season } from '../src/engine/land.ts';
 import { T_GRAZER, T_PERSON, T_PLANTS, T_PREDATOR, makeSenses, sense } from '../src/engine/senses.ts';
@@ -92,7 +92,7 @@ test('sensing and thinking draw no random number', () => {
   const p = spawn(w, PERSON, 10, 10, 50);
   spawn(w, GRAZER, 12, 10, 30);
   const before = Array.from(w.rng);
-  const out = new Float64Array(6);
+  const out = new Float64Array(OUTPUTS);
   sense(w, p, s);
   think(w, p, s.inputs, out);
   expect(Array.from(w.rng)).toEqual(before);

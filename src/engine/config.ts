@@ -147,6 +147,19 @@ export const FIXED = {
   bridgeApart: 5,        // nobody builds a bridge that would be this near to another bridge, or nearer, in cells
   // The bridge can be used from the tick in which the building begins. Its builder is busy for this long.
   bridgeTicks: 10,       // ticks that the building of a bridge takes
+  // Hurry and rest (added on 2026-12-25, the owner asked for it: the network of a creature chooses its own pace).
+  // The seventh output of the network says it. Between the two limits everything is as it was.
+  hurryAbove: 0.5,       // the output "hurry or rest" above this: the creature hurries
+  restBelow: -0.5,       // below this: it rests
+  hurrySteps: 2,         // a hurried walk goes this many times as far, in the same ticks
+  hurryCost: 2,          // and it costs this many times as much: each step, and the living of the ticks of the walk
+  restTicks: 4,          // ticks that one rest lasts
+  // Tuned when it was built (first value: 0.5, "sleep at half the cost"). At a half, resting never paid: after 10,000
+  // ticks the creatures rested in 1 or 2 ticks of 100, whatever they sensed, and after 30,000 ticks it was the same.
+  // At a quarter people rest two to three times as often in the dry season as in the wet one, and hungry grazers
+  // rest where full ones never do. At a tenth people rest in a fifth of all their ticks, also when they are full and
+  // stand on food: then it is no choice any more. See results/notes.md, note L.
+  restCost: 0.25,        // share of the cost of living that a resting creature pays
 } as const;
 
 // The layers of noise that make the height of the map: [cells between two grid points, strength].
@@ -177,6 +190,7 @@ export const INSTINCT_START = {
   hiddenSpread: 0.5,     // the weights into the hidden neurons start as random numbers up to this size
   driveSpread: 0.1,      // the weights from the hidden neurons to the five drives: small, so that the instincts rule at first
   workSpread: 1,         // the weights and the bias of the work switch: large and random, so that each person works by its own habit
+  paceSpread: 1,         // the same for the output "hurry or rest": each creature starts with its own habit of pace
 } as const;
 
 // ---------------------------------------------------------------------------------------------- levers

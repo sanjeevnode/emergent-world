@@ -7,7 +7,7 @@
 // for the other ticks the creature is busy, and only lives: it pays for living and gets older.
 
 import { expect, test } from 'vitest';
-import { think } from '../src/engine/brain.ts';
+import { OUTPUTS, think } from '../src/engine/brain.ts';
 import { A_ATTACK, A_EAT, A_KILL, A_WALK, A_WORK, doingNow, walkDone } from '../src/engine/clock.ts';
 import { FIXED, GRAZER, PERSON, PREDATOR, SPECIES, defaultSettings } from '../src/engine/config.ts';
 import { spawn } from '../src/engine/creatures.ts';
@@ -20,7 +20,7 @@ import { cellAt, flatWorld, setPlants } from './helpers.ts';
 
 const person = SPECIES[PERSON], grazer = SPECIES[GRAZER], predator = SPECIES[PREDATOR];
 const senses = makeSenses();
-const drives = new Float64Array(6);
+const drives = new Float64Array(OUTPUTS);
 
 // One decision of one creature, the way the world does it for a creature that is free.
 function decide(w: World, i: number): void {

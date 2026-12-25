@@ -221,7 +221,7 @@ So crowded places are dangerous. `disease` starts at 0.00001. A sick creature st
 
 ## 9. Brains
 
-Each creature has one network: 13 inputs, 12 hidden neurons, 6 outputs. That is 246 numbers (weights) for each creature. The function in each neuron is `x / (1 + |x|)`, which gives a value between −1 and 1.
+Each creature has one network: 13 inputs, 12 hidden neurons, 7 outputs. That is 259 numbers (weights) for each creature. (Until 2026-12-25: 6 outputs and 246 weights.) The function in each neuron is `x / (1 + |x|)`, which gives a value between −1 and 1.
 
 **Inputs** (what the creature senses, each scaled to about −1 to 1):
 
@@ -245,7 +245,8 @@ Each creature has one network: 13 inputs, 12 hidden neurons, 6 outputs. That is 
 | 1 | Plant drive | Go toward the richest cell in view (positive) or away (negative) |
 | 2 to 4 | Drive for each species | Go toward or away from the nearest person, grazer, predator |
 | 5 | Wander | Keep going in the current direction |
-| 6 | Work switch | Above 0: work the land this tick and do not move. People only. |
+| 6 | Work switch | Above 0: work the land and do not move. People only. Since the clock the work takes 3 ticks in one go. |
+| 7 | Pace (added on 2026-12-25, you asked for it) | Above 0.5: hurry. The walk goes twice as far in the same ticks and costs twice as much. Below −0.5: rest. The whole turn is 4 ticks of sleep at a quarter of the cost of living, and nothing else. In between: neither. |
 
 **Movement.** Each drive is an arrow toward its target, with the output as its length (negative lengths point away). The creature adds the arrows and steps to the neighbour cell (8 directions) that fits the sum best. If the sum is very small, it stays. Water, mountains and the map edge block the step.
 
@@ -257,7 +258,7 @@ Each creature has one network: 13 inputs, 12 hidden neurons, 6 outputs. That is 
 
 | Mode | What it is |
 |---|---|
-| `instinct` (default) | Networks start with basic instincts: go to food, go to prey, run from what eats you, stay near your own kind. Then they evolve freely. The work switch starts random for each person, so farming is not an instinct. |
+| `instinct` (default) | Networks start with basic instincts: go to food, go to prey, run from what eats you, stay near your own kind. Then they evolve freely. The work switch starts random for each person, so farming is not an instinct. The pace output starts random for each creature too. |
 | `blank` | Networks start fully random. Expect many deaths at the start. This shows learning from nothing. |
 | `rules` | No network. Fixed instincts plus one fixed farming rule. Nothing evolves. This is the baseline to compare the networks against. |
 
@@ -265,7 +266,7 @@ Each creature has one network: 13 inputs, 12 hidden neurons, 6 outputs. That is 
 
 ## 10. People: farming, storage, skill
 
-**Working the land.** When the work switch is on, the person tends its cell: `tilled` rises by 0.25 (up to 1), and the cell's `fieldSkill` becomes the person's skill. Cost 0.5 energy. The field then grows more food (section 7), but only while someone keeps tending it, and it wears the soil.
+**Working the land.** When the work switch is on, the person tends its cell: for each tick of work `tilled` rises by 0.25 (up to 1) and the cost is 0.5 energy, and the cell's `fieldSkill` becomes the person's skill. Since the clock a person works for 3 ticks in one go. The field then grows more food (section 7), but only while someone keeps tending it, and it wears the soil.
 
 **Storage.** Food above the maximum energy goes into the person's store, up to `storeCap` (200). Each tick 0.2% of the store spoils. A person pays more for each step when it carries a store:
 
@@ -317,6 +318,7 @@ Recorded every 10 ticks:
 
 - Number of creatures of each species. Births, and deaths by cause.
 - People: number of villages, size of the largest village, share that is settled, share of time spent working the land.
+- All creatures (since 2026-12-25): the share of walks that are made in a hurry, and the share of ticks that are spent resting.
 - People: mean skill and highest skill.
 - People: mean wealth (energy plus store) and the gap between rich and poor (Gini index: 0 is equal, 1 is one family owns all).
 - Number of tilled cells. Rain now.
@@ -379,7 +381,7 @@ What the reference looks like, and what this program takes from it:
 +--------------------------------------------------------------------+
 ```
 
-- Click a creature to inspect it. The creature panel shows its 13 senses and 6 drives as small bars.
+- Click a creature to inspect it. The creature panel shows its 13 senses and 7 outputs as small bars, and what it is doing now.
 - The panel "Controls" and the chart panel open and close with buttons in the bottom bar. "Controls" holds everything that steers the world, in groups that open and close: Time (no control: what a tick is, how long each thing takes, and what the speeds mean), New world (the seed, the button, the levers of the map and the start), Events, Climate, Land, People, Life, and Sky (the switch for day and night). Until 2026-12-25 the panel was called "Levers", and the seed and "New world" were in the title card.
 
 Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do). Since 2026-12-25 the speed is a slider with four stops, and each stop is a number of ticks in one second of real time: Slow (1), Normal (7), Fast (30) and Max. The title card shows it as "1 second = 7 ticks". (First version: four buttons, Slow, Normal, Fast and Max, with 3, 12 and 60 ticks each second. For some hours of 2026-12-25 the slider had a fifth stop, "Very slow", and the stops were said in days of the world.)
@@ -406,7 +408,9 @@ Version 1 is done when all of these hold. Checks 3 to 9 use the compare command 
 
 Later on that day you asked for a time system in ticks, and said yes to four of the five parts of the suggestion. They change no rule: the page says "tick" where it said "day", a table in the panel "Controls" gives the length of each task in ticks, the speed is a number of ticks in one second, and a day and night of the picture takes 24 ticks (decisions 41 to 44 in `results/notes.md`). The fifth part, tasks that take more than one tick, would be a new rule. It was not built then.
 
-Then you asked for different ticks for the kinds, and said yes to step 1 of a second suggestion: a clock for each creature. Every action takes a number of ticks, the number differs between the kinds, and a creature that is busy does not look around and does not decide (section 8). The lengths alone did not give a living world: the people died out on 4 of 5 seeds. Eating and attacking had been free and now took ticks, and each needed one number: the bite of a person became 8, and the attack of both hunters 4, with the limit of hunting moved so that the same groups are safe. On the first run 11 of 12 checks passed. Check 10 then took the five rounds that are allowed, with no change to the world, and passed on the fifth set of seeds: the lever "Mutation" changes little that can be seen now (`results/notes.md`, note F). All 12 checks pass. What the clock changed: about 500 people where there were about 1,400, all three kinds alive on 10 of 10 seeds, fewer bridges, a drought that the people now survive on 1 seed of 5, and an engine that is about three times as fast (note K). Step 2 of that suggestion, in which the network of a creature chooses its own pace, is not built.
+Then you asked for different ticks for the kinds, and said yes to step 1 of a second suggestion: a clock for each creature. Every action takes a number of ticks, the number differs between the kinds, and a creature that is busy does not look around and does not decide (section 8). The lengths alone did not give a living world: the people died out on 4 of 5 seeds. Eating and attacking had been free and now took ticks, and each needed one number: the bite of a person became 8, and the attack of both hunters 4, with the limit of hunting moved so that the same groups are safe. On the first run 11 of 12 checks passed. Check 10 then took the five rounds that are allowed, with no change to the world, and passed on the fifth set of seeds: the lever "Mutation" changes little that can be seen now (`results/notes.md`, note F). All 12 checks pass. What the clock changed: about 500 people where there were about 1,400, all three kinds alive on 10 of 10 seeds, fewer bridges, a drought that the people now survive on 1 seed of 5, and an engine that is about three times as fast (note K). Step 2 of that suggestion, in which the network of a creature chooses its own pace, was not built then.
+
+Then you said "Build step 2". The network of every creature got a seventh output, "hurry or rest" (section 9). In a hurry a walk goes twice as far in the same ticks and costs twice as much. A rest is 4 ticks of sleep and nothing else. I had told you that a sensible use might not appear, and half of it did not: the creatures hurry less and less while a world runs, and in no state clearly more than in another. Rest did come to be used with some sense, after one number was tuned (a rest costs a quarter of the cost of living, where I had named a half): people rest about twice as often in the dry season as in the wet one, hungry grazers rest and full ones do not, and in a drought everybody rests more. The checks found a fault of mine on the way: a creature that sleeps was counted as "settled". That is corrected. Check 10 took two more rounds, and all 12 checks pass. What hurry and rest changed: about 840 people where there were about 500 with the clock alone, a drought that the people now survive on 4 of 5 seeds, and a lever "Mutation" that is easy to see again (`results/notes.md`, note L).
 
 | # | Check |
 |---|---|

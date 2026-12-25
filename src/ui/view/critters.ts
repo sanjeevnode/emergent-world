@@ -1,7 +1,7 @@
 // The creatures on the island: one instanced mesh for each species, and how they move between two ticks.
 
 import * as THREE from 'three';
-import { A_WORK, walkDone } from '../../engine/clock.ts';
+import { A_REST, A_WORK, walkDone } from '../../engine/clock.ts';
 import { SPECIES } from '../../engine/config.ts';
 import type { World } from '../../engine/world.ts';
 import { grazer, person, predator } from './models.ts';
@@ -19,6 +19,8 @@ const HOP = [0.1, 0.07, 0.11];
 const MOST_SHADOWS = 4000;
 // How much of the way to its new heading a creature turns in one frame.
 const TURN_SHARE = 0.25;
+// A creature that rests is drawn this much lower, and a little wider: it lies down.
+const REST_STRETCH = 0.72;
 // A sick creature is drawn in its own colours times this: paler, and a little green. A well one keeps its colours.
 const SICK_TINT = [0.78, 1.0, 0.56];
 
@@ -129,10 +131,12 @@ export class Critters {
       this.facing[i] += turn * TURN_SHARE;
 
       // Squash and stretch: in the middle of a hop it is a little taller, at its ends a little flatter.
-      // A person at work bends down once in each tick of the work. Somebody who eats or waits stands still.
+      // A person at work bends down once in each tick of the work. Somebody who eats or waits stands still,
+      // and somebody who rests lies down.
       let stretch = 1;
       if (walkDone(w, i, alpha) < 1) { const step = stepShown(w, i, alpha); stretch = 0.94 + 0.48 * step * (1 - step); }
       else if (working(w, i)) stretch = 1 - 0.12 * Math.sin(Math.PI * alpha);
+      else if ((w.act[i] & A_REST) !== 0) stretch = REST_STRETCH;
 
       const mesh = this.meshes[species], k = this.used[species]++;
       place(mesh, k, at.x, at.y, at.z, DRAWN_SIZE[species], this.facing[i], stretch);

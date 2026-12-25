@@ -46,8 +46,8 @@
   });
 </script>
 
-<!-- with the lever panel open, the charts end where that panel begins -->
-<section id="charts" class={['panel', { beside: sim.showLevers }]} aria-label="Charts over time">
+<!-- with the panel of the controls open, the charts end where that panel begins -->
+<section id="charts" class={['panel', { beside: sim.showControls }]} aria-label="Charts over time">
   {#each CHARTS as chart, c}
     <figure>
       <figcaption>

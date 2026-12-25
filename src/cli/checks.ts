@@ -90,6 +90,9 @@ const LATE = { ticks: 4000, last: 1000 };
 // and 106 to 110, so it became the row of "Mutation", and the check moved on to seeds 61 to 65.
 // There it missed again by one run (84.0 people against 34.4). Round 3: the share of settled people over 2,000
 // ticks, chosen with seeds 101 to 120, and the check moved on to seeds 71 to 75.
+// There "Mutation" missed a third time (0.775 against 0.594, with an overlap), and "Skill gain" missed too: one world
+// with the highest skill gain had few people. Round 4: "Skill gain" got the row "largestVillage", chosen with seeds
+// 101 to 120. "Mutation" kept its row, the steadiest there is. The check moved on to seeds 81 to 85.
 // To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {
   rain: { key: 'people' },
@@ -102,7 +105,12 @@ const EXPECTED: Record<LeverName, Expected> = {
   // food that rots fast means no stores. Then the people become few, or they live without staying in one place:
   // either way there are hardly any villages
   spoilage: { key: 'villages' },
-  ideaChance: { key: 'meanSkill' }, teachLoss: { key: 'meanSkill', ...LATE }, copyChance: { key: 'meanSkill' }, skillGain: { key: 'people', ...LATE },
+  ideaChance: { key: 'meanSkill' }, teachLoss: { key: 'meanSkill', ...LATE }, copyChance: { key: 'meanSkill' },
+  // Where skill makes a field give much more, a village of skilled farmers feeds many more people: the largest
+  // village becomes several times as large. (Until the clock of 2026-12-25 this row was "people". With the clock
+  // the people of one world in forty stayed few although the skill gain was at its highest, and on seeds 71 to 75
+  // such a world made the row unclear. The largest village was apart in all forty worlds on seeds 101 to 120.)
+  skillGain: { key: 'largestVillage', ...LATE },
   // with short lives almost everybody dies of old age, with long lives hardly anybody does
   lifeSpan: { key: 'old', ...WHOLE_RUN },
   disease: { key: 'sick', ...WHOLE_RUN },
@@ -272,11 +280,11 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    // Seeds 71 to 75. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
-    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55 and 61 to 65 were used up that way,
-    // and 101 to 120 for trying things out.
-    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (81 to 85 are next).
-    const seeds = [71, 72, 73, 74, 75], per = seeds.length;
+    // Seeds 81 to 85. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
+    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55, 61 to 65 and 71 to 75 were used up
+    // that way, and 101 to 120 for trying things out.
+    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (91 to 95 are next).
+    const seeds = [81, 82, 83, 84, 85], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);

@@ -94,7 +94,7 @@
     {@render head('Time', 'What a day is, and what the speeds mean')}
     <div class="body">
       <p class="hint">
-        The world moves in steps. In one step every creature acts once: it walks one cell, works its field or eats.
+        The world moves in steps. In one step every creature acts once: it walks one cell or works its field, and it eats.
         The plants grow a little, and every creature gets one step older.
       </p>
       <p class="hint">

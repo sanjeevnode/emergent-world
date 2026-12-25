@@ -121,8 +121,9 @@ export const FIXED = {
   // Bridges (added on 2026-12-25, the owner asked for them).
   // Tuned when it was built (first values: 60 and 2). A family splits in two when it has 160 in all, and a body holds
   // at most 100. So no store ever reaches 60: with that price not one bridge was built in 6,000 ticks on three seeds.
-  // About one person in twenty has 50 or more in store. And with 2 cells between bridges, every river had a bridge
-  // on every third cell within three years, so it was no barrier any more. With 5 a world gets about 8 to 14 bridges.
+  // About one person in twenty has 50 or more in store, while the island is not yet full. And with 2 cells between
+  // bridges a river had a bridge for about every fourth cell after 5,000 ticks, so it stopped nobody.
+  // With 5 a world gets about 8 to 13 bridges.
   bridgeCost: 50,        // food that a bridge costs. It is paid from the store, so only somebody who has put food aside can build.
   bridgeApart: 5,        // nobody builds a bridge that would be this near to another bridge, or nearer, in cells
 } as const;

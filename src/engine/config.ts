@@ -6,6 +6,7 @@
 
 export const PERSON = 0, GRAZER = 1, PREDATOR = 2;        // species ids. Also the row in SPECIES.
 export const WATER = 0, LAND = 1, MOUNTAIN = 2;           // terrain ids
+export const RIVER = 3;                                   // a cell of a river: water too, but one that a bridge can cross
 export const STARVED = 0, OLD = 1, SICK = 2, KILLED = 3;  // causes of death
 export const INSTINCT = 0, BLANK = 1, RULES = 2;          // values of the brainMode lever
 
@@ -105,6 +106,14 @@ export const FIXED = {
   fertileNearWater: 0.6,
   fertilePatch: 0.2,
   fertilePatchStep: 8,   // the patches of the fertility noise are about this many cells wide
+  // Rivers (added on 2026-12-25, the owner asked for them).
+  riverMinLength: 8,     // a river is at least this many cells long. A shorter way from a mountain to a lake makes none.
+  // The land of this map is very smooth, and on a smooth slope the lowest way down is a dead straight line.
+  // So the way of a river is looked for on heights with a small wobble added. Then it winds a little, like a real one.
+  riverWind: 0.06,       // how much the wobble changes a height at most (the land rises about 0.33 from lake to rock)
+  riverWindStep: 3,      // the bumps of the wobble are about this many cells wide
+  riverTries: 30,        // for each river that is wanted, this many springs are tried before the map gives up
+  highLandShare: 0.02,   // on a map without mountains the springs lie on this share of the land: the highest
 } as const;
 
 // The layers of noise that make the height of the map: [cells between two grid points, strength].
@@ -140,7 +149,7 @@ export const INSTINCT_START = {
 // ---------------------------------------------------------------------------------------------- levers
 
 export type LeverName =
-  | 'size' | 'water' | 'mountains'
+  | 'size' | 'water' | 'mountains' | 'rivers'
   | 'rain' | 'seasonStrength'
   | 'regrow' | 'farmGain' | 'soilWear' | 'soilRecover'
   | 'storeCap' | 'spoilage' | 'ideaChance' | 'teachLoss' | 'copyChance' | 'skillGain'
@@ -204,6 +213,9 @@ export const LEVERS: Lever[] = [
   { name: 'size',           label: 'Map size',        hint: 'Cells along one side of the island.',                                     group: 'Map',     min: 64,   max: 192,    step: 16,       def: 128,     applies: 'newWorld', whole: true },
   { name: 'water',          label: 'Water',           hint: 'Share of the map that is water. Land near water is more fertile.',        group: 'Map',     min: 0.05, max: 0.5,    step: 0.01,     def: 0.2,     applies: 'newWorld' },
   { name: 'mountains',      label: 'Mountains',       hint: 'Share of the map that is rock. Nothing grows or walks there.',            group: 'Map',     min: 0,    max: 0.3,    step: 0.01,     def: 0.08,    applies: 'newWorld' },
+  // Added on 2026-12-25, the owner asked for rivers. A river is water: the two old rules for water hold for it
+  // (nobody walks on it, the land near it is fertile). What is new is where the water is.
+  { name: 'rivers',         label: 'Rivers',          hint: 'How many rivers run from the mountains down to the lakes. Nobody can walk through a river, and the land beside it is fertile.', group: 'Map', min: 0, max: 8, step: 1, def: 3, applies: 'newWorld', whole: true },
 
   { name: 'brainMode',      label: 'Brains',          hint: 'instinct: networks start with basic instincts. blank: networks start random. rules: fixed rules and no network.', group: 'Start', min: 0, max: 2, step: 1, def: INSTINCT, applies: 'newWorld', choices: ['instinct', 'blank', 'rules'] },
   { name: 'startPeople',    label: 'People at the start',    hint: 'Each person stands for one family group.',                         group: 'Start',   min: 0,    max: 1000,   step: 10,       def: 200,     applies: 'newWorld', whole: true },

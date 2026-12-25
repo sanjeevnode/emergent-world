@@ -104,6 +104,7 @@ const EXPECTED: Record<LeverName, Expected> = {
   // a larger island has room for far more grazers. On the smallest one there are almost none.
   size: { key: 'grazers' },
   water: { key: 'grazers' }, mountains: { key: 'grazers' },
+  rivers: { key: 'people' },
   brainMode: { key: 'tilledCells' },
   startPeople: { key: 'people', ...EARLY }, startGrazers: { key: 'people', ...EARLY }, startPredators: { key: 'people', ...EARLY },
 };

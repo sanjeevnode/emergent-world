@@ -110,7 +110,7 @@ export type World = {
 // cap: the most creatures that can live at once. Tests pass a small number.
 export function createWorld(seed: number, settings: Settings, cap: number = FIXED.maxCreatures): World {
   const own: Settings = { ...settings };
-  const map = makeMap(seed, own.size, own.water, own.mountains);
+  const map = makeMap(seed, own.size, own.water, own.mountains, own.rivers);
   const cells = map.size * map.size;
 
   const plants = new Float64Array(cells);

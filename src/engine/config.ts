@@ -140,7 +140,9 @@ export const FIXED = {
   // at most 100. So no store ever reaches 60: with that price not one bridge was built in 6,000 ticks on three seeds.
   // About one person in twenty has 50 or more in store, while the island is not yet full. And with 2 cells between
   // bridges a river had a bridge for about every fourth cell after 5,000 ticks, so it stopped nobody.
-  // With 5 a world gets about 8 to 13 bridges.
+  // With 5 a world got about 8 to 13 bridges.
+  // (Since the clock of the same day people put less aside: about 2 in 100 have 50 or more in store, and a world
+  // gets 2 to 6 bridges in 6,000 ticks. The two numbers were left as they are. See results/notes.md, note J.)
   bridgeCost: 50,        // food that a bridge costs. It is paid from the store, so only somebody who has put food aside can build.
   bridgeApart: 5,        // nobody builds a bridge that would be this near to another bridge, or nearer, in cells
   // The bridge can be used from the tick in which the building begins. Its builder is busy for this long.

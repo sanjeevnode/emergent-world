@@ -39,7 +39,7 @@ export function stepWorld(w: World): void {
   growLand(w);
   strays(w);
 
-  // The living act one after the other, in a new random order each tick.
+  // The living come one after the other, in a new random order each tick: some begin a turn, the others are busy.
   // Why: with a fixed order the same creature would always be first at the food.
   const order = w.order;
   let n = 0;

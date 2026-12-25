@@ -163,6 +163,17 @@ export function hutLights(): THREE.BufferGeometry {
   return mergeGeometries(windows(PAINT.glow, 0.008));
 }
 
+// A bridge: boards on four posts, with a rail on each side. It lies along x, and its boards are at y = 0.
+// It is a little longer than a cell, so that both ends rest on the banks.
+export function bridge(): THREE.BufferGeometry {
+  const parts = [part(box(1.5, 0.06, 0.52), PAINT.plank, { y: -0.03 })];
+  for (const z of [-0.24, 0.24]) {
+    parts.push(part(box(1.5, 0.04, 0.04), PAINT.trunk, { y: 0.2, z }));
+    for (const x of [-0.5, 0.5]) parts.push(part(box(0.07, 0.62, 0.07), PAINT.trunk, { x, y: -0.09, z }));
+  }
+  return mergeGeometries(parts);
+}
+
 // A cloud: a few soft balls side by side, wider than high.
 export function cloud(): THREE.BufferGeometry {
   const puff = (radius: number) => new THREE.IcosahedronGeometry(radius, 2);

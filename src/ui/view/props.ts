@@ -2,9 +2,9 @@
 // Each kind is one "instanced" mesh: one shape, drawn many times at once, which is fast.
 
 import * as THREE from 'three';
-import { FIXED, LAND, MOUNTAIN, PERSON } from '../../engine/config.ts';
+import { BRIDGE, FIXED, LAND, MOUNTAIN, PERSON, RIVER } from '../../engine/config.ts';
 import type { World } from '../../engine/world.ts';
-import { bush, crop, fieldBed, hut, hutLights, pineTree, rock, roundTree } from './models.ts';
+import { bridge, bush, crop, fieldBed, hut, hutLights, pineTree, rock, roundTree } from './models.ts';
 import { PAINT } from './palette.ts';
 import { follower, inked, painted } from './paint.ts';
 import { fleck } from './terrain.ts';
@@ -58,6 +58,8 @@ export class Props {
   private beds: THREE.InstancedMesh;      // one on each cell that is a field
   private crops: THREE.InstancedMesh;     // and the crop on it
   private huts: THREE.InstancedMesh;      // one on each cell where somebody has settled
+  private bridges: THREE.InstancedMesh;   // one on each cell of a river where somebody has built a bridge
+  private shownBridges = -1;              // how many bridges the picture shows. -1: none were placed yet.
   private lamps = new THREE.MeshBasicMaterial({ color: PAINT.glow, transparent: true, opacity: 0 });
   private lit: THREE.InstancedMesh;       // their windows, lit at night
   private hasHut: Uint8Array;             // working space: 1 for a cell that already got its hut in this update
@@ -104,7 +106,11 @@ export class Props {
     this.lit = follower(this.huts, hutLights(), this.lamps);
     this.hasHut = new Uint8Array(size * size);
     this.beds.castShadow = false;           // a flat bed throws no shadow worth drawing
-    this.group.add(this.beds, this.crops, this.huts);
+    let rivers = 0;
+    for (let i = 0; i < size * size; i++) if (w.terrain[i] === RIVER || w.terrain[i] === BRIDGE) rivers++;
+    this.bridges = instanced(bridge(), rivers);
+    this.bridges.count = 0;
+    this.group.add(this.beds, this.crops, this.huts, this.bridges);
 
     this.update(w);
   }
@@ -127,6 +133,8 @@ export class Props {
       }
       mesh.instanceMatrix.needsUpdate = true;
     }
+
+    this.placeBridges(w);
 
     // Fields: a bed on each cell that is tilled enough, and a crop as high as the plants that stand on it.
     const heights = this.terrain.cellHeight;
@@ -163,6 +171,31 @@ export class Props {
     this.huts.instanceMatrix.needsUpdate = true;
   }
 
+  // Bridges: one on each cell of a river that has one. They are placed again only when a new one was built.
+  // A bridge lies across the river: from one cell that can be walked on to the cell on the opposite side.
+  private placeBridges(w: World): void {
+    if (w.bridges === this.shownBridges) return;
+    const size = this.size, half = size / 2;
+    const open = (x: number, y: number) => x >= 0 && y >= 0 && x < size && y < size && (w.terrain[y * size + x] === LAND || w.terrain[y * size + x] === BRIDGE);
+    // the four lines through a cell: east to west, north to south, and the two diagonals. With each: how far it is turned, and how long it is.
+    const lines = [[1, 0, 0, 1], [0, 1, Math.PI / 2, 1], [1, 1, -Math.PI / 4, Math.SQRT2], [1, -1, Math.PI / 4, Math.SQRT2]];
+    let n = 0;
+    for (let i = 0; i < size * size; i++) {
+      if (w.terrain[i] !== BRIDGE) continue;
+      const x = i % size, y = (i - x) / size;
+      let turn = 0, long = 1;
+      for (const [dx, dy, angle, length] of lines) {
+        if (open(x + dx, y + dy) && open(x - dx, y - dy)) { turn = angle; long = length; break; }
+      }
+      const height = this.terrain.raise(i);
+      // place() makes a copy larger in every direction. A bridge over a corner of the river is longer, and so a little wider too.
+      place(this.bridges, n++, x + 0.5 - half, height, y + 0.5 - half, long, turn);
+    }
+    this.bridges.count = n;
+    this.bridges.instanceMatrix.needsUpdate = true;
+    this.shownBridges = w.bridges;
+  }
+
   // dark: 0 in the day, 1 in the night. The windows of the huts are lit when it is dark.
   setDark(dark: number): void {
     this.lamps.opacity = dark;
@@ -172,7 +205,7 @@ export class Props {
   dispose(): void {
     this.lamps.dispose();
     this.lit.geometry.dispose();
-    for (const mesh of [...this.plants.map(p => p.mesh), this.rocks, this.beds, this.crops, this.huts]) {
+    for (const mesh of [...this.plants.map(p => p.mesh), this.rocks, this.beds, this.crops, this.huts, this.bridges]) {
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
       mesh.dispose();       // frees the places of the copies on the graphics card

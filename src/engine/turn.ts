@@ -1,7 +1,7 @@
 // One creature's turn in one tick: work or walk, eat, pay, die or split.
 // Each rule is one small function.
 
-import { FIXED, KILLED, OLD, PERSON, PREDATOR, SICK, SPECIES, STARVED } from './config.ts';
+import { BRIDGE, FIXED, KILLED, LAND, OLD, PERSON, PREDATOR, RIVER, SICK, SPECIES, STARVED } from './config.ts';
 import { O_WANDER, O_WORK, inheritBrain } from './brain.ts';
 import { DIR_X, DIR_Y, moveTo, remove, spawn, walkable } from './creatures.ts';
 import { rand, randInt } from './rng.ts';
@@ -18,11 +18,36 @@ export function stepCost(w: World, i: number): number {
   return kind.canWork ? kind.costStep * (1 + w.store[i] / FIXED.storeDrag) : kind.costStep;
 }
 
+// Builds a bridge over the river cell at x, y, if creature i can. Returns true if it did.
+// Only a person can build, and it pays with food from its store: somebody who lives from hand to mouth cannot.
+// Nobody builds near a bridge that is there already (FIXED.bridgeApart): one bridge is enough for a place.
+// The bridge stays for good, and everybody can walk over it, animals too.
+export function buildBridge(w: World, i: number, x: number, y: number): boolean {
+  if (!SPECIES[w.species[i]].canWork || w.store[i] < FIXED.bridgeCost) return false;
+  if (x < 0 || y < 0 || x >= w.size || y >= w.size || w.terrain[y * w.size + x] !== RIVER) return false;
+  const reach = FIXED.bridgeApart;
+  for (let ny = y - reach; ny <= y + reach; ny++) {
+    for (let nx = x - reach; nx <= x + reach; nx++) {
+      if (nx < 0 || ny < 0 || nx >= w.size || ny >= w.size) continue;
+      if (w.terrain[ny * w.size + nx] === BRIDGE) return false;
+    }
+  }
+  w.terrain[y * w.size + x] = BRIDGE;
+  w.bridges++;
+  w.store[i] -= FIXED.bridgeCost;
+  w.ledger.building += FIXED.bridgeCost;
+  return true;
+}
+
 // Walks up to as many steps as the species can. Returns the number of steps taken.
 //
 // Each drive is an arrow toward its target, as long as the brain's output for it (a negative output points away).
 // The creature adds the arrows and takes the neighbour cell that fits the sum best.
 // Nobody tells it what is food and what is danger: the outputs decide that.
+//
+// A river can lie in the way. If a river cell fits the wanted direction better than every cell that can be walked on,
+// the creature wants to cross. A person who can pay builds a bridge there, and that is its step of this tick.
+// Everybody else takes the best cell that can be walked on, as at a lake.
 function walk(w: World, i: number, s: Senses, out: Float64Array): number {
   const steps = SPECIES[w.species[i]].steps;
   let taken = 0;
@@ -41,12 +66,18 @@ function walk(w: World, i: number, s: Senses, out: Float64Array): number {
     if (Math.abs(ax) < FIXED.stayBelow && Math.abs(ay) < FIXED.stayBelow) break;
 
     let best = -1, bestFit = 0;
+    let river = -1, riverFit = 0;
     for (let d = 0; d < 8; d++) {
-      if (!walkable(w, x + DIR_X[d], y + DIR_Y[d])) continue;
+      const nx = x + DIR_X[d], ny = y + DIR_Y[d];
       let fit = ax * DIR_X[d] + ay * DIR_Y[d];
       if (DIR_X[d] !== 0 && DIR_Y[d] !== 0) fit *= DIAGONAL;
-      if (fit > bestFit) { bestFit = fit; best = d; }
+      if (walkable(w, nx, ny)) {
+        if (fit > bestFit) { bestFit = fit; best = d; }
+      } else if (fit > riverFit && nx >= 0 && ny >= 0 && nx < w.size && ny < w.size && w.terrain[ny * w.size + nx] === RIVER) {
+        riverFit = fit; river = d;
+      }
     }
+    if (river >= 0 && riverFit > bestFit && buildBridge(w, i, x + DIR_X[river], y + DIR_Y[river])) break;
     if (best < 0) {
       // Water, rock or the edge is in the way. It turns to a new random heading, or it would push against the wall forever.
       const way = randInt(w.rng, 8);
@@ -182,9 +213,10 @@ export function hunt(w: World, i: number): number {
   return FIXED.attackCost;
 }
 
-// The chance that a creature dies of disease in this tick.
+// The chance that a creature gets sick in this tick.
 // Up to FIXED.crowdFree neighbours of its own kind cost nothing. Each one more adds the same chance.
 // So crowded places are dangerous, and a village pays for its size. A plague multiplies the chance.
+// A sick creature is not dead: it lives on and ages faster (FIXED.sickAgeing), so it dies early.
 export function diseaseChance(disease: number, ownKindNear: number, plague: boolean): number {
   const tooMany = ownKindNear - FIXED.crowdFree;
   if (tooMany <= 0) return 0;
@@ -247,8 +279,8 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
   w.worked[i] = 0;
   w.movedX[i] = 0;
   w.movedY[i] = 0;
-  if (kind.canWork && out[O_WORK] > 0) {
-    // the work switch is on: it works the land in this tick and does not walk
+  if (kind.canWork && out[O_WORK] > 0 && w.terrain[w.y[i] * w.size + w.x[i]] === LAND) {
+    // the work switch is on: it works the land in this tick and does not walk. (On a bridge there is no land to work.)
     work(w, i);
     cost += FIXED.workCost;
     w.ledger.working += FIXED.workCost;
@@ -275,10 +307,15 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
     maybeCopy(w, i, s.bestSkill);
   }
 
-  w.age[i]++;
+  // one day older, or five if it is sick
+  w.age[i] += w.sick[i] ? FIXED.sickAgeing : 1;
   if (w.energy[i] <= 0) { remove(w, i, STARVED); return; }
-  if (w.age[i] > w.lifespan[i]) { remove(w, i, OLD); return; }
-  const ill = diseaseChance(w.settings.disease, s.crowd, w.tick < w.plagueUntil);
-  if (ill > 0 && rand(w.rng) < ill) { remove(w, i, SICK); return; }
+  // its own length of life, made longer or shorter by the lever "Life span".
+  // A sick creature reaches it early: that is a death by the disease, not of old age.
+  if (w.age[i] > w.lifespan[i] * w.settings.lifeSpan) { remove(w, i, w.sick[i] ? SICK : OLD); return; }
+  if (!w.sick[i]) {
+    const ill = diseaseChance(w.settings.disease, s.crowd, w.tick < w.plagueUntil);
+    if (ill > 0 && rand(w.rng) < ill) w.sick[i] = 1;
+  }
   if (w.energy[i] + w.store[i] >= kind.birthAt) split(w, i);
 }

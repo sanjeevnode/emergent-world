@@ -18,8 +18,11 @@
       </button>
     </header>
     <p class="quiet num">
-      {years(it.age)} years old, generation {it.generation}, {it.doing}
+      {years(it.age)} years old, can reach {years(it.lifespan)}, generation {it.generation}, {it.doing}
     </p>
+    {#if it.sick}
+      <p class="sick">Sick. It ages {FIXED.sickAgeing} times as fast, so it will die early.</p>
+    {/if}
     <p class="facts num">
       <span>Energy <b>{it.energy.toFixed(0)}</b> of {it.maxEnergy}</span>
       {#if it.canWork}
@@ -59,10 +62,11 @@
 <style>
   #inspector {
     /* under the title card, so that it is clear of the bottom bar and the charts */
-    position: fixed; z-index: 5; left: var(--edge); top: calc(var(--edge) + 168px); width: 452px; max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 260px); overflow-y: auto; padding: 4px 16px 14px;
+    position: fixed; z-index: 5; left: var(--edge); top: calc(var(--edge) + 112px); width: 452px; max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 204px); overflow-y: auto; padding: 4px 16px 14px;
   }
   header { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
+  .sick { margin-top: 4px; font-size: 13.5px; color: var(--alarm); }
   .facts { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; font-size: 14px; }
   .facts b { font: 650 16px/1 var(--display); }
   .columns { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; margin-top: 10px; }

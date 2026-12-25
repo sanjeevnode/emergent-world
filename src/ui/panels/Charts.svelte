@@ -12,7 +12,10 @@
       { key: 'grazers', label: 'grazers', colour: '#b98a3e' },
       { key: 'predators', label: 'predators', colour: '#4a4658' },
     ] },
-    { title: 'Villages', lines: [{ key: 'villages', label: 'villages', colour: '#2f6b3c' }] },
+    { title: 'Villages', lines: [
+      { key: 'villages', label: 'villages', colour: '#2f6b3c' },
+      { key: 'bridges', label: 'bridges', colour: '#a5713f' },
+    ] },
     { title: 'Settled people', percent: true, top: 1, lines: [{ key: 'settledShare', label: 'share that stays in one place', colour: '#2f6b3c' }] },
     { title: 'Skill', lines: [
       { key: 'meanSkill', label: 'mean', colour: '#7a4bb0' },
@@ -46,8 +49,8 @@
   });
 </script>
 
-<!-- with the lever panel open, the charts end where that panel begins -->
-<section id="charts" class={['panel', { beside: sim.showLevers }]} aria-label="Charts over time">
+<!-- with the panel of the controls open, the charts end where that panel begins -->
+<section id="charts" class={['panel', { beside: sim.showControls }]} aria-label="Charts over time">
   {#each CHARTS as chart, c}
     <figure>
       <figcaption>

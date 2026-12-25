@@ -2,7 +2,7 @@
 // Each cell keeps a chain of the creatures that stand on it (cellHead, nextInCell, prevInCell),
 // so "who is near me" never has to look at all creatures of the world.
 
-import { FIXED, LAND, SPECIES } from './config.ts';
+import { BRIDGE, FIXED, LAND, SPECIES } from './config.ts';
 import { rand, randInt } from './rng.ts';
 import type { World } from './world.ts';
 
@@ -10,9 +10,11 @@ import type { World } from './world.ts';
 export const DIR_X = [1, 1, 0, -1, -1, -1, 0, 1];
 export const DIR_Y = [0, 1, 1, 1, 0, -1, -1, -1];
 
-// Creatures walk on land only. The edge of the map is a wall.
+// Creatures walk on land and over bridges. The edge of the map is a wall.
 export function walkable(w: World, x: number, y: number): boolean {
-  return x >= 0 && y >= 0 && x < w.size && y < w.size && w.terrain[y * w.size + x] === LAND;
+  if (x < 0 || y < 0 || x >= w.size || y >= w.size) return false;
+  const under = w.terrain[y * w.size + x];
+  return under === LAND || under === BRIDGE;
 }
 
 function link(w: World, i: number): void {
@@ -47,6 +49,7 @@ export function spawn(w: World, species: number, x: number, y: number, energy: n
   w.store[i] = 0;
   w.skill[i] = 0;
   w.age[i] = 0;
+  w.sick[i] = 0;
   w.born[i] = w.tick;
   w.lifespan[i] = Math.floor(kind.maxAge * (1 - FIXED.lifespanSpread + 2 * FIXED.lifespanSpread * rand(w.rng)));
   w.generation[i] = 0;

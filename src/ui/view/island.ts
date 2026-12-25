@@ -10,14 +10,21 @@ import { Critters } from './critters.ts';
 import { PAINT } from './palette.ts';
 import { setInk } from './paint.ts';
 import { Props } from './props.ts';
-import { Clouds, DAY_MS, NOON, cloudCover, daylight, newLight } from './sky.ts';
+import { Clouds, NOON, cloudCover, daylight, newLight, skyStep } from './sky.ts';
+import type { Light } from './sky.ts';
 import { Terrain } from './terrain.ts';
 
 const FAR = 600;                          // distance of the camera. With no perspective it only has to be "outside the island".
 const MAX_ZOOM = 130;                     // screen pixels for one cell, at most
 const REPAINT_MS = 100;                   // the ground colours follow the world at most this often
 const INK_WIDE = 1.5;                     // the ink line in screen pixels when zoomed in. Zoomed out it gets thinner.
-const MORNING = 0.2;                      // a new world starts at this part of the day
+
+// The light at noon. Its sun is where the sun stands for someone who asked for less motion.
+function noonLight(): Light {
+  const light = newLight();
+  daylight(NOON, light);
+  return light;
+}
 
 export class IslandView {
   needsRender = true;                     // true when the picture on screen is out of date
@@ -30,9 +37,13 @@ export class IslandView {
   private sun = new THREE.DirectionalLight(PAINT.sun, 2.5);
   private skyLamp = new THREE.HemisphereLight(PAINT.sky, PAINT.ground, 1.7);
   private light = newLight();
-  private skyClock = MORNING * DAY_MS;    // the time of the sky, in milliseconds. It runs only while the world runs.
-  // Someone who has asked their system for less motion gets a sun that stays at noon and clouds that stand still.
+  private skyAt = NOON;                   // the time of day that the picture shows: 0 = sunrise, 1 = the next sunrise
+  private skyFresh = true;                // true for a new world: its sky starts at the wanted time of day, without a slide
+  private windClock = 0;                  // how long the clouds have drifted, in milliseconds. It runs only while the world runs.
+  // Someone who has asked their system for less motion gets clouds that stand still, and a sun that keeps its place:
+  // day and night are then only a change of light, and no shadow moves over the land.
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private noonSun = noonLight().sun;
   private terrain: Terrain | null = null;
   private props: Props | null = null;
   private critters: Critters | null = null;
@@ -123,7 +134,8 @@ export class IslandView {
     this.clouds = new Clouds(w.size, w.seed);
     this.scene.add(this.terrain.group, this.props.group, this.critters.group, this.clouds.mesh);
     this.shownTick = -1;
-    this.skyClock = MORNING * DAY_MS;
+    this.skyFresh = true;
+    this.windClock = 0;
 
     // the sun's shadow picture has to cover the whole island
     const reach = w.size * 0.75;
@@ -138,11 +150,19 @@ export class IslandView {
     this.showSky(99);
   }
 
-  // Lets the time of the sky go on: the sun moves and the clouds drift.
-  // The page calls it for each frame while the world runs. ms: time since the last frame.
-  pass(ms: number): void {
-    if (!this.calm) this.skyClock += ms;
-    this.showSky(ms / 1000);
+  // Lets the sky go on: the sun moves and the clouds drift. The page calls it for each frame.
+  // ms: time since the last frame. running: true while the world runs.
+  // timeOfDay: the time of day in the world (0 = sunrise, 1 = the next sunrise), if the picture is to show
+  // the days of the world with their sunrise and sunset. null: the days pass too fast for that, or day and night
+  // are switched off. Then the sun goes to noon and stays there.
+  pass(ms: number, running: boolean, timeOfDay: number | null): void {
+    const before = this.skyAt;
+    const wanted = timeOfDay ?? NOON;
+    this.skyAt = this.skyFresh ? skyStep(wanted, wanted, 0) : skyStep(before, wanted, ms / 1000);
+    this.skyFresh = false;
+    if (running && !this.calm) this.windClock += ms;
+    // a world that stands still under a sky that stands still needs no new picture
+    if (running || this.skyAt !== before) this.showSky(ms / 1000);
   }
 
   // Sets the lamps, the lit windows and the clouds from the sky's clock. step: seconds since the last time.
@@ -150,7 +170,8 @@ export class IslandView {
     const w = this.world;
     if (!w || !this.props || !this.clouds) return;
     const light = this.light;
-    daylight(this.calm ? NOON : this.skyClock / DAY_MS, light);
+    daylight(this.skyAt, light);
+    if (this.calm && light.dark < 1) light.sun.copy(this.noonSun);      // by day the sun keeps its place (at night it is the moon)
     this.sun.position.copy(light.sun).multiplyScalar(this.size * 1.5);
     this.sun.color.copy(light.sunColour);
     this.sun.intensity = light.sunPower;
@@ -161,7 +182,7 @@ export class IslandView {
     this.props.setDark(light.dark);
     // Zoomed in, the clouds fade. Their shadows stay, but they do not hide what the user looks at.
     const see = 1 - Math.min(1, Math.max(0, (this.zoom / this.fitZoom - 1.5) / 2.5));
-    this.clouds.update(cloudCover(rainNow(w)), this.skyClock / 1000, step, see);
+    this.clouds.update(cloudCover(rainNow(w)), this.windClock / 1000, step, see);
     this.needsRender = true;
   }
 

@@ -1,15 +1,17 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import Charts from './panels/Charts.svelte';
+  import Controls from './panels/Controls.svelte';
   import Counts from './panels/Counts.svelte';
   import Dock from './panels/Dock.svelte';
   import Inspector from './panels/Inspector.svelte';
-  import Levers from './panels/Levers.svelte';
   import Tags from './panels/Tags.svelte';
   import TitleCard from './panels/TitleCard.svelte';
   import ZoomCard from './panels/ZoomCard.svelte';
-  import { advance, getWorld, newWorld, refresh, select, selected, sim } from './sim.svelte.ts';
+  import { SPEEDS, showsDays } from './pace.ts';
+  import { advance, dayShare, getWorld, newWorld, refresh, select, selected, sim } from './sim.svelte.ts';
   import { IslandView } from './view/island.ts';
+  import { WAKE } from './view/sky.ts';
 
   let canvas: HTMLCanvasElement;
   let view: IslandView | null = null;
@@ -48,7 +50,10 @@
         shownVersion = sim.worldVersion;
       }
       const alpha = advance(ms);
-      if (sim.playing) island.pass(ms);
+      // The sun rises and sets with the days of the world only when a day lasts long enough to see.
+      // A day of the world starts in the early morning.
+      const days = sim.dayNight && showsDays(SPEEDS[sim.speed].daysPerSecond);
+      island.pass(ms, sim.playing, days ? dayShare() + WAKE : null);
       island.setSelected(selected());
       island.sync(world, alpha);
       if (island.needsRender) island.render();
@@ -87,8 +92,8 @@
   {#if sim.showCharts}
     <Charts />
   {/if}
-  {#if sim.showLevers}
-    <Levers />
+  {#if sim.showControls}
+    <Controls />
   {/if}
   <Dock />
   <ZoomCard zoomIn={() => view?.zoomBy(1.4)} zoomOut={() => view?.zoomBy(1 / 1.4)} fit={() => view?.fit()} />

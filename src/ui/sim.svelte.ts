@@ -12,13 +12,7 @@ import { stepWorld } from '../engine/step.ts';
 import { createWorld } from '../engine/world.ts';
 import type { World } from '../engine/world.ts';
 import { thin } from './chart.ts';
-
-export const SPEEDS = [
-  { label: 'Slow', ticksPerSecond: 3 },
-  { label: 'Normal', ticksPerSecond: 12 },
-  { label: 'Fast', ticksPerSecond: 60 },
-  { label: 'Max', ticksPerSecond: Infinity },
-];
+import { SPEEDS, START_SPEED, stepShare } from './pace.ts';
 
 // The longest time one frame may spend on ticks, in milliseconds.
 // At Max the page gives up smoothness to run more ticks: it draws about 20 pictures each second
@@ -26,12 +20,18 @@ export const SPEEDS = [
 const FRAME_MS = 12;
 const FRAME_MS_MAX = 40;
 
+// The speed is measured over the last two seconds, kept as eight quarter seconds.
+const MEASURE_MS = 250;
+const MEASURE_PARTS = 8;
+
 // The charts keep at most this many records. Above it, the history keeps every second one.
 const MOST_RECORDS = 4000;
 
 // What the creature panel shows about the creature that was clicked.
 export type Inspected = {
   slot: number; id: number; species: string; age: number; generation: number;
+  lifespan: number;      // the age at which it dies of old age, in ticks: its own length of life times the lever "Life span"
+  sick: boolean;
   energy: number; maxEnergy: number; store: number; skill: number; canWork: boolean;
   doing: string;
   senses: number[];      // the 13 inputs of its brain
@@ -47,11 +47,12 @@ export type Tag = { key: string; title: string; detail: string; slot: number; x:
 export const sim = $state({
   seed: 7,
   playing: false,
-  speed: 1,              // index into SPEEDS
+  speed: START_SPEED,    // index into SPEEDS (pace.ts)
   tick: 0,
   year: 0,
   wet: false,            // true in the wet half of the year
-  ticksPerSecond: 0,     // measured
+  daysPerSecond: 0,      // measured: the days (ticks) that really ran in each of the last seconds
+  behind: false,         // true when the computer cannot run as many days as the speed asks for
   worldVersion: 0,       // goes up by one for each new world, so the page knows it has to rebuild the island
   people: 0,
   grazers: 0,
@@ -59,7 +60,8 @@ export const sim = $state({
   full: false,           // true when the world holds as many creatures as it can
   lastRecord: 0,         // tick of the newest record of the measurements. The charts redraw when it changes.
   showCharts: false,
-  showLevers: false,
+  showControls: false,
+  dayNight: true,        // the picture shows day and night (at a speed where a day is long enough to see)
   levers: defaultSettings(),   // what the sliders show. A new world starts with these values.
   droughtLeft: 0,        // ticks until the drought ends, 0 if there is none
   plagueLeft: 0,
@@ -70,7 +72,9 @@ export const sim = $state({
 let world: World | null = null;
 let owed = 0;            // ticks that are due but have not run yet. Can be a part of a tick.
 let ranSince = 0;        // ticks run since the speed was last measured
+let lostSince = 0;       // ticks that were due since then but were dropped, because the computer could not keep up
 let measuredAt = 0;
+const ranIn: number[] = [], lostIn: number[] = [], msIn: number[] = [];      // the last quarter seconds
 let selectedSlot = -1;   // the creature that is being inspected ...
 let selectedId = 0;      // ... and its id, to notice when it died and another creature took its slot
 const senses = makeSenses();
@@ -97,11 +101,21 @@ export function newWorld(seed: number): void {
   sim.worldVersion++;
   owed = 0;
   selectedSlot = -1;
+  forgetSpeed();
   showNumbers();
 }
 
-export function play(): void { sim.playing = true; }
-export function pause(): void { sim.playing = false; }
+export function play(): void { sim.playing = true; forgetSpeed(); }
+export function pause(): void { sim.playing = false; forgetSpeed(); }
+
+// Starts the measuring of the speed again. Why: a mean over two seconds would mix the old speed into the new one.
+function forgetSpeed(): void {
+  ranIn.length = lostIn.length = msIn.length = 0;
+  ranSince = lostSince = 0;
+  measuredAt = performance.now();
+  sim.daysPerSecond = 0;
+  sim.behind = false;
+}
 
 export function stepOnce(): void {
   if (!world) return;
@@ -142,17 +156,23 @@ export function selected(): number {
   return selectedSlot;
 }
 
+// The part of the running day that has passed, 0 to 1. The picture sets the sun by it.
+// It keeps its value while the world stands still and when the speed changes, so the time of day never jumps.
+export function dayShare(): number {
+  return owed < 1 ? owed : 1;
+}
+
 export function setSpeed(i: number): void {
   sim.speed = i;
-  owed = 0;
+  forgetSpeed();
 }
 
 // Runs the ticks that are due. The page calls it once for each frame.
 // ms: time since the last frame. The page never passes more than 100, so a tab that was hidden does not try to catch up.
-// Returns the part of the next tick that has already passed (0 to 1). The picture uses it to slide creatures smoothly.
+// Returns how much of the creatures' last step the picture should show (0 to 1). It slides them smoothly by it.
 export function advance(ms: number): number {
   if (!world || !sim.playing) return 1;
-  const speed = SPEEDS[sim.speed].ticksPerSecond;
+  const speed = SPEEDS[sim.speed].daysPerSecond;       // one tick is one day
   const started = performance.now();
 
   if (speed === Infinity) {
@@ -161,16 +181,21 @@ export function advance(ms: number): number {
   }
   owed += ms * speed / 1000;
   while (owed >= 1 && performance.now() - started < FRAME_MS) { stepWorld(world); owed -= 1; ranSince++; }
-  if (owed > 1) owed = 1;      // the machine cannot keep up: drop the rest instead of piling it up
-  return owed;
+  if (owed > 1) { lostSince += owed - 1; owed = 1; }      // the machine cannot keep up: drop the rest instead of piling it up
+  return stepShare(owed, speed);
 }
 
 // Copies the numbers of the world into `sim`, a few times each second. The page calls it once for each frame.
 export function refresh(now: number): void {
-  if (now - measuredAt < 250) return;
-  sim.ticksPerSecond = Math.round(ranSince * 1000 / (now - measuredAt));
-  ranSince = 0;
+  if (now - measuredAt < MEASURE_MS) return;
+  ranIn.push(ranSince); lostIn.push(lostSince); msIn.push(now - measuredAt);
+  if (msIn.length > MEASURE_PARTS) { ranIn.shift(); lostIn.shift(); msIn.shift(); }
+  ranSince = lostSince = 0;
   measuredAt = now;
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  const ran = sum(ranIn), lost = sum(lostIn);
+  sim.daysPerSecond = ran * 1000 / sum(msIn);
+  sim.behind = lost > 0.1 * (ran + lost);
   showNumbers();
 }
 
@@ -234,11 +259,13 @@ function showInspected(w: World): void {
   const doing = w.worked[i] ? 'working the land' : w.still[i] >= FIXED.settleTicks ? 'settled here' : w.still[i] > 0 ? 'standing' : 'walking';
   sim.inspected = {
     slot: i, id: w.id[i], species: kind.name, age: w.age[i], generation: w.generation[i],
+    lifespan: w.lifespan[i] * w.settings.lifeSpan,
+    sick: w.sick[i] === 1,
     energy: w.energy[i], maxEnergy: kind.maxEnergy, store: w.store[i], skill: w.skill[i], canWork: kind.canWork,
     doing,
     senses: Array.from(senses.inputs),
     drives: Array.from(drives),
   };
-  const tag: Tag = { key: 'creature', title: kind.name, detail: doing, slot: i, x: 0, y: 0 };
+  const tag: Tag = { key: 'creature', title: kind.name, detail: w.sick[i] ? doing + ', sick' : doing, slot: i, x: 0, y: 0 };
   sim.tags = [...sim.tags.filter(t => t.key !== 'creature'), tag];
 }

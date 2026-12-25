@@ -1,4 +1,4 @@
-import { LAND, RULES, defaultSettings } from '../src/engine/config.ts';
+import { BRIDGE, LAND, RULES, defaultSettings } from '../src/engine/config.ts';
 import type { Settings } from '../src/engine/config.ts';
 import { createWorld } from '../src/engine/world.ts';
 import type { World } from '../src/engine/world.ts';
@@ -36,12 +36,13 @@ export function livingEnergy(w: World): number {
 // What the books say the living should hold.
 export function booksEnergy(w: World): number {
   const b = w.ledger;
-  return b.start + b.arrived + b.plantsEaten + b.preyEaten - b.living - b.moving - b.working - b.attacking + b.unpaid - b.spoiled - b.lostAtDeath;
+  return b.start + b.arrived + b.plantsEaten + b.preyEaten - b.living - b.moving - b.working - b.attacking - b.building + b.unpaid - b.spoiled - b.lostAtDeath;
 }
 
 export function allOnLand(w: World): boolean {
   for (let i = 0; i < w.cap; i++) {
-    if (w.alive[i] && w.terrain[w.y[i] * w.size + w.x[i]] !== LAND) return false;
+    const under = w.terrain[w.y[i] * w.size + w.x[i]];
+    if (w.alive[i] && under !== LAND && under !== BRIDGE) return false;
   }
   return true;
 }

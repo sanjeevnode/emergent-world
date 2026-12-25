@@ -6,7 +6,8 @@ export const ICONS = {
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
-  levers: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  controls: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  down: 'M6.5 9.5l5.5 5.5 5.5-5.5',
   charts: 'M4 5v14h16M7.5 15l3.5-5 3 3 4.5-6.5',
   close: 'M7 7l10 10M17 7L7 17',
 };

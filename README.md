@@ -1,8 +1,10 @@
 # Emergent World
 
-A small world in the browser. People, grazers and predators each decide with their own small neural network. A child gets its parent's network with small random changes, so behaviour evolves while the world runs. You change the world (rain, seasons, soil, disease, how ideas spread) and watch what happens to the people: how many live, whether they settle, farm, form villages, gain skill, or collapse.
+A small world in the browser. People, grazers and predators each decide with their own small neural network. A child gets its parent's network with small random changes, so behaviour evolves while the world runs. You change the world (rain, seasons, soil, rivers, disease, how long a life is, how ideas spread) and watch what happens to the people: how many live, whether they settle, farm, form villages, build bridges, gain skill, or collapse.
 
 Nothing is scripted. No rule says "found a village". Villages are something the program counts, not something it makes.
+
+It is online at https://eworld.sanjeevnode.in.
 
 ## Run it
 
@@ -16,9 +18,9 @@ Then open the address that the command prints.
 It needs Node 24 or newer, because the commands below run TypeScript files directly with Node. It was built and tested with Node 26.
 
 - Drag the island to move it, scroll to zoom.
-- Press play. "Max" runs as fast as the computer can.
+- Press play. The slider next to it sets the speed: "Very slow", "Slow", "Normal", "Fast" or "Max". "Max" runs as fast as the computer can. While the world runs, the title card says how many days pass in each second.
 - Click a creature to see what it senses and what it wants.
-- "Levers" opens the sliders. "Charts" opens the charts.
+- "Controls" opens the sliders, the events and "New world". "Charts" opens the charts.
 
 ## Put it online
 
@@ -31,7 +33,7 @@ Do this once, in your own Cloudflare account:
 3. Keep the project name `emergent-world`. It must be the same as the name in `wrangler.jsonc`, or the deploy fails.
 4. If the form has a field for a build command, write `npm run build`. Leave the deploy command as it is (`npx wrangler deploy`). Then select "Save and Deploy".
 
-After that, Cloudflare puts the new version online after every push to `main`. The address ends in `.workers.dev`, and anyone who has it can open the page.
+After that, Cloudflare puts the new version online after every push to `main`. The address ends in `.workers.dev`, and anyone who has it can open the page. A domain of your own can be added in the Cloudflare dashboard. That is how the page got the address eworld.sanjeevnode.in.
 
 The names of the buttons are from Cloudflare's documentation of December 2026. They may read a little differently on your screen.
 
@@ -51,7 +53,7 @@ To see on your own computer what Cloudflare will serve: `npx wrangler dev`, then
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the page. |
-| `npm test` | Runs the tests: the engine, the compare command, the arithmetic of the picture. |
+| `npm test` | Runs the tests: the engine, the compare command, the arithmetic of the picture and of the speed. |
 | `npm run check` | Checks the types. |
 | `npm run compare rain=0.5 seeds=8 ticks=10000` | Runs the default world and a changed world with the same seeds and prints both, as mean ± spread. |
 | `npm run checks` | Runs the "done when" checks of the design and writes `results/CHECKS.md`. Takes about half an hour. `npm run checks 5 6` runs only checks 5 and 6. |

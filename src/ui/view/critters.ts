@@ -18,6 +18,8 @@ const HOP = [0.1, 0.07, 0.11];
 const MOST_SHADOWS = 4000;
 // How much of the way to its new heading a creature turns in one frame.
 const TURN_SHARE = 0.25;
+// A sick creature is drawn in its own colours times this: paler, and a little green. A well one keeps its colours.
+const SICK_TINT = [0.78, 1.0, 0.56];
 
 // The engine moves a creature from cell to cell in one jump. For the eye, a step starts slowly and ends slowly.
 // This is the "smooth step" curve: 0 at 0, 1 at 1, flat at both ends.
@@ -40,7 +42,11 @@ export class Critters {
     this.terrain = terrain;
     this.size = w.size;
     this.meshes = [person(), grazer(), predator()].map(shape => instanced(shape, w.cap, true));
-    for (const mesh of this.meshes) { mesh.count = 0; this.group.add(mesh); }
+    for (const mesh of this.meshes) {
+      mesh.count = 0;
+      mesh.setColorAt(0, new THREE.Color(1, 1, 1));      // gives every copy its own colour, which update() sets
+      this.group.add(mesh);
+    }
     this.facing = new Float32Array(w.cap);
     this.facingId = new Int32Array(w.cap);
 
@@ -104,7 +110,13 @@ export class Critters {
       if (w.movedX[i] !== 0 || w.movedY[i] !== 0) stretch = 0.94 + 0.48 * done * (1 - done);
       else if (w.worked[i]) stretch = 1 - 0.12 * Math.sin(Math.PI * alpha);
 
-      place(this.meshes[species], this.used[species]++, at.x, at.y, at.z, DRAWN_SIZE[species], this.facing[i], stretch);
+      const mesh = this.meshes[species], k = this.used[species]++;
+      place(mesh, k, at.x, at.y, at.z, DRAWN_SIZE[species], this.facing[i], stretch);
+      const tint = mesh.instanceColor!.array as Float32Array;
+      const sick = w.sick[i] === 1;
+      tint[k * 3] = sick ? SICK_TINT[0] : 1;
+      tint[k * 3 + 1] = sick ? SICK_TINT[1] : 1;
+      tint[k * 3 + 2] = sick ? SICK_TINT[2] : 1;
     }
 
     // the ring stays on the ground while the creature hops
@@ -117,6 +129,7 @@ export class Critters {
       this.meshes[k].count = this.used[k];
       setFine(this.meshes[k], this.used[k] <= MOST_SHADOWS);
       this.meshes[k].instanceMatrix.needsUpdate = true;
+      this.meshes[k].instanceColor!.needsUpdate = true;
     }
   }
 

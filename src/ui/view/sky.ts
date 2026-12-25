@@ -1,5 +1,7 @@
 // The sky over the island: the light of day and night, and the clouds.
 // Day and night are only for the eye. The rules of the world do not know them: one tick is a whole day.
+// But the picture ties them to the days of the world: at a slow speed the sun rises and sets once in each day.
+// When the days pass too fast for that, the sun stays at noon (see showsDays in pace.ts).
 // The clouds do mean something: the more it rains now, the more of them there are.
 
 import * as THREE from 'three';
@@ -10,9 +12,12 @@ import { place } from './props.ts';
 import { fleck } from './terrain.ts';
 
 // ---------------------------------------------------------------------------------------------- day and night
-export const DAY_MS = 120_000;      // one day and one night on the screen, in real time
-export const DAY_SHARE = 0.72;      // the part of it that is day
+export const DAY_SHARE = 0.72;      // the part of a day and a night that is day
 export const NOON = DAY_SHARE / 2;
+export const RUSH_SECONDS = 1.5;    // the shown time of day never moves faster than one whole day in this many seconds
+// A day of the world starts at this time of day: in the early morning, a little after sunrise.
+// Why not at sunrise itself: at that moment it is still dark, and a new world would start as a black picture.
+export const WAKE = 0.08;
 
 const SUN_POWER = 2.5, MOON_POWER = 0.7;
 const SKY_POWER = 1.7, NIGHT_SKY_POWER = 1.5;
@@ -73,6 +78,22 @@ export function daylight(phase: number, out: Light): void {
   out.groundColour.set(PAINT.ground).lerp(scratch.set(PAINT.nightGround), out.dark);
   out.skyPower = SKY_POWER + (NIGHT_SKY_POWER - SKY_POWER) * out.dark;
   out.paper.set(PAINT.paper).lerp(scratch.set(PAINT.nightPaper), out.dark);
+}
+
+// The time of day that the picture shows next. A time of day is a part of a day: 0 = sunrise, 1 = the next sunrise.
+// shown: what it shows now. wanted: what it should show. seconds: the time since the last picture.
+// It goes there by the short way, forward or back. While the sky follows the days of the world, that is a small
+// step forward in each picture, also from the end of one day into the next.
+// It never moves faster than one day in RUSH_SECONDS, so the light never jumps.
+export function skyStep(shown: number, wanted: number, seconds: number): number {
+  let way = (wanted - Math.floor(wanted)) - (shown - Math.floor(shown));      // -1 to 1
+  if (way > 0.5) way -= 1;
+  if (way < -0.5) way += 1;                             // now the short way, -0.5 to 0.5
+  const most = seconds / RUSH_SECONDS;
+  if (way > most) way = most;
+  if (way < -most) way = -most;
+  const next = shown + way;
+  return next - Math.floor(next);
 }
 
 // ---------------------------------------------------------------------------------------------- clouds

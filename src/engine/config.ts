@@ -6,6 +6,8 @@
 
 export const PERSON = 0, GRAZER = 1, PREDATOR = 2;        // species ids. Also the row in SPECIES.
 export const WATER = 0, LAND = 1, MOUNTAIN = 2;           // terrain ids
+export const RIVER = 3;                                   // a cell of a river: water too, but one that a bridge can cross
+export const BRIDGE = 4;                                  // a cell of a river with a bridge on it: everybody can walk over it
 export const STARVED = 0, OLD = 1, SICK = 2, KILLED = 3;  // causes of death
 export const INSTINCT = 0, BLANK = 1, RULES = 2;          // values of the brainMode lever
 
@@ -79,6 +81,9 @@ export const FIXED = {
   copyStep: 0.1,         // share of the gap to a more skilled person that one look at that person closes
   crowdFree: 10,         // disease starts when more than this many of the own kind are near
   crowdReach: 2,         // "near" for disease: this many cells in each direction
+  // Changed on 2026-12-25, the owner asked for it. Before, the disease killed at once. Now a creature gets sick,
+  // stays sick, and its age goes up by this much each tick (a well creature's by 1). So it dies early.
+  sickAgeing: 5,
   settleTicks: 20,       // a person that has not moved for this many ticks counts as settled
   villageMin: 8,         // a village has at least this many settled people
   villageReach: 2,       // settled people at most this many cells apart belong to one village
@@ -102,6 +107,25 @@ export const FIXED = {
   fertileNearWater: 0.6,
   fertilePatch: 0.2,
   fertilePatchStep: 8,   // the patches of the fertility noise are about this many cells wide
+  // Rivers (added on 2026-12-25, the owner asked for them).
+  riverMinLength: 8,     // a river is at least this many cells long. A shorter way from a mountain to a lake makes none.
+  // Tuned after the first run of the checks with rivers (first value: 10, the reach of a lake). With 10, three rivers
+  // made so much good land that the people became many more, and check 9 missed: the grazers died out on 2 of 5 seeds.
+  riverReach: 3,         // cells from a river at which the river no longer helps the land. A lake reaches 10 (fertileReach).
+  // The land of this map is very smooth, and on a smooth slope the lowest way down is a dead straight line.
+  // So the way of a river is looked for on heights with a small wobble added. Then it winds a little, like a real one.
+  riverWind: 0.06,       // how much the wobble changes a height at most (the land rises about 0.33 from lake to rock)
+  riverWindStep: 3,      // the bumps of the wobble are about this many cells wide
+  riverTries: 30,        // for each river that is wanted, this many springs are tried before the map gives up
+  highLandShare: 0.02,   // on a map without mountains the springs lie on this share of the land: the highest
+  // Bridges (added on 2026-12-25, the owner asked for them).
+  // Tuned when it was built (first values: 60 and 2). A family splits in two when it has 160 in all, and a body holds
+  // at most 100. So no store ever reaches 60: with that price not one bridge was built in 6,000 ticks on three seeds.
+  // About one person in twenty has 50 or more in store, while the island is not yet full. And with 2 cells between
+  // bridges a river had a bridge for about every fourth cell after 5,000 ticks, so it stopped nobody.
+  // With 5 a world gets about 8 to 13 bridges.
+  bridgeCost: 50,        // food that a bridge costs. It is paid from the store, so only somebody who has put food aside can build.
+  bridgeApart: 5,        // nobody builds a bridge that would be this near to another bridge, or nearer, in cells
 } as const;
 
 // The layers of noise that make the height of the map: [cells between two grid points, strength].
@@ -137,11 +161,11 @@ export const INSTINCT_START = {
 // ---------------------------------------------------------------------------------------------- levers
 
 export type LeverName =
-  | 'size' | 'water' | 'mountains'
+  | 'size' | 'water' | 'mountains' | 'rivers'
   | 'rain' | 'seasonStrength'
   | 'regrow' | 'farmGain' | 'soilWear' | 'soilRecover'
   | 'storeCap' | 'spoilage' | 'ideaChance' | 'teachLoss' | 'copyChance' | 'skillGain'
-  | 'disease' | 'mutation' | 'huntPeople' | 'strays'
+  | 'lifeSpan' | 'disease' | 'mutation' | 'huntPeople' | 'strays'
   | 'brainMode' | 'startPeople' | 'startGrazers' | 'startPredators';
 
 export type LeverGroup = 'Map' | 'Climate' | 'Land' | 'People' | 'Life' | 'Start';
@@ -175,16 +199,19 @@ export const LEVERS: Lever[] = [
   { name: 'soilRecover',    label: 'Soil recovery',   hint: 'How fast tired soil gets well again.',                                    group: 'Land',    min: 0,    max: 0.01,   step: 0.0005,   def: 0.002,   applies: 'now' },
 
   { name: 'storeCap',       label: 'Storage size',    hint: 'How much food one family can put aside.',                                 group: 'People',  min: 0,    max: 400,    step: 10,       def: 200,     applies: 'now' },
-  { name: 'spoilage',       label: 'Spoilage',        hint: 'Share of the stored food that rots each tick.',                           group: 'People',  min: 0,    max: 0.02,   step: 0.0005,   def: 0.002,   applies: 'now' },
+  { name: 'spoilage',       label: 'Spoilage',        hint: 'Share of the stored food that rots each day.',                            group: 'People',  min: 0,    max: 0.02,   step: 0.0005,   def: 0.002,   applies: 'now' },
   // ideaChance and skillGain were tuned in step 6 (design values: 0.02 and 1). In a village everybody copies the most
   // skilled person, so skill only goes up. With the design values the fields grew four times as much food within
   // 1,500 ticks and the world filled up to its limit of 20,000 creatures.
   { name: 'ideaChance',     label: 'Idea chance',     hint: 'Chance that work on a field gives a new idea.',                           group: 'People',  min: 0,    max: 0.01,   step: 0.0001,   def: 0.0005,  applies: 'now' },
   { name: 'teachLoss',      label: 'Teaching loss',   hint: 'Share of a parent\'s skill that a child does not get.', group: 'People',  min: 0,    max: 0.5,    step: 0.01,     def: 0.1,     applies: 'now' },
-  { name: 'copyChance',     label: 'Copy chance',     hint: 'Chance each tick that a person learns from the most skilled person it sees.', group: 'People', min: 0,  max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
+  { name: 'copyChance',     label: 'Copy chance',     hint: 'Chance each day that a person learns from the most skilled person it sees.', group: 'People', min: 0,   max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
   { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows, for each point of skill.',  group: 'People',  min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
 
-  { name: 'disease',        label: 'Disease',         hint: 'Chance of death each tick, for each neighbour above ten.',                group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
+  // Added on 2026-12-25, the owner asked for it. Every creature has its own length of life (see spawn): this lever
+  // multiplies all of them, at once and for everybody. With the default 1 the world is the same as before the lever.
+  { name: 'lifeSpan',       label: 'Life span',       hint: 'How long all lives are. With 1 a person lives about 900 days, a grazer 500 and a predator 700.', group: 'Life', min: 0.2, max: 3, step: 0.05, def: 1, applies: 'now' },
+  { name: 'disease',        label: 'Disease',         hint: 'Chance each day to get sick, for each neighbour above ten. A sick creature ages 5 times as fast.', group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
   // The top of mutation was tuned after the build (first value: 0.3). Between 0 and 0.3 no measurement of the world
   // was clearly apart on all three sets of five seeds that were tried. With 1, each weight of a child changes by about 1, and the weights themselves are
   // about that large. So a child's network is almost a new one. That shows early: more fields and more people than
@@ -193,11 +220,14 @@ export const LEVERS: Lever[] = [
   { name: 'huntPeople',     label: 'Predators hunt people', hint: 'If predators may attack people.',                                   group: 'Life',    min: 0,    max: 1,      step: 1,        def: 1,       applies: 'now', choices: ['no', 'yes'] },
   // Added in step 7, as the design's section 16 allows: in a world this small the animals die out now and then,
   // and without newcomers they would be gone for good.
-  { name: 'strays',         label: 'Animals from outside', hint: 'Chance each tick that an animal walks in at the edge of the map. About one in three is a predator.', group: 'Life', min: 0, max: 0.2, step: 0.005, def: 0.02, applies: 'now' },
+  { name: 'strays',         label: 'Animals from outside', hint: 'Chance each day that an animal walks in at the edge of the map. About one in three is a predator.', group: 'Life', min: 0, max: 0.2, step: 0.005, def: 0.02, applies: 'now' },
 
   { name: 'size',           label: 'Map size',        hint: 'Cells along one side of the island.',                                     group: 'Map',     min: 64,   max: 192,    step: 16,       def: 128,     applies: 'newWorld', whole: true },
   { name: 'water',          label: 'Water',           hint: 'Share of the map that is water. Land near water is more fertile.',        group: 'Map',     min: 0.05, max: 0.5,    step: 0.01,     def: 0.2,     applies: 'newWorld' },
   { name: 'mountains',      label: 'Mountains',       hint: 'Share of the map that is rock. Nothing grows or walks there.',            group: 'Map',     min: 0,    max: 0.3,    step: 0.01,     def: 0.08,    applies: 'newWorld' },
+  // Added on 2026-12-25, the owner asked for rivers. A river is water: the two old rules for water hold for it
+  // (nobody walks on it, the land near it is fertile). What is new is where the water is.
+  { name: 'rivers',         label: 'Rivers',          hint: 'How many rivers run from the mountains down to the lakes. Nobody can walk through a river, and the land beside it is fertile. A person with enough food in store builds a bridge.', group: 'Map', min: 0, max: 8, step: 1, def: 3, applies: 'newWorld', whole: true },
 
   { name: 'brainMode',      label: 'Brains',          hint: 'instinct: networks start with basic instincts. blank: networks start random. rules: fixed rules and no network.', group: 'Start', min: 0, max: 2, step: 1, def: INSTINCT, applies: 'newWorld', choices: ['instinct', 'blank', 'rules'] },
   { name: 'startPeople',    label: 'People at the start',    hint: 'Each person stands for one family group.',                         group: 'Start',   min: 0,    max: 1000,   step: 10,       def: 200,     applies: 'newWorld', whole: true },

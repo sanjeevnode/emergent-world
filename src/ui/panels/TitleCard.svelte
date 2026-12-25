@@ -13,13 +13,19 @@
 <section id="title" class="panel" aria-label="World">
   <h1 class="title">Emergent World</h1>
   <p class="quiet num" title="One tick is one step of the world. A creature decides, and what it decided takes some ticks. A year has {FIXED.yearLength} ticks.">
-    Year {sim.year + 1}, tick {tickOfYear}, {sim.wet ? 'wet' : 'dry'} season
+    <span>Year {sim.year + 1}, tick {tickOfYear},</span> <span>{sim.wet ? 'wet' : 'dry'} season</span>
   </p>
-  <p class="quiet num">{sim.tick === 1 ? '1 tick' : sim.tick.toLocaleString('en') + ' ticks'} since the start</p>
+  <p class="quiet num"><span>{sim.tick === 1 ? '1 tick' : sim.tick.toLocaleString('en') + ' ticks'}</span> <span>since the start</span></p>
   <p class="quiet num" title="How many ticks run in one second on your screen">Speed: {rate}</p>
 </section>
 
 <style>
   #title { position: fixed; z-index: 5; top: var(--edge); left: var(--edge); padding: 12px 16px 12px; display: grid; gap: 4px; }
   h1 { margin-bottom: 2px; }
+  /* where a line breaks when the card is narrow: between its two parts, not inside one */
+  p span { white-space: nowrap; }
+  /* In a small window the card is the left part of the frame #top (App.svelte). A long line breaks, it pushes nothing away. */
+  @media (max-width: 620px), (max-height: 480px) {
+    #title { position: static; min-width: 0; padding: 10px 12px; pointer-events: auto; }
+  }
 </style>

@@ -82,7 +82,7 @@ Write the options without dashes, as above. The usual form also works in most sh
 | Folder | What is in it |
 |---|---|
 | `src/engine/` | The world and its rules. No page code and no library, so it also runs in Node. Every number of the rules is in `config.ts`. |
-| `src/ui/` | The page: the 3D island (`view/`), the panels (`panels/`), the charts. |
+| `src/ui/` | The page: the 3D island (`view/`), the panels (`panels/`), the charts. `small.ts` has the rule for phones: one panel at a time. |
 | `src/cli/` | The compare command and the checks. |
 | `tests/` | The tests. |
 | `tools/` | Five small programs for tuning the numbers and for measuring. |

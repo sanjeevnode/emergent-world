@@ -10,7 +10,13 @@
 </script>
 
 {#if it}
-  <aside id="inspector" class="panel" aria-label="The creature you clicked">
+  <!-- under: in a small window the controls or the charts are open and take the place of this panel.
+       beside: the controls are open, so in a window of middle width this panel ends where they begin. -->
+  <aside
+    id="inspector"
+    class={['panel', { under: sim.showControls || sim.showCharts, beside: sim.showControls }]}
+    aria-label="The creature you clicked"
+  >
     <header>
       <h2 class="title">{title(it.species)}</h2>
       <button class="ib" aria-label="Close" title="Close" onclick={() => select(-1)}>
@@ -68,10 +74,12 @@
 
 <style>
   #inspector {
-    /* under the title card, so that it is clear of the bottom bar and the charts */
+    /* under the title card, and it ends over the bottom bar, or over the charts when they are open (Charts.svelte says how tall they are) */
     position: fixed; z-index: 5; left: var(--edge); top: calc(var(--edge) + 136px); width: 452px; max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 228px); overflow-y: auto; padding: 4px 16px 14px;
+    max-height: calc(100vh - 228px - var(--charts-tall, 0px)); overflow-y: auto; padding: 4px 16px 14px;
+    container-type: inline-size;      /* the two lists inside go by the width of the panel, not of the window */
   }
+  #inspector.beside { max-width: calc(100vw - 2 * var(--edge) - 312px); }
   header { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
   .now { margin-top: 2px; font-size: 13.5px; color: var(--ink-2); }
   .now b { font-weight: 650; color: var(--ink); }
@@ -90,5 +98,31 @@
   .bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: calc(var(--size) * 50%); background: var(--leaf); }
   .bar.minus::after { left: auto; right: 50%; background: var(--person); }
   .key { margin-top: 8px; font-size: 12.5px; line-height: 1.35; }
-  @media (max-width: 560px) { .columns { grid-template-columns: 1fr; } }
+  /* a panel of middle width: a long name takes two lines, and the bars are shorter */
+  @container (max-width: 400px) {
+    .columns { gap: 14px; }
+    li { grid-template-columns: 1fr 44px; white-space: normal; line-height: 1.25; padding: 2px 0; }
+  }
+  /* a narrow panel: one list under the other */
+  @container (max-width: 290px) { .columns { grid-template-columns: 1fr; } }
+
+  /* narrow: a sheet over the bottom bar (the frame #bottom in App.svelte). It scrolls when it is taller than its room. */
+  @media (max-width: 620px) {
+    #inspector, #inspector.beside {
+      position: static; order: 2; flex: 0 1 auto; min-height: 0; width: auto; max-width: none;
+      max-height: 46vh; max-height: 46dvh; overscroll-behavior: contain; pointer-events: auto;
+    }
+  }
+  /* low: a sheet on the right, over the bottom bar */
+  @media (min-width: 621px) and (max-height: 480px) {
+    #inspector, #inspector.beside {
+      position: static; grid-column: 2 / 4; grid-row: 1; justify-self: end; align-self: end;
+      max-width: calc(100vw - 2 * var(--edge) - 200px); max-height: 100%; overscroll-behavior: contain; pointer-events: auto;
+    }
+  }
+  /* In a small window one panel is shown at a time. While the controls or the charts are open, this one waits:
+     the creature stays chosen, and the panel comes back when the other one closes. */
+  @media (max-width: 620px), (max-height: 480px) {
+    #inspector.under { display: none; }
+  }
 </style>

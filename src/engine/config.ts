@@ -109,6 +109,9 @@ export const FIXED = {
   fertilePatchStep: 8,   // the patches of the fertility noise are about this many cells wide
   // Rivers (added on 2026-12-25, the owner asked for them).
   riverMinLength: 8,     // a river is at least this many cells long. A shorter way from a mountain to a lake makes none.
+  // Tuned after the first run of the checks with rivers (first value: 10, the reach of a lake). With 10, three rivers
+  // made so much good land that the people became many more, and check 9 missed: the grazers died out on 2 of 5 seeds.
+  riverReach: 3,         // cells from a river at which the river no longer helps the land. A lake reaches 10 (fertileReach).
   // The land of this map is very smooth, and on a smooth slope the lowest way down is a dead straight line.
   // So the way of a river is looked for on heights with a small wobble added. Then it winds a little, like a real one.
   riverWind: 0.06,       // how much the wobble changes a height at most (the land rises about 0.33 from lake to rock)

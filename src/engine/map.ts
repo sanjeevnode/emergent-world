@@ -42,15 +42,15 @@ function addNoise(rng: Rng, size: number, step: number, strength: number, out: F
   }
 }
 
-// For each cell: how many cells it is from the nearest water cell (0 on water).
-// It spreads outward from all water cells at once, one ring of neighbours at a time.
-function distanceToWater(terrain: Uint8Array, size: number): Int32Array {
+// For each cell: how many cells it is from the nearest cell of this kind (0 on such a cell).
+// It spreads outward from all cells of the kind at once, one ring of neighbours at a time.
+function distanceTo(terrain: Uint8Array, size: number, kind: number): Int32Array {
   const far = size * 2;
   const dist = new Int32Array(size * size).fill(far);
   const queue = new Int32Array(size * size);
   let head = 0, tail = 0;
   for (let i = 0; i < terrain.length; i++) {
-    if (terrain[i] === WATER || terrain[i] === RIVER) { dist[i] = 0; queue[tail++] = i; }
+    if (terrain[i] === kind) { dist[i] = 0; queue[tail++] = i; }
   }
   while (head < tail) {
     const i = queue[head++];
@@ -223,12 +223,13 @@ export function makeMap(seed: number, size: number, water: number, mountains: nu
   addNoise(rng, size, FIXED.fertilePatchStep, 1, patch);
   // The rivers come after the patches, so that a map with rivers has the same patches as the same map without them.
   // And they come before the distances to water: a river is water, so its banks are fertile.
+  // A lake helps the land for FIXED.fertileReach cells around it, a river for the fewer cells of FIXED.riverReach.
   const made = carveRivers(rng, terrain, elevation, size, rivers);
-  const dist = distanceToWater(terrain, size);
+  const toLake = distanceTo(terrain, size, WATER), toRiver = distanceTo(terrain, size, RIVER);
   const fertility = new Float64Array(cells);
   for (let i = 0; i < cells; i++) {
     if (terrain[i] !== LAND) continue;
-    const nearWater = Math.max(0, 1 - dist[i] / FIXED.fertileReach);
+    const nearWater = Math.max(0, 1 - toLake[i] / FIXED.fertileReach, 1 - toRiver[i] / FIXED.riverReach);
     fertility[i] = FIXED.fertileBase + FIXED.fertileNearWater * nearWater + FIXED.fertilePatch * patch[i];
   }
 

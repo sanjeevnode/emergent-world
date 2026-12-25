@@ -199,6 +199,42 @@ test('the land beside a river is fertile', () => {
   expect(bankSum / bankN).toBeGreaterThan(drySum / dryN + 0.3);
 });
 
+// A lake makes the land fertile for 10 cells around it. A river is narrow: it does so for 3 cells.
+// (With 10 cells for a river too, three rivers made so much good land that the people became too many for the grazers.)
+test('a river makes the land fertile for a few cells only', () => {
+  expect(FIXED.riverReach).toBe(3);
+  expect(FIXED.riverReach).toBeLessThan(FIXED.fertileReach);
+  // how far a land cell is from the nearest cell of this kind, up to `most`
+  const distance = (m: GameMap, cell: number, kind: number, most: number): number => {
+    const x = cell % m.size, y = (cell - x) / m.size;
+    let best = most + 1;
+    for (let dy = -most; dy <= most; dy++) {
+      for (let dx = -most; dx <= most; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= m.size || ny >= m.size || m.terrain[ny * m.size + nx] !== kind) continue;
+        best = Math.min(best, Math.max(Math.abs(dx), Math.abs(dy)));
+      }
+    }
+    return best;
+  };
+  const sum = new Float64Array(12), n = new Float64Array(12);
+  for (const seed of SEEDS) {
+    const m = makeMap(seed, 128, 0.2, 0.08, 3);
+    for (let i = 0; i < m.terrain.length; i++) {
+      if (m.terrain[i] !== LAND || distance(m, i, WATER, FIXED.fertileReach) <= FIXED.fertileReach) continue;     // no lake near
+      const d = distance(m, i, RIVER, 10);
+      sum[d] += m.fertility[i]; n[d]++;
+    }
+  }
+  const at = (d: number) => sum[d] / n[d];
+  const dry = at(11);                                  // more than 10 cells from any river
+  expect(n[1]).toBeGreaterThan(50);
+  expect(n[5]).toBeGreaterThan(50);
+  expect(at(1)).toBeGreaterThan(dry + 0.3);            // right at the bank
+  expect(at(2)).toBeGreaterThan(dry + 0.1);
+  for (let d = FIXED.riverReach; d <= 10; d++) expect(Math.abs(at(d) - dry), 'at ' + d + ' cells').toBeLessThan(0.06);
+});
+
 test('the same seed gives the same rivers, another seed gives other rivers', () => {
   const a = makeMap(7, 128, 0.2, 0.08, 3), b = makeMap(7, 128, 0.2, 0.08, 3), c = makeMap(8, 128, 0.2, 0.08, 3);
   expect(a.rivers).toEqual(b.rivers);

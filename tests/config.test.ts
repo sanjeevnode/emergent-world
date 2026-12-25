@@ -44,3 +44,8 @@ test('the mutation lever goes up to 1', () => {
   expect(lever.max).toBe(1);
   expect(lever.def).toBe(0.05);
 });
+
+// The page says "day" for one tick. A hint that says "tick" would be a word the page never explains.
+test('the hints of the levers say "day", the word of the page', () => {
+  for (const lever of LEVERS) expect(lever.hint, lever.name).not.toMatch(/\btick/i);
+});

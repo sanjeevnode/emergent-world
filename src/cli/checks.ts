@@ -92,6 +92,8 @@ const EXPECTED: Record<LeverName, Expected> = {
   // either way there are hardly any villages
   spoilage: { key: 'villages' },
   ideaChance: { key: 'meanSkill' }, teachLoss: { key: 'meanSkill', ...LATE }, copyChance: { key: 'meanSkill' }, skillGain: { key: 'people', ...LATE },
+  // with short lives almost everybody dies of old age, with long lives hardly anybody does
+  lifeSpan: { key: 'old', ...WHOLE_RUN },
   disease: { key: 'sick', ...WHOLE_RUN },
   // with a large mutation new habits are found sooner, and the habit that pays is to work a field: more fields.
   // It shows early. Later the worlds without mutation catch up on some seeds.

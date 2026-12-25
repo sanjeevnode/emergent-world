@@ -73,7 +73,7 @@ export type World = {
   skill: Float64Array;        // people only
   age: Int32Array;
   born: Int32Array;           // the tick it was born in. -1 for the creatures the world started with.
-  lifespan: Int32Array;       // its own maximum age
+  lifespan: Int32Array;       // its own length of life in ticks, before the lever "Life span" multiplies it
   generation: Int32Array;
   headX: Int8Array;           // the way it is going. The wander drive keeps it on this way.
   headY: Int8Array;
@@ -199,7 +199,7 @@ function populate(w: World): void {
       const x = cell % w.size, y = (cell - x) / w.size;
       const i = spawn(w, species, x, y, SPECIES[species].startEnergy);
       if (i < 0) return;
-      w.age[i] = randInt(w.rng, Math.floor(w.lifespan[i] / 2));
+      w.age[i] = randInt(w.rng, Math.floor(w.lifespan[i] * w.settings.lifeSpan / 2));
       w.born[i] = -1;
       initBrain(w, i);
       w.ledger.start += w.energy[i];

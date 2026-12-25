@@ -30,6 +30,7 @@ const MOST_RECORDS = 4000;
 // What the creature panel shows about the creature that was clicked.
 export type Inspected = {
   slot: number; id: number; species: string; age: number; generation: number;
+  lifespan: number;      // the age at which it dies of old age, in ticks: its own length of life times the lever "Life span"
   energy: number; maxEnergy: number; store: number; skill: number; canWork: boolean;
   doing: string;
   senses: number[];      // the 13 inputs of its brain
@@ -257,6 +258,7 @@ function showInspected(w: World): void {
   const doing = w.worked[i] ? 'working the land' : w.still[i] >= FIXED.settleTicks ? 'settled here' : w.still[i] > 0 ? 'standing' : 'walking';
   sim.inspected = {
     slot: i, id: w.id[i], species: kind.name, age: w.age[i], generation: w.generation[i],
+    lifespan: w.lifespan[i] * w.settings.lifeSpan,
     energy: w.energy[i], maxEnergy: kind.maxEnergy, store: w.store[i], skill: w.skill[i], canWork: kind.canWork,
     doing,
     senses: Array.from(senses.inputs),

@@ -15,7 +15,7 @@
     { name: 'Climate', about: 'Rain and seasons' },
     { name: 'Land', about: 'Plants, fields and soil' },
     { name: 'People', about: 'Food stores, ideas and learning' },
-    { name: 'Life', about: 'Disease, mutation and animals' },
+    { name: 'Life', about: 'Life span, disease, mutation and animals' },
   ];
   // The groups of levers that only a new world uses.
   const START_GROUPS: LeverGroup[] = ['Map', 'Start'];

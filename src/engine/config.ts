@@ -141,7 +141,7 @@ export type LeverName =
   | 'rain' | 'seasonStrength'
   | 'regrow' | 'farmGain' | 'soilWear' | 'soilRecover'
   | 'storeCap' | 'spoilage' | 'ideaChance' | 'teachLoss' | 'copyChance' | 'skillGain'
-  | 'disease' | 'mutation' | 'huntPeople' | 'strays'
+  | 'lifeSpan' | 'disease' | 'mutation' | 'huntPeople' | 'strays'
   | 'brainMode' | 'startPeople' | 'startGrazers' | 'startPredators';
 
 export type LeverGroup = 'Map' | 'Climate' | 'Land' | 'People' | 'Life' | 'Start';
@@ -175,16 +175,19 @@ export const LEVERS: Lever[] = [
   { name: 'soilRecover',    label: 'Soil recovery',   hint: 'How fast tired soil gets well again.',                                    group: 'Land',    min: 0,    max: 0.01,   step: 0.0005,   def: 0.002,   applies: 'now' },
 
   { name: 'storeCap',       label: 'Storage size',    hint: 'How much food one family can put aside.',                                 group: 'People',  min: 0,    max: 400,    step: 10,       def: 200,     applies: 'now' },
-  { name: 'spoilage',       label: 'Spoilage',        hint: 'Share of the stored food that rots each tick.',                           group: 'People',  min: 0,    max: 0.02,   step: 0.0005,   def: 0.002,   applies: 'now' },
+  { name: 'spoilage',       label: 'Spoilage',        hint: 'Share of the stored food that rots each day.',                            group: 'People',  min: 0,    max: 0.02,   step: 0.0005,   def: 0.002,   applies: 'now' },
   // ideaChance and skillGain were tuned in step 6 (design values: 0.02 and 1). In a village everybody copies the most
   // skilled person, so skill only goes up. With the design values the fields grew four times as much food within
   // 1,500 ticks and the world filled up to its limit of 20,000 creatures.
   { name: 'ideaChance',     label: 'Idea chance',     hint: 'Chance that work on a field gives a new idea.',                           group: 'People',  min: 0,    max: 0.01,   step: 0.0001,   def: 0.0005,  applies: 'now' },
   { name: 'teachLoss',      label: 'Teaching loss',   hint: 'Share of a parent\'s skill that a child does not get.', group: 'People',  min: 0,    max: 0.5,    step: 0.01,     def: 0.1,     applies: 'now' },
-  { name: 'copyChance',     label: 'Copy chance',     hint: 'Chance each tick that a person learns from the most skilled person it sees.', group: 'People', min: 0,  max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
+  { name: 'copyChance',     label: 'Copy chance',     hint: 'Chance each day that a person learns from the most skilled person it sees.', group: 'People', min: 0,   max: 0.1,    step: 0.005,    def: 0.02,    applies: 'now' },
   { name: 'skillGain',      label: 'Skill gain',      hint: 'How much more a skilled farmer\'s field grows, for each point of skill.',  group: 'People',  min: 0,    max: 1,      step: 0.01,     def: 0.05,    applies: 'now' },
 
-  { name: 'disease',        label: 'Disease',         hint: 'Chance of death each tick, for each neighbour above ten.',                group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
+  // Added on 2026-12-25, the owner asked for it. Every creature has its own length of life (see spawn): this lever
+  // multiplies all of them, at once and for everybody. With the default 1 the world is the same as before the lever.
+  { name: 'lifeSpan',       label: 'Life span',       hint: 'How long all lives are. With 1 a person lives about 900 days, a grazer 500 and a predator 700.', group: 'Life', min: 0.2, max: 3, step: 0.05, def: 1, applies: 'now' },
+  { name: 'disease',        label: 'Disease',         hint: 'Chance of death each day, for each neighbour above ten.',                 group: 'Life',    min: 0,    max: 0.0002, step: 0.000005, def: 0.00001, applies: 'now' },
   // The top of mutation was tuned after the build (first value: 0.3). Between 0 and 0.3 no measurement of the world
   // was clearly apart on all three sets of five seeds that were tried. With 1, each weight of a child changes by about 1, and the weights themselves are
   // about that large. So a child's network is almost a new one. That shows early: more fields and more people than
@@ -193,7 +196,7 @@ export const LEVERS: Lever[] = [
   { name: 'huntPeople',     label: 'Predators hunt people', hint: 'If predators may attack people.',                                   group: 'Life',    min: 0,    max: 1,      step: 1,        def: 1,       applies: 'now', choices: ['no', 'yes'] },
   // Added in step 7, as the design's section 16 allows: in a world this small the animals die out now and then,
   // and without newcomers they would be gone for good.
-  { name: 'strays',         label: 'Animals from outside', hint: 'Chance each tick that an animal walks in at the edge of the map. About one in three is a predator.', group: 'Life', min: 0, max: 0.2, step: 0.005, def: 0.02, applies: 'now' },
+  { name: 'strays',         label: 'Animals from outside', hint: 'Chance each day that an animal walks in at the edge of the map. About one in three is a predator.', group: 'Life', min: 0, max: 0.2, step: 0.005, def: 0.02, applies: 'now' },
 
   { name: 'size',           label: 'Map size',        hint: 'Cells along one side of the island.',                                     group: 'Map',     min: 64,   max: 192,    step: 16,       def: 128,     applies: 'newWorld', whole: true },
   { name: 'water',          label: 'Water',           hint: 'Share of the map that is water. Land near water is more fertile.',        group: 'Map',     min: 0.05, max: 0.5,    step: 0.01,     def: 0.2,     applies: 'newWorld' },

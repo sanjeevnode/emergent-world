@@ -277,7 +277,8 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
 
   w.age[i]++;
   if (w.energy[i] <= 0) { remove(w, i, STARVED); return; }
-  if (w.age[i] > w.lifespan[i]) { remove(w, i, OLD); return; }
+  // its own length of life, made longer or shorter by the lever "Life span"
+  if (w.age[i] > w.lifespan[i] * w.settings.lifeSpan) { remove(w, i, OLD); return; }
   const ill = diseaseChance(w.settings.disease, s.crowd, w.tick < w.plagueUntil);
   if (ill > 0 && rand(w.rng) < ill) { remove(w, i, SICK); return; }
   if (w.energy[i] + w.store[i] >= kind.birthAt) split(w, i);

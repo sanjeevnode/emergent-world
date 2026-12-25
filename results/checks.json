@@ -74,10 +74,10 @@
   "10": {
     "check": "Each lever changes at least one measurement between its lowest and its highest value.",
     "target": "for each lever, the 5 low runs and the 5 high runs of the measurement named for it do not overlap, and the means are more than a tenth apart",
-    "measured": "rain: people 0 → 2998; seasonStrength: collapses 0.600 → 4.25; regrow: people 0 → 2987; farmGain: tilledCells 0 → 1812; soilWear: tilledCells 296 → 0.086; soilRecover: tilledCells 59.9 → 982; storeCap: people 0 → 258; spoilage: villages 7.81 → 0.034; ideaChance: meanSkill 0 → 0.864; teachLoss: meanSkill 0.429 → 0.167; copyChance: meanSkill 0.041 → 0.459; skillGain: people 365 → 2403; lifeSpan: old 0.652 → 0.042; disease: sick 0 → 0.223; mutation: tilledCells 119 → 180, NOT CLEAR; huntPeople: killed 0 → 0.377; strays: predators 16.7 → 62.3; size: grazers 99.2 → 1045; water: grazers 507 → 258; mountains: birthsGrazers 27.9 → 19.8; rivers: bridges 0 → 3.76; brainMode: tilledCells 171 → 5565; startPeople: people 0 → 552; startGrazers: people 358 → 59.6; startPredators: people 185 → 3.07. Not clear: mutation (see note F).",
+    "measured": "rain: people 0 → 2995; seasonStrength: collapses 0.800 → 5.37; regrow: people 0 → 2998; farmGain: tilledCells 0 → 1675; soilWear: tilledCells 265 → 0.116; soilRecover: tilledCells 36.1 → 671; storeCap: people 0 → 134; spoilage: villages 5.46 → 0.020; ideaChance: meanSkill 0 → 0.841; teachLoss: meanSkill 0.349 → 0.174; copyChance: meanSkill 0.039 → 0.459; skillGain: people 276 → 1800; lifeSpan: old 0.635 → 0.036; disease: sick 0 → 0.245; mutation: settledShare 0.741 → 0.542, NOT CLEAR (found by search: largestVillage 81.6 → 34.1); huntPeople: killed 0 → 0.357; strays: predators 10.2 → 46.3; size: grazers 75.2 → 1021; water: grazers 532 → 226; mountains: birthsGrazers 27.3 → 18.8; rivers: bridges 0 → 3.64; brainMode: tilledCells 149 → 5137; startPeople: people 0 → 447; startGrazers: people 309 → 48.3; startPredators: people 162 → 8.61. Not clear: mutation (see note F).",
     "pass": false,
     "when": "2026-12-25",
-    "code": "c29d239"
+    "code": "d2d5bff"
   },
   "11": {
     "check": "Speed: at least 60 ticks each second with 3,000 creatures.",

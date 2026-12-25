@@ -108,7 +108,7 @@
   bind:this={canvas}
   id="island"
   tabindex="0"
-  aria-label="The island. Drag or use the arrow keys to move, scroll or press plus and minus to zoom."
+  aria-label="The island. Drag or use the arrow keys to move. Scroll, use two fingers, or press plus and minus to zoom."
 ></canvas>
 
 {#if noWebgl}

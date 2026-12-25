@@ -46,6 +46,7 @@
   // How long each thing takes, in ticks. The numbers are read from the tables of the engine, so this list cannot go stale.
   const person = SPECIES[PERSON], grazer = SPECIES[GRAZER], predator = SPECIES[PREDATOR];
   // A field that nobody works loses a share of its "tilled" in each tick. Below FIXED.wildBelow it is wild land again.
+  // "tilled" is 1 at most, so this is the longest that a field can last without work.
   const fieldLasts = Math.ceil(Math.log(FIXED.wildBelow) / Math.log(1 - FIXED.tilledFade));
   const TASKS: [string, string][] = [
     ['Walking one cell', `1 tick. A predator walks ${predator.steps} cells in a tick.`],
@@ -54,7 +55,7 @@
     ['An attack', '1 tick'],
     ['Building a bridge', '1 tick'],
     ['A body without food', `lasts about ${Math.round(person.maxEnergy / person.costTick)} ticks (a person)`],
-    ['A field without work', `is wild land again after about ${fieldLasts} ticks`],
+    ['A field without work', `is wild land again after ${fieldLasts} ticks at most`],
     ['A life', `about ${person.maxAge} ticks for a person, ${grazer.maxAge} for a grazer, ${predator.maxAge} for a predator`],
     ['A sick creature', `gets ${FIXED.sickAgeing} ticks older in each tick`],
     ['A year', `${FIXED.yearLength} ticks: ${FIXED.yearLength / 2} from the driest tick to the wettest, and ${FIXED.yearLength / 2} back`],

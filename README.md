@@ -18,7 +18,7 @@ Then open the address that the command prints.
 It needs Node 24 or newer, because the commands below run TypeScript files directly with Node. It was built and tested with Node 26.
 
 - Drag the island to move it, scroll to zoom.
-- Press play. The slider next to it sets the speed: "Very slow", "Slow", "Normal", "Fast" or "Max". "Max" runs as fast as the computer can. While the world runs, the title card says how many days pass in each second.
+- Press play. The slider next to it sets the speed: "Slow", "Normal", "Fast" or "Max". The title card says what the speed means, for example "1 second = 7 ticks". A tick is one step of the world: every creature acts once. "Max" runs as fast as the computer can.
 - Click a creature to see what it senses and what it wants.
 - "Controls" opens the sliders, the events and "New world". "Charts" opens the charts.
 

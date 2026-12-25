@@ -114,9 +114,9 @@ Even if the program runs, it failed if one of these is true:
 
 **Bridges (added on 2026-12-25, you chose "a person with food in store").** A person whose way leads into a river builds a bridge on that river cell, if it has 50 food in its store. It pays from the store, and building is its step of that tick. The bridge stays, and everybody can walk over it, animals too. Nothing grows on it. Nobody builds within 5 cells of another bridge. The two numbers are mine: the first price, 60, could never be paid, because no store reaches 60 before the family splits. Not chosen: bridges that wear out, bridges for people only.
 
-**Time.** One step is one tick. A year is `yearLength` ticks (360), so one tick is one day. The season is a triangle wave from −1 (dry) to +1 (wet) over one year.
+**Time.** One step is one tick, and the tick is the unit for everything that takes time. A year is `yearLength` ticks (360). The season is a triangle wave from −1 (dry) to +1 (wet) over one year.
 
-**Changed on 2026-12-24, after the build.** The first value was 120. A body lasts about 100 ticks without food, so everybody simply waited out a dry half-year of 60 ticks, and the lever "Season strength" changed nothing. With 360 ticks the dry half-year is longer than a body lasts, and stores decide who gets through it. The page shows the time as a year and a day ("Year 4, day 143").
+**Changed on 2026-12-24, after the build.** The first value was 120. A body lasts about 100 ticks without food, so everybody simply waited out a dry half-year of 60 ticks, and the lever "Season strength" changed nothing. With 360 ticks the dry half-year is longer than a body lasts, and stores decide who gets through it. The page shows the time as a year and a tick ("Year 4, tick 143").
 
 **Rain.**
 
@@ -347,16 +347,16 @@ What the reference looks like, and what this program takes from it:
 | Tag with a name and a number | one village of the village measurement (section 10) and its number of people. The name is made from the village's place on the map. |
 | Clouds, and their shadows on the land | rain now. Normal rain gives half of the 14 clouds, no rain gives none. Zoomed in, the clouds fade so that they do not hide the creatures. |
 
-**Day and night (added on 2026-12-24, changed on 2026-12-25, you asked for both) are only for the eye.** The rules do not know day and night: one tick is a whole day. The picture ties them to the days of the world: a day starts in the early morning, the sun sets after about two thirds of it, and the night lasts until the next sunrise. The windows of the huts are lit at night. This shows at the speed "Very slow", where one day takes 10 seconds. At the other speeds a day is too short to show, and the light stays at noon. A switch in the panel "Controls" turns day and night off. With the system setting "less motion" the sun keeps its place, only the light changes, and the clouds stand still. (First version: a day and a night took 2 minutes of real time at every speed, so the sun did not follow the days of the world.)
+**Day and night (added on 2026-12-24, changed twice on 2026-12-25, you asked each time) are only for the eye.** The rules do not know day and night. The picture gives them a clock of its own, counted in ticks: one day and one night together take 24 ticks. The first tick of a day is the early morning, the sun sets after about two thirds of the day, and the night lasts until the next sunrise. The windows of the huts are lit at night. This shows at the speeds "Slow" and "Normal". At "Fast" and "Max" a day would last less than 2 seconds, and the light stays at noon. A switch in the panel "Controls" turns day and night off. With the system setting "less motion" they start switched off and the clouds stand still. (First version: a day and a night took 2 minutes of real time at every speed. Second version: one tick was one day, and the sun showed only at a stop "Very slow".)
 
 **Layout.** The island fills the window. Paper panels float over it:
 
 ```
 +--------------------------------------------------------------------+
 | [Emergent World     ]              [people 212] [grazers 280] [..] |
-| [Year 12, day 251   ]                               +------------+ |
-| [4,211 days         ]                               | CONTROLS   | |
-|                                                     | > New world| |
+| [Year 12, tick 251  ]                               +------------+ |
+| [4,211 ticks        ]                               | CONTROLS   | |
+| [1 second = 7 ticks ]                               | > New world| |
 |                the island                           | v Events   | |
 |          (tags stand on the villages)               |  [Drought] | |
 | +-----------------+                                 |  [Plague]  | |
@@ -370,9 +370,9 @@ What the reference looks like, and what this program takes from it:
 ```
 
 - Click a creature to inspect it. The creature panel shows its 13 senses and 6 drives as small bars.
-- The panel "Controls" and the chart panel open and close with buttons in the bottom bar. "Controls" holds everything that steers the world, in groups that open and close: Time (no control: what a day is and what the speeds mean), New world (the seed, the button, the levers of the map and the start), Events, Climate, Land, People, Life, and Sky (the switch for day and night). Until 2026-12-25 the panel was called "Levers", and the seed and "New world" were in the title card.
+- The panel "Controls" and the chart panel open and close with buttons in the bottom bar. "Controls" holds everything that steers the world, in groups that open and close: Time (no control: what a tick is, how long each thing takes, and what the speeds mean), New world (the seed, the button, the levers of the map and the start), Events, Climate, Land, People, Life, and Sky (the switch for day and night). Until 2026-12-25 the panel was called "Levers", and the seed and "New world" were in the title card.
 
-Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do). Since 2026-12-25 the speed is a slider with five stops: Very slow (1 day takes 10 seconds), Slow (1 second is 1 day), Normal (1 second is 1 week), Fast (1 second is 1 month) and Max. (First version: four buttons, Slow, Normal, Fast and Max, with 3, 12 and 60 ticks each second.)
+Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do). Since 2026-12-25 the speed is a slider with four stops, and each stop is a number of ticks in one second of real time: Slow (1), Normal (7), Fast (30) and Max. The title card shows it as "1 second = 7 ticks". (First version: four buttons, Slow, Normal, Fast and Max, with 3, 12 and 60 ticks each second. For some hours of 2026-12-25 the slider had a fifth stop, "Very slow", and the stops were said in days of the world.)
 
 **Compare command:**
 
@@ -393,6 +393,8 @@ Version 1 is done when all of these hold. Checks 3 to 9 use the compare command 
 **What happened (2026-12-24).** For check 9 this plan was not kept. The tuning took 9 rounds, and numbers alone were not enough: two rules were added, the animals that walk in from outside (step 7) and the hunter that takes the easiest prey and leaves a strong group alone (after the build). Neither rule names a result. For check 10 one round was needed after the rules had changed: 8 rows of its table of measurements were changed (another measurement, another running time or another window), the top value of the lever "Mutation" went from 0.3 to 1, and the check ran once on seeds that nobody had looked at. All 12 checks pass on the final code, as `npm run checks` measures them: `results/CHECKS.md`. One caution: check 11 was measured in Node on a cloud machine, not in Chrome on your laptop, as row 11 of the table below asks (note H in `results/notes.md`).
 
 **What happened (2026-12-25).** You asked for four new rules and chose how each should work: a lever for the life span, sickness in place of sudden death, rivers, and bridges (sections 7, 8 and 11 say where). The first run of the checks on them missed check 9 with 2 of 5 seeds: with rivers there was more good land and there were more people, and the grazers died out. One round of tuning changed one number: the help of a river for the land ends 3 cells from it, where a lake's ends 10 cells away. Check 9 then passed with 4 of 5 seeds (8 of 10 on ten seeds, where it was 10 of 10 before the rivers). Check 10 got rows for the two new levers and a new row for "Mountains", moved to seeds 41 to 45, and passed with 25 of 25. All 12 checks pass on the rules as they are now. Three things came out other than one might expect, and the notes say so: a drought now ends the people on 5 of 5 seeds (note G), the "Plague" button does little since the disease no longer kills at once (note I), and wanderers build bridges too, not only farmers (note J).
+
+Later on that day you asked for a time system in ticks, and said yes to four of the five parts of the suggestion. They change no rule: the page says "tick" where it said "day", a table in the panel "Controls" gives the length of each task in ticks, the speed is a number of ticks in one second, and a day and night of the picture takes 24 ticks (decisions 41 to 44 in `results/notes.md`). The fifth part, tasks that take more than one tick, would be a new rule. It is not built.
 
 | # | Check |
 |---|---|

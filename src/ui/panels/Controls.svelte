@@ -4,10 +4,10 @@
 </script>
 
 <script lang="ts">
-  import { FIXED, LEVERS } from '../../engine/config.ts';
+  import { FIXED, GRAZER, LEVERS, PERSON, PREDATOR, SPECIES } from '../../engine/config.ts';
   import type { Lever, LeverGroup } from '../../engine/config.ts';
   import { ICONS } from '../icons.ts';
-  import { SPEEDS, showsDays } from '../pace.ts';
+  import { DAY_TICKS, SPEEDS, showsDays } from '../pace.ts';
   import { cleanSeed, drought, newWorld, plague, resetLevers, setLever, sim } from '../sim.svelte.ts';
 
   // The groups of levers that change the running world at once, and one line about each.
@@ -38,8 +38,29 @@
     seedText = String(sim.seed);
   }
 
-  // true when the picture shows the days of the world at the chosen speed
-  const daysShown = $derived(showsDays(SPEEDS[sim.speed].daysPerSecond));
+  // true when the picture shows day and night at the chosen speed
+  const daysShown = $derived(showsDays(SPEEDS[sim.speed].ticksPerSecond));
+  // the names of the speeds at which a day is long enough to see, and of the others
+  const names = (shown: boolean) => SPEEDS.filter(s => showsDays(s.ticksPerSecond) === shown).map(s => '"' + s.label + '"').join(' and ');
+
+  // How long each thing takes, in ticks. The numbers are read from the tables of the engine, so this list cannot go stale.
+  const person = SPECIES[PERSON], grazer = SPECIES[GRAZER], predator = SPECIES[PREDATOR];
+  // A field that nobody works loses a share of its "tilled" in each tick. Below FIXED.wildBelow it is wild land again.
+  const fieldLasts = Math.ceil(Math.log(FIXED.wildBelow) / Math.log(1 - FIXED.tilledFade));
+  const TASKS: [string, string][] = [
+    ['Walking one cell', `1 tick. A predator walks ${predator.steps} cells in a tick.`],
+    ['Working the field', '1 tick each time'],
+    ['Eating', `up to ${person.bite} plants in a tick for a person, ${grazer.bite} for a grazer. It eats in the same tick in which it walks or works.`],
+    ['An attack', '1 tick'],
+    ['Building a bridge', '1 tick'],
+    ['A body without food', `lasts about ${Math.round(person.maxEnergy / person.costTick)} ticks (a person)`],
+    ['A field without work', `is wild land again after about ${fieldLasts} ticks`],
+    ['A life', `about ${person.maxAge} ticks for a person, ${grazer.maxAge} for a grazer, ${predator.maxAge} for a predator`],
+    ['A sick creature', `gets ${FIXED.sickAgeing} ticks older in each tick`],
+    ['A year', `${FIXED.yearLength} ticks: ${FIXED.yearLength / 2} from the driest tick to the wettest, and ${FIXED.yearLength / 2} back`],
+    ['A drought, a plague', `${FIXED.droughtTicks} and ${FIXED.plagueTicks} ticks`],
+    ['A day and a night', `${DAY_TICKS} ticks, in the picture only`],
+  ];
 
   // A group that opens near the bottom of the panel would open out of sight. So the panel scrolls to it.
   function reveal(event: Event) {
@@ -89,19 +110,24 @@
     <button class="btn plain" title="Sets every slider back to the value it starts with" onclick={resetLevers}>Defaults</button>
   </header>
 
-  <!-- no control: the words for time that the page uses, and what each stop of the speed slider means -->
+  <!-- no control: the time system of the page. The tick is the unit, and every task has its length in ticks. -->
   <details bind:open={open['Time']} ontoggle={reveal}>
-    {@render head('Time', 'What a day is, and what the speeds mean')}
+    {@render head('Time', 'What a tick is, how long things take, and the speeds')}
     <div class="body">
       <p class="hint">
-        The world moves in steps. In one step every creature acts once: it walks one cell or works its field, and it eats.
-        The plants grow a little, and every creature gets one step older.
+        The world moves in ticks. In one tick every creature acts once: it walks one cell or works its field, and it eats.
+        The plants grow a little, and every creature gets one tick older.
       </p>
-      <p class="hint">
-        The page calls one step a day, because a year has {FIXED.yearLength} of them. A year is one round of the dry and the wet season.
-      </p>
-      <p class="hint">The speed says how many days pass in one second on your screen:</p>
-      <table class="speeds">
+      <p class="hint">Everything that takes time takes a number of ticks:</p>
+      <table class="times">
+        <tbody>
+          {#each TASKS as [what, long] (what)}
+            <tr><th scope="row">{what}</th><td>{long}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+      <p class="hint">The speed says how many ticks run in one second on your screen:</p>
+      <table class="times">
         <tbody>
           {#each SPEEDS as stop, k (stop.label)}
             <tr class={{ on: k === sim.speed }}><th scope="row">{stop.label}</th><td>{stop.says}</td></tr>
@@ -135,11 +161,11 @@
     <div class="body events">
       <button class="btn" onclick={drought}>Drought</button>
       <p class="quiet num">
-        {sim.droughtLeft > 0 ? `${sim.droughtLeft} days left` : `Rain times ${FIXED.droughtFactor} for ${FIXED.droughtTicks} days`}
+        {sim.droughtLeft > 0 ? `${sim.droughtLeft} ticks left` : `Rain times ${FIXED.droughtFactor} for ${FIXED.droughtTicks} ticks`}
       </p>
       <button class="btn" onclick={plague}>Plague</button>
       <p class="quiet num">
-        {sim.plagueLeft > 0 ? `${sim.plagueLeft} days left` : `Disease times ${FIXED.plagueFactor} for ${FIXED.plagueTicks} days`}
+        {sim.plagueLeft > 0 ? `${sim.plagueLeft} ticks left` : `Disease times ${FIXED.plagueFactor} for ${FIXED.plagueTicks} ticks`}
       </p>
     </div>
   </details>
@@ -166,12 +192,12 @@
           <button class="ib word" aria-pressed={sim.dayNight} onclick={() => (sim.dayNight = true)}>on</button>
         </div>
         <p class="hint">
-          The sun rises and sets once in each day of the world. You see it at the speed "{SPEEDS[0].label}", where {SPEEDS[0].says}.
-          At the faster speeds a day is too short to show, and the light stays at noon.
+          One day and night takes {DAY_TICKS} ticks, so for the sun one tick is like one hour.
+          You see it at the speeds {names(true)}. At {names(false)} a day would be shorter than two seconds, so the light stays at noon.
           Only the picture changes: the rules of the world do not know day and night.
         </p>
         {#if sim.dayNight}
-          <p class="hint now">{daysShown ? 'At this speed you see each day.' : 'At this speed the light stays at noon.'}</p>
+          <p class="hint now">{daysShown ? 'At this speed you see day and night.' : 'At this speed the light stays at noon.'}</p>
         {/if}
       </div>
     </div>
@@ -224,10 +250,10 @@
   .hint { margin-top: 1px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
   form + .hint { margin-top: 8px; }
   .hint + .hint { margin-top: 6px; }
-  .speeds { margin-top: 6px; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
-  .speeds th { padding: 0 14px 0 0; text-align: left; font-weight: 600; white-space: nowrap; }
-  .speeds td { padding: 0; color: var(--ink-2); }
-  .speeds tr.on th, .speeds tr.on td { color: var(--leaf); }
+  .times { margin: 6px 0 10px; border-collapse: collapse; font-size: 12.5px; line-height: 1.35; }
+  .times th { padding: 2px 12px 2px 0; text-align: left; vertical-align: top; font-weight: 600; width: 42%; }
+  .times td { padding: 2px 0; vertical-align: top; color: var(--ink-2); }
+  .times tr.on th, .times tr.on td { color: var(--leaf); }
   .hint.now { margin-top: 6px; color: var(--ink); }
   .choice { display: flex; gap: 2px; margin: 4px 0 2px; box-shadow: inset 0 0 0 1px var(--rule); width: max-content; }
   .choice .ib { height: 32px; min-width: 0; padding: 0 11px; font-size: 13.5px; }

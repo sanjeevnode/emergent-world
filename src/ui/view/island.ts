@@ -41,7 +41,7 @@ export class IslandView {
   private skyFresh = true;                // true for a new world: its sky starts at the wanted time of day, without a slide
   private windClock = 0;                  // how long the clouds have drifted, in milliseconds. It runs only while the world runs.
   // Someone who has asked their system for less motion gets clouds that stand still, and a sun that keeps its place:
-  // day and night are then only a change of light, and no shadow moves over the land.
+  // if they switch day and night on, these are only a change of light, and no shadow moves over the land.
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private noonSun = noonLight().sun;
   private terrain: Terrain | null = null;
@@ -152,9 +152,9 @@ export class IslandView {
 
   // Lets the sky go on: the sun moves and the clouds drift. The page calls it for each frame.
   // ms: time since the last frame. running: true while the world runs.
-  // timeOfDay: the time of day in the world (0 = sunrise, 1 = the next sunrise), if the picture is to show
-  // the days of the world with their sunrise and sunset. null: the days pass too fast for that, or day and night
-  // are switched off. Then the sun goes to noon and stays there.
+  // timeOfDay: the time of day (0 = sunrise, 1 = the next sunrise), if the picture is to show day and night
+  // with sunrise and sunset. null: the days pass too fast for that, or day and night are switched off.
+  // Then the sun goes to noon and stays there.
   pass(ms: number, running: boolean, timeOfDay: number | null): void {
     const before = this.skyAt;
     const wanted = timeOfDay ?? NOON;

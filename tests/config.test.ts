@@ -45,7 +45,9 @@ test('the mutation lever goes up to 1', () => {
   expect(lever.def).toBe(0.05);
 });
 
-// The page says "day" for one tick. A hint that says "tick" would be a word the page never explains.
-test('the hints of the levers say "day", the word of the page', () => {
-  for (const lever of LEVERS) expect(lever.hint, lever.name).not.toMatch(/\btick/i);
+// The tick is the unit of the page, since the owner asked for a time system in ticks (2026-12-25).
+// Before that the page called a tick a day. A hint that still says "day" would name a unit the page no longer has.
+test('the hints of the levers say "tick", the word of the page', () => {
+  for (const lever of LEVERS) expect(lever.hint, lever.name).not.toMatch(/\bdays?\b/i);
+  expect(LEVERS.filter(l => /\btick/.test(l.hint)).length).toBeGreaterThanOrEqual(4);
 });

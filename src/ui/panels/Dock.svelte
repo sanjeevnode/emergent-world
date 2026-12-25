@@ -16,13 +16,13 @@
       <svg class="solid" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.play} /></svg>
     </button>
   {/if}
-  <button class="ib" aria-label="One day" title="One day" onclick={stepOnce}>
+  <button class="ib" aria-label="One tick" title="One tick" onclick={stepOnce}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.step} /></svg>
   </button>
   <span class="sep"></span>
 
   <!-- The speed: a slider with one stop for each entry of SPEEDS. The word over it is the name of the stop.
-       What the stop means in real time shows when the pointer rests on it. -->
+       What the stop means in real time (1 second = so many ticks) stands in the title card. -->
   <div class="speed" title="{speed.label}: {speed.says}">
     <p class="says">{speed.label}</p>
     <input

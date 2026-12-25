@@ -1,68 +1,60 @@
-// The speed of the page, said in time of the world for each second of real time.
+// The time system of the page. The tick is the unit for everything:
+// the speed is said as real seconds to ticks, and the sun of the picture takes a fixed number of ticks for a day and a night.
 
 import { expect, test } from 'vitest';
-import { FIXED } from '../src/engine/config.ts';
-import { SPEEDS, START_SPEED, STEP_SECONDS, rateText, showsDays, stepShare } from '../src/ui/pace.ts';
+import { DAY_TICKS, SPEEDS, START_SPEED, dayPart, rateText, showsDays } from '../src/ui/pace.ts';
 
 const stop = (label: string) => SPEEDS.find(s => s.label === label)!;
 
-test('the stops of the speed slider go from slow to fast, and the last one has no limit', () => {
-  for (let k = 1; k < SPEEDS.length; k++) expect(SPEEDS[k].daysPerSecond, SPEEDS[k].label).toBeGreaterThan(SPEEDS[k - 1].daysPerSecond);
-  expect(SPEEDS[SPEEDS.length - 1].daysPerSecond).toBe(Infinity);
-  for (const speed of SPEEDS) expect(speed.says.length, speed.label).toBeGreaterThan(5);
-});
-
-// The owner asked for the plain names on the page ("Slow", "Normal", "Fast", "Max"), not for a sentence.
-// One stop was added below "Slow": only there is a day long enough to show its sunrise and its sunset.
-test('the stops have plain names, and the page starts at "Normal"', () => {
-  expect(SPEEDS.map(s => s.label)).toEqual(['Very slow', 'Slow', 'Normal', 'Fast', 'Max']);
+// The owner asked for exactly these four names, and for a speed that is defined as real time to ticks.
+test('the speed slider has the four stops Slow, Normal, Fast and Max, and the page starts at Normal', () => {
+  expect(SPEEDS.map(s => s.label)).toEqual(['Slow', 'Normal', 'Fast', 'Max']);
   expect(SPEEDS[START_SPEED].label).toBe('Normal');
 });
 
-// One tick is one day, so "1 second is 1 year" has to mean as many ticks as the engine's year has.
-test('a stop that names a year or a month means the year and the month of the engine', () => {
-  const says = (text: string) => SPEEDS.find(s => s.says === text)!;
-  expect(says('1 day takes 10 seconds').daysPerSecond).toBe(0.1);
-  expect(says('1 second is 1 day').daysPerSecond).toBe(1);
-  expect(says('1 second is 1 week').daysPerSecond).toBe(7);
-  expect(says('1 second is 1 month').daysPerSecond).toBe(FIXED.yearLength / 12);
-  expect(stop('Very slow').says).toBe('1 day takes 10 seconds');
-  expect(stop('Slow').says).toBe('1 second is 1 day');
-  expect(stop('Normal').says).toBe('1 second is 1 week');
-  expect(stop('Fast').says).toBe('1 second is 1 month');
+test('each stop is a number of ticks in one second of real time, and says so', () => {
+  expect(SPEEDS.map(s => s.ticksPerSecond)).toEqual([1, 7, 30, Infinity]);
+  expect(stop('Slow').says).toBe('1 second = 1 tick');
+  expect(stop('Normal').says).toBe('1 second = 7 ticks');
+  expect(stop('Fast').says).toBe('1 second = 30 ticks');
+  expect(stop('Max').says).toBe('as many ticks as this computer can');
+  // the owner asked for 5 to 10 ticks in a second at the usual speed
+  expect(stop('Normal').ticksPerSecond).toBeGreaterThanOrEqual(5);
+  expect(stop('Normal').ticksPerSecond).toBeLessThanOrEqual(10);
 });
 
-test('a day is shown with its sunrise and sunset only when it lasts 2 seconds or more on the screen', () => {
-  expect(showsDays(0.1)).toBe(true);        // 1 day takes 10 seconds
-  expect(showsDays(0.5)).toBe(true);        // 1 day takes 2 seconds
-  expect(showsDays(1)).toBe(false);         // light and dark once each second would be a flicker, not a day
-  expect(showsDays(360)).toBe(false);
+// The title card always says how real time and ticks stand to each other.
+test('the title card says how many ticks one second is', () => {
+  // the world stands still, or it keeps up with the stop: what the stop means
+  expect(rateText(stop('Normal'), false, false, 0)).toBe('1 second = 7 ticks');
+  expect(rateText(stop('Normal'), true, false, 7)).toBe('1 second = 7 ticks');
+  expect(rateText(stop('Slow'), true, false, 1)).toBe('1 second = 1 tick');
+  expect(rateText(stop('Max'), false, false, 0)).toBe('as many ticks as this computer can');
+  // the computer cannot keep up, or the stop is Max: what it really reaches
+  expect(rateText(stop('Fast'), true, true, 21.4)).toBe('1 second = 21 ticks');
+  expect(rateText(stop('Max'), true, false, 212.4)).toBe('1 second = 212 ticks');
+  expect(rateText(stop('Max'), true, false, 2345.6)).toBe('1 second = 2,346 ticks');
+  expect(rateText(stop('Max'), true, false, 4.26)).toBe('1 second = 4.3 ticks');
+  expect(rateText(stop('Max'), true, false, 1)).toBe('1 second = 1 tick');
+  expect(rateText(stop('Max'), true, false, 0)).toBe('as many ticks as this computer can');     // nothing is measured yet
+});
+
+// Day and night are only in the picture. One day and one night together take 24 ticks: one tick is like one hour for the sun.
+test('one day and night of the picture takes 24 ticks', () => {
+  expect(DAY_TICKS).toBe(24);
+  expect(dayPart(0, 0)).toBe(0);                         // the first tick of a day
+  expect(dayPart(12, 0)).toBeCloseTo(0.5, 12);           // half a day later
+  expect(dayPart(6, 0.5)).toBeCloseTo(6.5 / 24, 12);     // half way through the seventh tick
+  expect(dayPart(24, 0)).toBe(0);                        // the next day begins
+  expect(dayPart(24 * 15 + 3, 0)).toBeCloseTo(3 / 24, 12);
+  expect(dayPart(23, 1)).toBeCloseTo(1, 12);             // the very end of a day
+});
+
+test('the picture shows day and night only when a day lasts 2 seconds or more on the screen', () => {
+  expect(showsDays(1)).toBe(true);          // Slow: a day takes 24 seconds
+  expect(showsDays(7)).toBe(true);          // Normal: a day takes about three and a half seconds
+  expect(showsDays(12)).toBe(true);         // a day of exactly 2 seconds
+  expect(showsDays(30)).toBe(false);        // Fast: light and dark more than once a second would be a flicker
   expect(showsDays(Infinity)).toBe(false);
-  // the slowest stop is there to watch single days, and it is the only one
-  expect(SPEEDS.map(s => showsDays(s.daysPerSecond))).toEqual([true, false, false, false, false]);
-});
-
-// A creature takes its step at the start of the day, in about a second. It does not float for a whole slow day.
-test('at a slow speed a step is over after a second, at a fast speed it fills the day', () => {
-  expect(STEP_SECONDS).toBe(1);
-  expect(stepShare(0.05, 0.1)).toBeCloseTo(0.5, 12);     // half a second into a day of 10 seconds: half of the step
-  expect(stepShare(0.1, 0.1)).toBeCloseTo(1, 12);
-  expect(stepShare(0.7, 0.1)).toBe(1);                   // the rest of the day it stands where it went
-  expect(stepShare(0.3, 1)).toBeCloseTo(0.3, 12);        // one day each second: the step takes the whole day
-  expect(stepShare(0.3, 30)).toBeCloseTo(0.3, 12);
-  expect(stepShare(1, Infinity)).toBe(1);
-});
-
-// The title card ends its line "... days since the start" with this, while the world runs.
-test('the title card says how many days pass in each second', () => {
-  expect(rateText(stop('Normal'), false, 7)).toBe('7 each second');
-  expect(rateText(stop('Slow'), false, 1)).toBe('1 each second');
-  expect(rateText(stop('Fast'), false, 30)).toBe('30 each second');
-  expect(rateText(stop('Very slow'), false, 0)).toBe('1 every 10 seconds');
-  // the computer cannot keep up, or the stop is "Max": what it really reaches
-  expect(rateText(stop('Fast'), true, 21.4)).toBe('21 each second');
-  expect(rateText(stop('Max'), false, 212.4)).toBe('212 each second');
-  expect(rateText(stop('Max'), false, 2345.6)).toBe('2,346 each second');
-  expect(rateText(stop('Max'), false, 4.26)).toBe('4.3 each second');
-  expect(rateText(stop('Max'), false, 0)).toBe('');                     // nothing is measured yet
+  expect(SPEEDS.map(s => showsDays(s.ticksPerSecond))).toEqual([true, true, false, false]);
 });

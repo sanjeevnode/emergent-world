@@ -12,7 +12,7 @@ import { stepWorld } from '../engine/step.ts';
 import { createWorld } from '../engine/world.ts';
 import type { World } from '../engine/world.ts';
 import { thin } from './chart.ts';
-import { SPEEDS, START_SPEED, stepShare } from './pace.ts';
+import { SPEEDS, START_SPEED } from './pace.ts';
 
 // The longest time one frame may spend on ticks, in milliseconds.
 // At Max the page gives up smoothness to run more ticks: it draws about 20 pictures each second
@@ -51,8 +51,8 @@ export const sim = $state({
   tick: 0,
   year: 0,
   wet: false,            // true in the wet half of the year
-  daysPerSecond: 0,      // measured: the days (ticks) that really ran in each of the last seconds
-  behind: false,         // true when the computer cannot run as many days as the speed asks for
+  ticksPerSecond: 0,     // measured: the ticks that really ran in each of the last seconds
+  behind: false,         // true when the computer cannot run as many ticks as the speed asks for
   worldVersion: 0,       // goes up by one for each new world, so the page knows it has to rebuild the island
   people: 0,
   grazers: 0,
@@ -61,7 +61,10 @@ export const sim = $state({
   lastRecord: 0,         // tick of the newest record of the measurements. The charts redraw when it changes.
   showCharts: false,
   showControls: false,
-  dayNight: true,        // the picture shows day and night (at a speed where a day is long enough to see)
+  // The picture shows day and night (at a speed where a day is long enough to see).
+  // Someone who has asked their system for less motion starts without them: at the usual speed the light would
+  // change every few seconds. The switch in the group "Sky" turns them on.
+  dayNight: !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches),
   levers: defaultSettings(),   // what the sliders show. A new world starts with these values.
   droughtLeft: 0,        // ticks until the drought ends, 0 if there is none
   plagueLeft: 0,
@@ -113,7 +116,7 @@ function forgetSpeed(): void {
   ranIn.length = lostIn.length = msIn.length = 0;
   ranSince = lostSince = 0;
   measuredAt = performance.now();
-  sim.daysPerSecond = 0;
+  sim.ticksPerSecond = 0;
   sim.behind = false;
 }
 
@@ -156,9 +159,9 @@ export function selected(): number {
   return selectedSlot;
 }
 
-// The part of the running day that has passed, 0 to 1. The picture sets the sun by it.
+// The part of the next tick that has already passed on the screen, 0 to 1. The picture sets the sun by it.
 // It keeps its value while the world stands still and when the speed changes, so the time of day never jumps.
-export function dayShare(): number {
+export function tickShare(): number {
   return owed < 1 ? owed : 1;
 }
 
@@ -169,10 +172,10 @@ export function setSpeed(i: number): void {
 
 // Runs the ticks that are due. The page calls it once for each frame.
 // ms: time since the last frame. The page never passes more than 100, so a tab that was hidden does not try to catch up.
-// Returns how much of the creatures' last step the picture should show (0 to 1). It slides them smoothly by it.
+// Returns the part of the next tick that has already passed (0 to 1). The picture uses it to slide creatures smoothly.
 export function advance(ms: number): number {
   if (!world || !sim.playing) return 1;
-  const speed = SPEEDS[sim.speed].daysPerSecond;       // one tick is one day
+  const speed = SPEEDS[sim.speed].ticksPerSecond;
   const started = performance.now();
 
   if (speed === Infinity) {
@@ -182,7 +185,7 @@ export function advance(ms: number): number {
   owed += ms * speed / 1000;
   while (owed >= 1 && performance.now() - started < FRAME_MS) { stepWorld(world); owed -= 1; ranSince++; }
   if (owed > 1) { lostSince += owed - 1; owed = 1; }      // the machine cannot keep up: drop the rest instead of piling it up
-  return stepShare(owed, speed);
+  return owed;
 }
 
 // Copies the numbers of the world into `sim`, a few times each second. The page calls it once for each frame.
@@ -194,7 +197,7 @@ export function refresh(now: number): void {
   measuredAt = now;
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
   const ran = sum(ranIn), lost = sum(lostIn);
-  sim.daysPerSecond = ran * 1000 / sum(msIn);
+  sim.ticksPerSecond = ran * 1000 / sum(msIn);
   sim.behind = lost > 0.1 * (ran + lost);
   showNumbers();
 }

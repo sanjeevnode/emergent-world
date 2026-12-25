@@ -6,7 +6,7 @@
 
   const it = $derived(sim.inspected);
   const title = (name: string) => name[0].toUpperCase() + name.slice(1);
-  const years = (ticks: number) => (ticks / FIXED.yearLength).toFixed(1);
+  const count = (ticks: number) => Math.floor(ticks).toLocaleString('en');
 </script>
 
 {#if it}
@@ -18,7 +18,7 @@
       </button>
     </header>
     <p class="quiet num">
-      {years(it.age)} years old, can reach {years(it.lifespan)}, generation {it.generation}, {it.doing}
+      {count(it.age)} ticks old, can reach {count(it.lifespan)}, generation {it.generation}, {it.doing}
     </p>
     {#if it.sick}
       <p class="sick">Sick. It ages {FIXED.sickAgeing} times as fast, so it will die early.</p>
@@ -62,8 +62,8 @@
 <style>
   #inspector {
     /* under the title card, so that it is clear of the bottom bar and the charts */
-    position: fixed; z-index: 5; left: var(--edge); top: calc(var(--edge) + 112px); width: 452px; max-width: calc(100vw - 32px);
-    max-height: calc(100vh - 204px); overflow-y: auto; padding: 4px 16px 14px;
+    position: fixed; z-index: 5; left: var(--edge); top: calc(var(--edge) + 136px); width: 452px; max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 228px); overflow-y: auto; padding: 4px 16px 14px;
   }
   header { display: flex; align-items: center; justify-content: space-between; margin-right: -12px; }
   .sick { margin-top: 4px; font-size: 13.5px; color: var(--alarm); }

@@ -307,7 +307,7 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
     maybeCopy(w, i, s.bestSkill);
   }
 
-  // one day older, or five if it is sick
+  // one tick older, or five if it is sick
   w.age[i] += w.sick[i] ? FIXED.sickAgeing : 1;
   if (w.energy[i] <= 0) { remove(w, i, STARVED); return; }
   // its own length of life, made longer or shorter by the lever "Life span".

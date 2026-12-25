@@ -65,7 +65,7 @@ function testsPass(files: string[]): boolean {
 }
 
 // Check 10: the measurement that each lever is expected to change, written down before the run.
-// Why it has to be named first: if the check simply took whichever of the 22 measurements differs most,
+// Why it has to be named first: if the check simply took whichever of the 24 measurements differs most,
 // almost any lever would pass by luck.
 // ticks: how long the worlds run. last: the measurement is averaged over this many ticks at the end.
 type Expected = { key: keyof Measurement; ticks?: number; last?: number };
@@ -96,7 +96,11 @@ const LATE = { ticks: 4000, last: 1000 };
 // There "Skill gain" was clear. "Mutation" missed a fourth time, and "Mountains" missed (23.9 grazers born against
 // 17.6, with an overlap). Round 5, the last one allowed: "Mountains" got the row "grazers over the whole run", chosen
 // with seeds 101 to 120, and the check moved on to seeds 91 to 95. "Mutation" has no better row. What the check
-// says on seeds 91 to 95 stands, pass or miss.
+// says on seeds 91 to 95 stands, pass or miss. (It passed: 25 of 25.)
+// Still later on 2026-12-25 the networks got a seventh output, "hurry or rest". On seeds 91 to 95, 24 rows were
+// clear and "Mutation" was not. A fault of the measurement was found with it: a creature that rests does not move
+// and was counted as settled. That was corrected (the ticks of a rest do not count), "Mutation" got the row
+// "hurryShare", chosen with seeds 101 to 120, and the check moved on to seeds 121 to 125.
 // To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {
   rain: { key: 'people' },
@@ -118,15 +122,14 @@ const EXPECTED: Record<LeverName, Expected> = {
   // with short lives almost everybody dies of old age, with long lives hardly anybody does
   lifeSpan: { key: 'old', ...WHOLE_RUN },
   disease: { key: 'sick', ...WHOLE_RUN },
-  // With the largest mutation a child's network is almost a new one. So the habit of staying on a field is not
-  // handed down, and fewer people are settled. It shows after several generations. The share swings inside a run,
-  // so it is averaged over 2,000 ticks, not over 1,000.
-  // (Until the clock of 2026-12-25 this row was "tilledCells" after 1,500 ticks: more fields, early. With the clock
-  // that was no longer clear. Then two rows missed by one run each: the share of settled people in ticks 3,001 to
-  // 4,000 on seeds 51 to 55, and the largest village on seeds 61 to 65. Forty worlds on seeds 101 to 120 then showed
-  // that no measurement parts the two values surely. This row was the steadiest: it was clear for about 4 of 5
-  // ways to pick five worlds against five. So this lever can miss again by luck. See results/notes.md, note F.)
-  mutation: { key: 'settledShare', ticks: 4000, last: 2000 },
+  // With no mutation a child has its parent's habit of pace, and the habit that lasts is to hurry rarely: a hurried
+  // walk costs more for each cell. With the largest mutation a child's network is almost a new one. Its outputs are
+  // extreme, so it hurries always or rests always, and those who always rest starve. So most walks are hurried.
+  // (The rows before this one: fields early in a run, until the clock of 2026-12-25. Then the share of settled people
+  // and the largest village, which each missed by one run, on four sets of seeds, and passed on a fifth. With hurry
+  // and rest the share of settled people no longer differed at all: 0.80 against 0.84 on seeds 91 to 95. The share
+  // of hurried walks was apart in all forty worlds on seeds 101 to 120: 0.05 against 0.85.)
+  mutation: { key: 'hurryShare' },
   huntPeople: { key: 'killed', ...WHOLE_RUN },
   // The animals from outside add to the predators, from the first tick on. Since the clock of 2026-12-25 the predators
   // also live on an island that nobody comes to, but there are fewer of them. Their number swings with their prey,
@@ -287,11 +290,11 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    // Seeds 91 to 95. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
-    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55, 61 to 65, 71 to 75 and 81 to 85 were
-    // used up that way, and 101 to 120 for trying things out.
-    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (121 to 125 are next).
-    const seeds = [91, 92, 93, 94, 95], per = seeds.length;
+    // Seeds 121 to 125. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
+    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55, 61 to 65, 71 to 75, 81 to 85 and
+    // 91 to 95 were used up that way, and 101 to 120 for trying things out.
+    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (131 to 135 are next).
+    const seeds = [121, 122, 123, 124, 125], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);

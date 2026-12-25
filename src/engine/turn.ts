@@ -308,7 +308,7 @@ export function takeTurn(w: World, i: number, s: Senses, out: Float64Array): voi
     w.ledger.living += asleep;
     w.tally.ticks++;
     w.tally.restTicks++;
-    w.still[i]++;
+    // (the ticks of a rest do not count as "staying in one place": `still` is left as it is. See world.ts.)
     w.act[i] = A_REST;
     w.span[i] = FIXED.restTicks;
     w.busy[i] = FIXED.restTicks - 1;
@@ -402,6 +402,6 @@ export function busyTick(w: World, i: number): void {
   w.tally.ticks++;
   if (resting) w.tally.restTicks++;
   if (kind.canWork) w.tally.personTicks++;
-  w.still[i]++;
+  if (!resting) w.still[i]++;
   growOlder(w, i);
 }

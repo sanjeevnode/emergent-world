@@ -255,3 +255,26 @@ test('the measurements say how much of the walking is hurried and how much of th
   expect(measure(rules).hurryShare).toBe(0);
   expect(rules.history.every(m => m.hurryShare === 0 && m.restShare === 0)).toBe(true);
 });
+
+// "Settled" means: it has stayed on its cell for FIXED.settleTicks ticks. A creature that sleeps does not move either,
+// but it does not live from its cell while it sleeps. So the ticks of a rest do not count: they neither add to the
+// time it has stayed, nor end it. (Found on the first run of the checks with rest: worlds full of sleepers looked settled.)
+test('a creature that rests is not counted as staying in one place', () => {
+  const w = flatWorld(8, { regrow: 0 });
+  setPlants(w, 0);
+  const p = spawn(w, PERSON, 3, 3, 100);
+  for (let rest = 0; rest < 8; rest++) {
+    decide(w, p, { [O_PACE]: -1 });
+    for (let t = 1; t < FIXED.restTicks; t++) busyTick(w, p);
+  }
+  expect(w.alive[p]).toBe(1);
+  expect(8 * FIXED.restTicks).toBeGreaterThan(FIXED.settleTicks);      // it has not moved for longer than "settled" asks
+  expect(w.still[p]).toBe(0);
+  expect(measure(w).settledShare).toBe(0);
+  // a farmer that has stayed for long keeps what it has while it sleeps
+  w.still[p] = 30;
+  decide(w, p, { [O_PACE]: -1 });
+  busyTick(w, p);
+  expect(w.still[p]).toBe(30);
+  expect(measure(w).settledShare).toBe(1);
+});

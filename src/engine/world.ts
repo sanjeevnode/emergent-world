@@ -86,7 +86,7 @@ export type World = {
   headY: Int8Array;
   movedX: Int8Array;          // its move in the turn it is in. The page slides the picture along it.
   movedY: Int8Array;
-  still: Int32Array;          // ticks since it last moved
+  still: Int32Array;          // ticks since it last moved, not counting the ticks in which it rested
   worked: Uint8Array;         // 1 if it worked the land in the turn it is in
   // its clock (see clock.ts)
   busy: Uint8Array;           // ticks that its turn still lasts after the tick that runs. 0: it decides in its next tick.

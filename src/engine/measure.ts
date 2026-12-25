@@ -21,7 +21,7 @@ export type Measurement = {
   deathsPredators: number;
   villages: number;
   largestVillage: number;
-  settledShare: number;      // share of the people who have not moved for FIXED.settleTicks ticks
+  settledShare: number;      // share of the people who have not moved for FIXED.settleTicks ticks (ticks of rest are not counted)
   workShare: number;         // share of the people's ticks that were spent working the land
   hurryShare: number;        // share of all walks, of all creatures, that were made in a hurry
   restShare: number;         // share of all ticks, of all creatures, that were spent resting

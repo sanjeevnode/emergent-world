@@ -1,11 +1,9 @@
 <script lang="ts">
   import { ICONS } from '../icons.ts';
-  import { SPEEDS, speedText } from '../pace.ts';
+  import { SPEEDS } from '../pace.ts';
   import { pause, play, setSpeed, sim, stepOnce } from '../sim.svelte.ts';
 
   const speed = $derived(SPEEDS[sim.speed]);
-  // what one second of real time is in the world right now
-  const says = $derived(speedText(speed, sim.playing, sim.behind, sim.daysPerSecond));
 </script>
 
 <nav id="dock" class="panel" aria-label="Time">
@@ -23,12 +21,13 @@
   </button>
   <span class="sep"></span>
 
-  <!-- The speed: a slider with one stop for each entry of SPEEDS. The line over it says the stop in real time. -->
-  <div class="speed" title="Speed: how much time of the world passes in one second">
-    <p class="says num">{says}</p>
+  <!-- The speed: a slider with one stop for each entry of SPEEDS. The word over it is the name of the stop.
+       What the stop means in real time shows when the pointer rests on it. -->
+  <div class="speed" title="{speed.label}: {speed.says}">
+    <p class="says">{speed.label}</p>
     <input
       type="range" min="0" max={SPEEDS.length - 1} step="1" value={sim.speed}
-      aria-label="Speed" aria-valuetext={speed.says}
+      aria-label="Speed" aria-valuetext="{speed.label}: {speed.says}"
       oninput={e => setSpeed(Number(e.currentTarget.value))}
     />
     <div class="stops" aria-hidden="true">
@@ -54,8 +53,8 @@
     position: fixed; z-index: 5; left: 50%; bottom: var(--edge); transform: translateX(-50%);
     display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100vw - 32px);
   }
-  .speed { width: 216px; min-width: 120px; flex: 0 1 auto; padding: 0 8px; display: grid; }
-  .says { font-size: 12.5px; line-height: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .speed { width: 176px; min-width: 110px; flex: 0 1 auto; padding: 0 8px; display: grid; }
+  .says { font-size: 13.5px; line-height: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .speed input { height: 20px; }
   /* one small mark under the line for each stop. The marks stand where the middle of the block stands. */
   .stops { display: flex; justify-content: space-between; padding: 0 4px; height: 5px; margin-top: -3px; pointer-events: none; }

@@ -32,18 +32,17 @@ Words that come up often:
 
 Nothing else moves the world. There is no script that says what should happen in year 20.
 
-**The speed.** The slider at the bottom of the page sets how many ticks run in one second of real time. One tick is one day, so each of its six stops can be said in time of the world:
+**The speed.** The slider at the bottom of the page sets how many ticks run in one second of real time. It has five stops. One tick is one day, so each stop can also be said in time of the world:
 
-| Stop | Ticks in one second |
-|---|---|
-| 1 day takes 10 seconds | one tick every 10 seconds |
-| 1 second is 1 day | 1 |
-| 1 second is 1 week | 7. The page starts with this one. |
-| 1 second is 1 month | 30 |
-| 1 second is 1 year | 360 |
-| Max | as many as the computer can do |
+| Stop | Ticks in one second | In time of the world |
+|---|---|---|
+| Very slow | one tick every 10 seconds | 1 day takes 10 seconds |
+| Slow | 1 | 1 second is 1 day |
+| Normal | 7. The page starts with this one. | 1 second is 1 week |
+| Fast | 30 | 1 second is 1 month |
+| Max | as many as the computer can do | |
 
-A computer cannot always run as many ticks as the stop asks for, above all when the world is full. Then the line over the slider says what one second really is, for example "1 second is 212 days, not 1 year". At "Max" it always says what the computer reaches.
+While the world runs, the last line of the title card says how many days pass in each second. A computer cannot always run as many ticks as the stop asks for, above all when the world is full. Then the title card says what the computer really reaches, and at "Max" it always does. When the pointer rests on the slider, a small note says what the stop means in time of the world.
 
 **In the code.** `src/engine/step.ts`, function `stepWorld`. It is about 30 lines and calls the other parts. The stops of the speed are the table `SPEEDS` in `src/ui/pace.ts`, and `advance` in `src/ui/sim.svelte.ts` runs the ticks that are due.
 
@@ -119,7 +118,7 @@ A birth is a split: the child gets half of the energy and half of the store, and
 
 **In the code.** `src/engine/turn.ts`. `takeTurn` is the whole turn. Each rule is its own small function: `walk`, `work`, `eatPlants`, `hunt`, `settle` (paying), `split`.
 
-**Try it.** Move the speed slider to "1 second is 1 day", zoom in and follow one person with a click.
+**Try it.** Set the speed to "Slow", zoom in and follow one person with a click.
 
 **Measured.** No energy comes from nothing. The program keeps books of every bit of energy that is eaten, spent, lost or handed down. After 2,000 ticks the books and the creatures agree to one part in a billion (check 2, `ledger.test.ts`).
 
@@ -199,7 +198,7 @@ Staying in one place is not a rule. On good land it is worth staying: a family t
 
 **In the code.** `work` in `src/engine/turn.ts`. The growth and the fading are in `growLand` in `src/engine/land.ts`.
 
-**Try it.** Let the default world run to about year 10 (at the speed "1 second is 1 month" that takes two minutes). Then set "Farming gain" to 0. The fields no longer give more food than wild land, the villages die, and the survivors go back to wandering. Or set "Soil wear" to its highest value: a field then ruins its soil within a year, and almost all fields disappear.
+**Try it.** Let the default world run to about year 10 (at the speed "Fast" that takes two minutes). Then set "Farming gain" to 0. The fields no longer give more food than wild land, the villages die, and the survivors go back to wandering. Or set "Soil wear" to its highest value: a field then ruins its soil within a year, and almost all fields disappear.
 
 **Measured.** In the default world, 37% of the people are settled at tick 10,000, and there are about 1,400 people. With farming gain 0 nobody is settled, and the people almost die out: next to grazers and predators, wild plants alone do not feed them (check 5). In a world without animals the numbers are 41% settled and about 600 people with farming, and about 190 wandering people without it. So the world with animals has more people. One likely reason is that people also eat grazers. This was not tested.
 
@@ -352,7 +351,7 @@ It also saves the numbers of every run as CSV files in `results/`.
 
 **Day and night are only for the eye, but they follow the days of the world.** The rules of the world do not know them: one tick is one whole day, so the rules have no morning and no night. The picture adds the light. A day of the world starts in the early morning, a little after sunrise. The sun goes over the island and sets after about two thirds of the day. The night lasts until the next sunrise, and then the next tick runs.
 
-You see this at the slowest speed, "1 day takes 10 seconds". At the faster speeds a day lasts one second or less. Light and dark in that time would be a flicker, so there the light stays at noon. The switch "Day and night" in the group "Sky" of the panel "Controls" turns day and night off. If your system is set to "less motion", the sun keeps its place and only the light changes, and the clouds stand still.
+You see this at the speed "Very slow", where one day takes 10 seconds. At the other speeds a day lasts one second or less. Light and dark in that time would be a flicker, so there the light stays at noon. The switch "Day and night" in the group "Sky" of the panel "Controls" turns day and night off. If your system is set to "less motion", the sun keeps its place and only the light changes, and the clouds stand still.
 
 The engine moves a creature from cell to cell in one jump. The picture makes that look natural with a little mathematics:
 

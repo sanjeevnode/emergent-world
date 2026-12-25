@@ -342,7 +342,7 @@ What the reference looks like, and what this program takes from it:
 | Tag with a name and a number | one village of the village measurement (section 10) and its number of people. The name is made from the village's place on the map. |
 | Clouds, and their shadows on the land | rain now. Normal rain gives half of the 14 clouds, no rain gives none. Zoomed in, the clouds fade so that they do not hide the creatures. |
 
-**Day and night (added on 2026-12-24, changed on 2026-12-25, you asked for both) are only for the eye.** The rules do not know day and night: one tick is a whole day. The picture ties them to the days of the world: a day starts in the early morning, the sun sets after about two thirds of it, and the night lasts until the next sunrise. The windows of the huts are lit at night. This shows at the slowest speed, where one day takes 10 seconds. At the faster speeds a day is too short to show, and the light stays at noon. A switch in the panel "Controls" turns day and night off. With the system setting "less motion" the sun keeps its place, only the light changes, and the clouds stand still. (First version: a day and a night took 2 minutes of real time at every speed, so the sun did not follow the days of the world.)
+**Day and night (added on 2026-12-24, changed on 2026-12-25, you asked for both) are only for the eye.** The rules do not know day and night: one tick is a whole day. The picture ties them to the days of the world: a day starts in the early morning, the sun sets after about two thirds of it, and the night lasts until the next sunrise. The windows of the huts are lit at night. This shows at the speed "Very slow", where one day takes 10 seconds. At the other speeds a day is too short to show, and the light stays at noon. A switch in the panel "Controls" turns day and night off. With the system setting "less motion" the sun keeps its place, only the light changes, and the clouds stand still. (First version: a day and a night took 2 minutes of real time at every speed, so the sun did not follow the days of the world.)
 
 **Layout.** The island fills the window. Paper panels float over it:
 
@@ -367,7 +367,7 @@ What the reference looks like, and what this program takes from it:
 - Click a creature to inspect it. The creature panel shows its 13 senses and 6 drives as small bars.
 - The panel "Controls" and the chart panel open and close with buttons in the bottom bar. "Controls" holds everything that steers the world, in groups that open and close: New world (the seed, the button, the levers of the map and the start), Events, Climate, Land, People, Life, and Sky (the switch for day and night). Until 2026-12-25 the panel was called "Levers", and the seed and "New world" were in the title card.
 
-Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do). Since 2026-12-25 the speed is a slider with six stops, and each stop is said in real time: 1 day takes 10 seconds, 1 second is 1 day, 1 week, 1 month, 1 year, and Max. (First version: four buttons, Slow, Normal, Fast and Max, with 3, 12 and 60 ticks each second.)
+Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do). Since 2026-12-25 the speed is a slider with five stops: Very slow (1 day takes 10 seconds), Slow (1 second is 1 day), Normal (1 second is 1 week), Fast (1 second is 1 month) and Max. (First version: four buttons, Slow, Normal, Fast and Max, with 3, 12 and 60 ticks each second.)
 
 **Compare command:**
 

@@ -144,7 +144,7 @@
           <button class="ib word" aria-pressed={sim.dayNight} onclick={() => (sim.dayNight = true)}>on</button>
         </div>
         <p class="hint">
-          The sun rises and sets once in each day of the world. You see it at the slowest speed, where {SPEEDS[0].says}.
+          The sun rises and sets once in each day of the world. You see it at the speed "{SPEEDS[0].label}", where {SPEEDS[0].says}.
           At the faster speeds a day is too short to show, and the light stays at noon.
           Only the picture changes: the rules of the world do not know day and night.
         </p>

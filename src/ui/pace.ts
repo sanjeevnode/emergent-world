@@ -4,19 +4,20 @@
 import { FIXED } from '../engine/config.ts';
 
 export type Speed = {
-  label: string;           // the short name of the stop on the slider
-  says: string;            // the same as a sentence, in real time
+  label: string;           // the name of the stop, as the page shows it
+  says: string;            // what the stop means in real time. The page shows it when the pointer rests on the slider.
   daysPerSecond: number;   // days of the world in one second. Infinity: as many as the computer manages.
 };
 
 // The stops of the speed slider, from slow to fast.
+// The page shows the plain names: the owner asked for them. One stop was added below "Slow", because only there
+// a day is long enough to show its sunrise and its sunset (see showsDays).
 // A month is a twelfth of the engine's year (30 days), so that the stops stay true if the year is ever changed.
 export const SPEEDS: Speed[] = [
-  { label: 'Day by day', says: '1 day takes 10 seconds', daysPerSecond: 0.1 },
-  { label: '1 day', says: '1 second is 1 day', daysPerSecond: 1 },
-  { label: '1 week', says: '1 second is 1 week', daysPerSecond: 7 },
-  { label: '1 month', says: '1 second is 1 month', daysPerSecond: FIXED.yearLength / 12 },
-  { label: '1 year', says: '1 second is 1 year', daysPerSecond: FIXED.yearLength },
+  { label: 'Very slow', says: '1 day takes 10 seconds', daysPerSecond: 0.1 },
+  { label: 'Slow', says: '1 second is 1 day', daysPerSecond: 1 },
+  { label: 'Normal', says: '1 second is 1 week', daysPerSecond: 7 },
+  { label: 'Fast', says: '1 second is 1 month', daysPerSecond: FIXED.yearLength / 12 },
   { label: 'Max', says: 'as fast as this computer can', daysPerSecond: Infinity },
 ];
 
@@ -35,24 +36,19 @@ export function showsDays(daysPerSecond: number): boolean {
 // Why: at a slow speed it would otherwise float through the air for the whole day.
 export const STEP_SECONDS = 1;
 
-// A number of days in words: "212 days", "1 day", "5.6 years".
-export function span(days: number): string {
-  if (days >= FIXED.yearLength) {
-    const years = (days / FIXED.yearLength).toFixed(1);
-    return years === '1.0' ? '1 year' : years + ' years';
+// How fast the days pass right now, for the line "... days since the start" of the title card:
+// "7 each second", or "1 every 10 seconds" at the slowest stop.
+// measured: the days that really ran in each of the last seconds. behind: true when the computer cannot run
+// as many days as the stop asks for. Then, and at "Max", the line says what the computer reaches.
+// It is empty when there is nothing to say yet.
+export function rateText(speed: Speed, behind: boolean, measured: number): string {
+  if (speed.daysPerSecond === Infinity || behind) {
+    if (measured <= 0) return '';
+    const days = measured >= 10 ? Math.round(measured).toLocaleString('en') : String(Math.round(measured * 10) / 10);
+    return days + ' each second';
   }
-  const text = days >= 10 ? days.toFixed(0) : String(Number(days.toFixed(1)));
-  return text === '1' ? '1 day' : text + ' days';
-}
-
-// The line at the speed slider: what one second of real time is in the world right now.
-// playing: false while the world stands still. measured: the days that really ran in each of the last seconds.
-// behind: true when the computer cannot run as many days as the stop asks for.
-export function speedText(speed: Speed, playing: boolean, behind: boolean, measured: number): string {
-  if (!playing || measured <= 0) return speed.says;
-  if (speed.daysPerSecond === Infinity) return '1 second is ' + span(measured);
-  if (behind) return '1 second is ' + span(measured) + ', not ' + speed.label;
-  return speed.says;
+  if (speed.daysPerSecond >= 1) return speed.daysPerSecond + ' each second';
+  return '1 every ' + Math.round(1 / speed.daysPerSecond) + ' seconds';
 }
 
 // How much of a creature's step is done. dayShare: the part of the running day that has passed, 0 to 1.

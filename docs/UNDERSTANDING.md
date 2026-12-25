@@ -18,7 +18,7 @@ Words that come up often:
 | creature | A person, a grazer or a predator. One person stands for one family group. |
 | seed | A number that fixes all chance. The same seed gives the same world and the same history. |
 | lever | A number of the world that you can change. The page shows the levers as sliders in the panel "Controls". Most levers change the world while it runs. The levers under "Map" and "Start" are used when you press "New world". |
-| weight | One number inside a creature's brain. A brain has 246 of them. |
+| weight | One number inside a creature's brain. A brain has 259 of them. |
 
 ## 1. One tick of the world
 
@@ -55,6 +55,8 @@ Nothing else moves the world. There is no script that says what should happen in
 | Working the field | 3 ticks in one go | | |
 | An attack | 1 tick | | 1 tick |
 | Building a bridge | 10 ticks | | |
+| A walk in a hurry | 2 cells in 2 ticks | 2 cells in 1 tick | 4 cells in 1 tick |
+| A rest | 4 ticks | 4 ticks | 4 ticks |
 
 Some lengths follow from the numbers of the world: a person with no food at all lasts about 100 ticks, and a person lives about 900 ticks. The page shows all of this in one table, in the group "Time" of the panel "Controls". Its numbers are read from the tables of the engine, so it cannot go out of date. Real time is not part of the world at all. It comes in only through the speed.
 
@@ -73,7 +75,7 @@ The last line of the title card always says how real time and ticks stand to eac
 
 **Try it.** Press the "One tick" button (the triangle with a bar) a few times and watch the title card. Each press is one tick: "tick 1" becomes "tick 2", and the line below counts the ticks since the start. Then open "Controls" and the group "Time", and read how long each thing takes.
 
-**Measured.** The engine runs 312 to 351 ticks each second with about 2,900 creatures in Node, on the cloud machine that ran the checks on 2026-12-25 (check 11). That is about three times as fast as before the clock of that day (110 to 122 on the same machine): a creature that is busy does not look around, and looking around is the largest part of the work. That machine is shared, so its speed moves from minute to minute. On your laptop it was about 150 when the laptop was cool, and about 45 after an hour of full load, because a hot laptop slows itself down. The two laptop numbers are from the build, on older rules (note H).
+**Measured.** The engine runs 249 to 366 ticks each second, most often about 335, with about 2,900 creatures in Node, on the cloud machine that ran the checks on 2026-12-25 (check 11). That is about three times as fast as before the clock of that day (110 to 122 on the same machine): a creature that is busy does not look around, and looking around is the largest part of the work. That machine is shared, so its speed moves from minute to minute. On your laptop it was about 150 when the laptop was cool, and about 45 after an hour of full load, because a hot laptop slows itself down. The two laptop numbers are from the build, on older rules (note H).
 
 ## 2. Chance with a seed
 
@@ -149,11 +151,19 @@ Each cell also keeps a chain of the creatures that stand on it. So "who is near 
 2. **A meal** of the plants on the cell where it then stands: one bite for each tick, up to what is there, up to what it can hold, and for no more ticks than a meal of its kind can last.
 3. **An attack**, if it eats meat, has room for more food, and prey that it can beat is on its own cell or a neighbour cell (section 15). If the attack kills, it eats the kill.
 
-The turn takes as many ticks as its parts together (section 1 has the lengths). A grazer that walks one cell and eats a full meal is busy for 1 + 3 = 4 ticks. A person that works its field and eats a full meal is busy for 3 + 2 = 5 ticks. A turn with none of the three parts takes one tick: the creature waits and decides again.
+The turn takes as many ticks as its parts together (section 1 has the lengths). A grazer that walks one cell and eats a full meal is busy for 1 + 3 = 4 ticks. A person that works its field and eats a full meal is busy for 3 + 2 = 5 ticks. A turn with none of the three parts takes one tick: the creature waits and decides again. (A fourth kind of turn, the rest, is described below.)
 
 Everything of a turn happens in its first tick: the creature stands on the new cell at once, the whole meal is taken at once, and the work is done at once. It also pays for all of it in that tick (each step, the work, the attack). For the other ticks of the turn it is **busy**. A busy creature does not look around and does not decide. It cannot flee, either. It only lives: in every tick it pays for living, eats from its store if it is hungry (people), and gets older. When the turn is over, it senses and decides again.
 
 In every tick, busy or not, a creature **dies** if its energy is gone or if it is too old. At the end of the first tick of a turn it **splits** in two if it has enough energy. A birth is a split: the child gets half of the energy and half of the store, and a copy of the brain with small changes. The child is free: it decides in its first tick.
+
+**Pace: hurry and rest.** The network also chooses how fast its creature lives. Its seventh output says it:
+
+- **Far above 0 (more than 0.5): it hurries.** Its walk goes twice as far in the same ticks: a person 2 cells in 2 ticks, a grazer 2 cells in 1 tick, a predator 4 cells in 1 tick. The walk costs twice as much: each step, and the living of the ticks of the walk. So a cell costs more energy in a hurry than at a walk. Only the walk is hurried. A meal, work and an attack take as long as always.
+- **Far below 0 (less than -0.5): it rests.** The whole turn is a rest: 4 ticks of sleep, in which living costs a quarter of what it costs awake. A creature that rests does not walk, work, eat, attack or learn, and it cannot flee.
+- **In between:** neither. Everything is as described above.
+
+Nobody tells a creature when to hurry or when to rest. The output comes from the same network as the drives, so it can depend on everything the creature senses: its energy, the food around it, who is near, the season. Each first creature of a world has its own random habit, as with work. A habit that pays is handed down. The fixed rules of `rules` mode neither hurry nor rest.
 
 Why it is built this way: until 2026-12-25 every creature did a whole turn in every tick. So all of them moved at the same moment and at the same pace, and you found that monotonous. Now each kind lives at its own pace, and each creature in its own rhythm (note K).
 
@@ -165,13 +175,15 @@ A bridge stays for good. Everybody can walk over it, grazers and predators too, 
 
 No rule says where a bridge is useful. A bridge appears where somebody with food to spare wanted to go.
 
-**In the code.** `src/engine/turn.ts`. `takeTurn` is the first tick of a turn, and `busyTick` is a tick of a creature that is busy. Each rule is its own small function: `walk`, `buildBridge`, `work`, `eatPlants`, `hunt`, `settle` (paying), `split`. `src/engine/clock.ts` says how a turn is put together and how long a meal takes (`mealTicks`), and it answers the page's question what a creature is doing now (`doingNow`). `walkable` in `src/engine/creatures.ts` says where a creature can stand.
+**In the code.** `src/engine/turn.ts`. `takeTurn` is the first tick of a turn, and `busyTick` is a tick of a creature that is busy. Each rule is its own small function: `walk`, `buildBridge`, `work`, `eatPlants`, `hunt`, `settle` (paying), `split`. `src/engine/clock.ts` says how a turn is put together and how long a meal takes (`mealTicks`), and it answers the page's question what a creature is doing now (`doingNow`). The pace is read at the top of `takeTurn`: the output is `O_PACE` in `src/engine/brain.ts`, and its numbers are `hurryAbove`, `restBelow`, `hurrySteps`, `hurryCost`, `restTicks` and `restCost` in `FIXED`. `walkable` in `src/engine/creatures.ts` says where a creature can stand.
 
 **Try it.** Set the speed to "Slow", zoom in and follow one person with a click. The line "Now" in the panel says what it is doing and for how many ticks it is still busy. Watch a grazer next to it: it walks a cell in one tick, where the person needs two, and then it eats for up to three ticks. The panel also says how old the person is and which age it can reach. Then let the world run for a year and look along a river for brown boards with a rail: those are bridges. The chart "Villages" counts them with a second line.
 
-**Measured.** In the default world, 40 of 100 creatures begin a turn in a tick, and the others are busy. A turn of a person lasts 3.9 ticks on average, a turn of a grazer 2.3 and a turn of a predator 1.5. A person spends half of its ticks at work, a third eating and a fifth walking. A grazer eats in 57 of 100 ticks and walks in 43. A predator walks in 62, attacks in 22 and eats in 13 (ticks 2,001 to 3,000 on seeds 1 to 3, note K).
+**Measured.** In the default world, 36 of 100 creatures begin a turn in a tick, and the others are busy. A turn of a person lasts 4.0 ticks on average, a turn of a grazer 2.3 and a turn of a predator 1.8. A person spends 55 of 100 ticks at work, 29 eating, 12 walking and 3 resting. A grazer eats in 54, walks in 40 and rests in 5. A predator walks in 52, attacks in 24, eats in 15 and rests in 6 (ticks 2,001 to 3,000 on seeds 1 to 3, notes K and L).
 
-**Measured.** People build bridges, but few. On five seeds the first bridge was built at tick 129, 147, 167, 364 and 4,189, and there were 2 to 6 bridges after 6,000 ticks. Before the clock there were 8 to 13 (note J). With "Life span" at 0.2 the people die out within 2,500 ticks, on 5 of 5 seeds: a life of about 180 ticks is too short to raise the next generation. With 3 there were about 320 people at that time (note F).
+**Measured: do they use their pace with sense?** Rest, yes, a little. Hurry, no. After 10,000 ticks, on ten seeds, people rest about twice as often in the dry season as in the wet one (8 of 100 decisions against 3 to 4), and more often when they see no food (10 to 14 against 6). Hungry grazers rest in 7 to 10 of 100 decisions, full ones almost never. In a drought the creatures rest more than twice as much. Nobody wrote any of that. But the creatures hurry less and less while a world runs (9 to 13 of 100 walks at the start, 3 to 8 after 10,000 ticks), and no kind hurries clearly more in one state than in another. A grazer does not learn to hurry when it sees a hunter: a hurried walk costs more energy for each cell, and here safety lies in the herd, not in speed. I had told you that this might not appear. For rest, one number had to be tuned first: at half the cost of living, as I had named it, resting never paid (note L).
+
+**Measured.** People build bridges, but few. On five seeds the first bridge was built at tick 172, 219, 302, 589 and 2,012, and there were 2 to 8 bridges after 6,000 ticks. Before the clock there were 8 to 13 (note J). With "Life span" at 0.2 the people die out within 2,500 ticks, on 5 of 5 seeds: a life of about 180 ticks is too short to raise the next generation. With 3 there were about 320 people at that time (note F).
 
 **Measured.** No energy comes from nothing. The program keeps books of every bit of energy that is eaten, spent, lost or handed down. After 2,000 ticks the books and the creatures agree to one part in a billion (check 2, `ledger.test.ts`).
 
@@ -196,15 +208,16 @@ A creature sees a square around it: 4 cells for people, 3 for grazers, 6 for pre
 
 ## 8. The brain: a small neural network
 
-**The idea.** The brain turns the 13 senses into 6 outputs:
+**The idea.** The brain turns the 13 senses into 7 outputs:
 
 - 4 **drives**: how much it wants to go toward (or away from) the richest cell, the nearest person, the nearest grazer, the nearest predator.
 - 1 **wander** drive: keep going the way it is going.
 - 1 **work switch**: above 0 means "work the land now" (people only).
+- 1 **pace**: far above 0 means "hurry", far below 0 means "rest", and in between it means neither (section 6). It was added on 2026-12-25.
 
 Each drive is an arrow that points to its target and is as long as the output. A negative output points away. The creature adds the arrows and takes the neighbour cell that fits the sum best. Nobody tells a creature what is food and what is danger. The outputs decide that.
 
-The brain itself is a neural network with three layers: 13 inputs, 12 hidden neurons, 6 outputs. A neuron does one simple thing: it multiplies each of its inputs by a weight, adds them up, adds one more number (its bias), and squeezes the result into -1 to 1. The 246 weights and biases are the whole character of a creature.
+The brain itself is a neural network with three layers: 13 inputs, 12 hidden neurons, 7 outputs. A neuron does one simple thing: it multiplies each of its inputs by a weight, adds them up, adds one more number (its bias), and squeezes the result into -1 to 1. The 259 weights and biases are the whole character of a creature.
 
 The squeeze function here is `x / (1 + |x|)`. Most networks use a function called tanh. This one needs only a division, which gives exactly the same result on every computer.
 
@@ -216,7 +229,7 @@ The squeeze function here is `x / (1 + |x|)`. Most networks use a function calle
 
 **The idea.** A network does not learn during its life here. Learning happens between generations:
 
-1. A child gets a copy of its parent's 246 weights.
+1. A child gets a copy of its parent's 259 weights.
 2. Each weight is changed by a small random amount. The lever "Mutation" sets how small.
 3. A creature that feeds itself well gets more children. A creature that does not, dies without children.
 
@@ -226,23 +239,23 @@ That is all. No rule says which behaviour is good. Behaviour that keeps a creatu
 
 **Try it.** In "Controls", open the group "New world". Under "Start", set "Brains" to "blank" and press "New world". Now every brain starts with random weights. Most people walk away from food and starve. A few are lucky. Watch the people count fall and then recover.
 
-**Measured.** In a world without farming and without animals, the blank world has 230 ± 15 people after 10,000 ticks. The world with fixed, hand-written rules has 96 ± 14. So brains that start random learn to find food, and since the clock of 2026-12-25 they do it better than the rules, on 5 of 5 seeds (check 4). Their number swings more, though: between about 120 and about 380, in waves of about 1,050 ticks. The number of the rule people stays between about 70 and about 140. (Before the clock it was the other way round: 186 blank people whose number stayed steady, and 209 rule people whose number swung between about 15 and about 570.)
+**Measured.** In a world without farming and without animals, the blank world has 241 ± 10 people after 10,000 ticks. The world with fixed, hand-written rules has 96 ± 14. So brains that start random learn to find food, and since the clock of 2026-12-25 they do it better than the rules, on 5 of 5 seeds (check 4). Their number swings more, though: between about 135 and about 355, in waves of about 1,000 ticks. The number of the rule people stays between about 70 and about 140. (Before the clock it was the other way round: 186 blank people whose number stayed steady, and 209 rule people whose number swung between about 15 and about 570.)
 
 ## 10. Three ways to start the brains
 
 | Mode | What it is |
 |---|---|
-| instinct (default) | The networks start with basic instincts: go to food, go to prey, run from what eats you, stay near your own kind. Then they evolve freely. Working the land is not an instinct: each person starts with its own random habit of working. |
+| instinct (default) | The networks start with basic instincts: go to food, go to prey, run from what eats you, stay near your own kind. Then they evolve freely. Working the land is not an instinct: each person starts with its own random habit of working. The pace is not an instinct either: each creature starts with its own random habit of hurrying and resting. |
 | blank | The networks start fully random. |
 | rules | No network. Fixed drives and one fixed farming rule. Nothing evolves. It is the baseline to compare the networks against. |
 
 **In the code.** `initBrain` (instinct and blank) and `rulesOutputs` (rules) in `src/engine/brain.ts`. The numbers of the instincts are `INSTINCT_START`, and the numbers of the fixed rules are `RULES_DRIVES`. Both are in `src/engine/config.ts`.
 
-**Measured.** The fixed rules and the evolved networks farm in different ways. With the rules, a person tills whatever cell it stands on and walks on: the island becomes one loosely worked field (about 6,100 tilled cells) with about 4,700 people and nobody settled. The networks have far fewer people at tick 10,000, about 750 in a world without animals. But half of them are settled, in about 8 villages on the best land (note C).
+**Measured.** The fixed rules and the evolved networks farm in different ways. With the rules, a person tills whatever cell it stands on and walks on: the island becomes one loosely worked field (about 6,100 tilled cells) with about 4,700 people and nobody settled. The networks have far fewer people at tick 10,000, about 800 in a world without animals. But more than half of them are settled (56%), in about 8 villages on the best land (note C).
 
 ## 11. Farming, soil and why people settle
 
-**The idea.** A person whose work switch is on works the cell it stands on. The cell's "tilled" value goes up by 0.25 (up to 1). A fully tilled cell grows 51 times as much food as wild land, and more if the worker has skill. But there are two costs:
+**The idea.** A person whose work switch is on works the cell it stands on, for 3 ticks in one go. Each tick of work adds 0.25 to the cell's "tilled" value (up to 1). A fully tilled cell grows 51 times as much food as wild land, and more if the worker has skill. But there are two costs:
 
 - The field **fades**: each tick without work it loses 5% of its tilled value. A field is only worth having while somebody keeps working it.
 - The field **wears its soil**. Worn soil grows less.
@@ -253,7 +266,7 @@ Staying in one place is not a rule. On good land it is worth staying: a family t
 
 **Try it.** Let the default world run to about year 10 (at the speed "Fast" that takes two minutes). Then set "Farming gain" to 0. The fields no longer give more food than wild land, the villages die, and the survivors go back to wandering. Or set "Soil wear" to its highest value: a field then ruins its soil within a year, and almost all fields disappear.
 
-**Measured.** In the default world, 64% of the people are settled at tick 10,000, and there are about 500 people. With farming gain 0 nobody is settled, and the people die out: next to grazers and predators, wild plants alone do not feed them (check 5). In a world without animals the numbers are 51% settled and about 750 people with farming, and about 240 wandering people without it. Whether the animals cost the people something is not clear from this: the worlds with animals differ much from seed to seed (505 ± 306 people against 755 ± 221).
+**Measured.** In the default world, 67% of the people are settled at tick 10,000, and there are about 840 people. With farming gain 0 nobody is settled, and the people die out: next to grazers and predators, wild plants alone do not feed them (check 5). In a world without animals the numbers are 56% settled and about 800 people with farming, and about 240 wandering people without it. So the animals do not cost the people much, or not at all: 844 ± 273 people with them against 802 ± 98 without.
 
 Three numbers had to be tuned to get there. With the design's first numbers, a family did best by keeping several fields and walking between them, and only 5% were settled. The fast fading of unworked fields is what made staying worth it (note B).
 
@@ -265,7 +278,7 @@ Three numbers had to be tuned to get there. With the design's first numbers, a f
 
 **Try it.** Set "Storage size" to 0. No family can reach 160 any more, so no child is born and the people die out within one lifetime.
 
-**Measured.** With "Storage size" at 0 nobody is left after 2,500 ticks, on 5 of 5 seeds. With the fastest "Spoilage" there are almost no villages, against about 6 with no spoilage. Without a store that lasts, the people become few, or they live as wanderers (check 10, note F).
+**Measured.** With "Storage size" at 0 nobody is left after 2,500 ticks, on 5 of 5 seeds. With the fastest "Spoilage" there are almost no villages, against about 7 with no spoilage. Without a store that lasts, the people become few, or they live as wanderers (check 10, note F).
 
 ## 13. Skill
 
@@ -283,7 +296,7 @@ Copying is slow. With the default copy chance a person looks at a better neighbo
 
 **Try it.** Set "Copy chance" to 0 at the start of a world and compare the "Skill" chart with a normal run. Then, in a normal run, turn "Skill gain" up to 0.5 and watch the people count.
 
-**Measured.** At tick 10,000 mean skill is 0.68 with the default copy chance and 0.09 with copy chance 0. There are about 500 people with copying and about 430 without. With the wide spread between seeds that is no clear difference (check 7). The lever "Teaching loss" matters: after 4,000 ticks mean skill is about 0.4 when a child gets all of its parent's skill, and about 0.16 when it gets half (check 10). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller. Later one look was made to close a tenth of the gap, where it had closed a half (note D). Since the clock a person has one look for each tick of its turn, so a long turn teaches as much as so many short ones.
+**Measured.** At tick 10,000 mean skill is 0.74 with the default copy chance and 0.10 with copy chance 0. There are about 840 people with copying and about 560 without. With the wide spread between seeds that is no clear difference (check 7). The lever "Teaching loss" matters: after 4,000 ticks mean skill is about 0.43 when a child gets all of its parent's skill, and about 0.17 when it gets half (check 10). The design's first numbers for skill made the world fill up to its limit of 20,000 creatures within 1,500 ticks, so they were made much smaller. Later one look was made to close a tenth of the gap, where it had closed a half (note D). Since the clock a person has one look for each tick of its turn, so a long turn teaches as much as so many short ones. A person that rests does not look.
 
 ## 14. Villages are a measurement, not a thing
 
@@ -295,7 +308,7 @@ The huts on the island are the same kind of thing. The rules have no buildings. 
 
 **Try it.** Watch the tags on the island: each shows a village's square on the map (like C7) and its number of people.
 
-**Measured.** In the default world, 4 to 8 villages stand at tick 10,000 on every one of 5 seeds. The largest one has 60 to 197 people. With farming gain 0 there are none (check 6). Before the clock there were 8 to 13 villages: the world holds fewer people now (note K).
+**Measured.** In the default world, 5 to 10 villages stand at tick 10,000 on every one of 5 seeds. The largest one has 139 to 492 people. With farming gain 0 there are none (check 6). Before the clock there were 8 to 13 villages, and with the clock alone 4 to 8.
 
 ## 15. Animals, hunting and teamwork
 
@@ -331,14 +344,14 @@ Now and then an animal walks in at the edge of the map (lever "Animals from outs
 
 **Try it.** Set "Predators hunt people" to "no" and compare. Or set "Animals from outside" to 0 for a closed island and see how long the predators last.
 
-**Measured.** People, grazers and predators were all alive at tick 10,000 on 5 of 5 seeds, and on 5 of 5 more seeds (check 9, note E). On those ten seeds there were 240 to 1,340 people, 71 to 912 grazers and 16 to 70 predators at that tick, and there were predators at every moment of the 10,000 ticks. What the tuning and the measurements found:
+**Measured.** People, grazers and predators were all alive at tick 10,000 on 5 of 5 seeds, and on 4 of 5 more seeds (check 9, note E). On those ten seeds there were 704 to 1,713 people, 0 to 674 grazers and 4 to 58 predators at that tick: on one seed the grazers had died out. There were predators at every moment of the 10,000 ticks on 8 of the 10 seeds. What the tuning and the measurements found:
 
 - With the design's first numbers the predators grew from 8 to 98 in 100 ticks, killed every grazer and nine people in ten, and then starved.
 - With the first hunting rule ("attack the nearest prey") the predators starved among hundreds of grazers. With a cheaper body and the same rule they lived, but on 2 of 3 seeds they killed all the people in the first 2,000 ticks.
 - The limit leaves little room. While the attack of a predator was 2, the limit was 4.5%: with 4% the grazers died out on 2 of 5 seeds, and with 6% the predators became few again. (That was measured before the rivers.)
 - With the clock an attack takes a tick of its own, so a hunter attacks about half as often. With the attack of 2 the predators starved among 400 grazers: 2 to 5 of them were alive on average, and often none. So the attack of both hunters is 4 now, and the limit moved to 8.6%, so that exactly the same groups are safe as before (note E).
-- Rivers made the world less safe for the grazers. Before the rivers all three kinds lasted on 10 of 10 seeds. The first run with rivers gave 2 of 5. Then the help of a river for the land was cut short: it ends 3 cells from the river now, where it had ended 10 cells away, as a lake's does. That gave 8 of 10, and with the clock it is 10 of 10.
-- On a closed island the predators died out on 4 of 5 seeds and could not come back. On one of those four the grazers died out too. On the fifth seed about 45 predators lived through all 10,000 ticks. (Before the clock they died out on 5 of 5 seeds, all of them before tick 1,600.)
+- Rivers made the world less safe for the grazers. Before the rivers all three kinds lasted on 10 of 10 seeds. The first run with rivers gave 2 of 5. Then the help of a river for the land was cut short: it ends 3 cells from the river now, where it had ended 10 cells away, as a lake's does. That gave 8 of 10. With the clock it was 10 of 10, and with hurry and rest it is 9 of 10.
+- On a closed island the predators died out on 2 of 5 seeds and could not come back. On the other three, 15 to 34 of them were alive at tick 10,000. (With the clock alone they died out on 4 of 5 seeds, and before the clock on 5 of 5, all of them before tick 1,600.)
 
 ## 16. Disease, drought, plague
 
@@ -360,9 +373,9 @@ The "Plague" button multiplies disease by 20 for 100 ticks. The "Drought" button
 
 **Try it.** Press "Plague" when the villages are large, zoom in on a village and look for people who are pale and a little green. Click one: the panel says that it is sick, and its age goes up fast. Press "Drought" in a dry season.
 
-**Measured.** Few people die of the disease in the default world: about 0.06 in 10 ticks, next to about 2 who die of old age. A plague made 1 to 8 of every 100 people die of the disease in the 400 ticks after it, and the number of people after it was not lower. So sickness is mild, and so is the "Plague" button (note I).
+**Measured.** Few people die of the disease in the default world: about 0.2 in 10 ticks, next to about 4 who die of old age. A plague made 2 to 9 of every 100 people die of the disease in the 400 ticks after it, and the number of people after it was not lower. So sickness is mild, and so is the "Plague" button (note I).
 
-A drought of 300 ticks (most of a year) at tick 9,000 ends the people on most seeds. About 490 lived before it. After it everybody died on 4 of 5 seeds, between tick 9,280 and tick 9,760, and on the fifth 21 people were alive at tick 10,000 (check 8, note G). Without rivers it is the same: 4 of 5. A farming society lives from its fields, and the stores do not last through a drought. People who live from wild plants alone come through it: in a world without farming and without animals, 3 to 75 of about 240 people were alive at the lowest point, on 5 of 5 seeds. People do not come from outside the map, so after the last one the island belongs to the animals.
+A drought of 300 ticks (most of a year) at tick 9,000 leaves few people. About 750 lived before it. After it people were left on 4 of 5 seeds, 1 to 5 of them at the lowest point, and on the fifth seed everybody died, at tick 9,370 (check 8, note G). Without rivers it is the same: 4 of 5. During the drought the creatures rest more than twice as much as without one: that is the pace of section 6 at work, and with the clock alone everybody died on 4 of 5 seeds. A farming society lives from its fields, and the stores do not last through a drought. People who live from wild plants alone come through it better: in a world without farming and without animals, 2 to 77 of about 240 people were alive at the lowest point, on 5 of 5 seeds. People do not come from outside the map, so after the last one the island belongs to the animals.
 
 ## 17. Levers, events and replay
 
@@ -376,7 +389,7 @@ In the page all of this is in the panel "Controls". Its groups open and close wi
 
 **In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
 
-**Measured.** Check 10 names one measurement for each lever and compares 5 runs at the lever's lowest value with 5 at its highest. All 25 levers clearly change their measurement on the set of seeds that the check ran last. The table of the check was tuned three times. On 2026-12-24, 8 of its rows were changed and the lever "Mutation" got a higher top value. On 2026-12-25, after sickness, rivers and bridges had come, the row of "Mountains" was changed. After the clock, later on that day, it took the five rounds that are allowed: three rows were changed, and "Mutation" was tried with four rows. Each round ran on seeds that nobody had looked at. Four of those sets missed, with one or two levers each time, and the fifth passed. Since the clock the lever "Mutation" changes little that can be seen: with the largest mutation fewer people are settled (0.55 of them against 0.73, on twenty seeds), and the worlds differ too much to show that in every set of five. Note F has the numbers of all 25 levers and says what was changed and why.
+**Measured.** Check 10 names one measurement for each lever and compares 5 runs at the lever's lowest value with 5 at its highest. All 25 levers clearly change their measurement on the set of seeds that the check ran last. The table of the check was tuned four times. On 2026-12-24, 8 of its rows were changed and the lever "Mutation" got a higher top value. On 2026-12-25, after sickness, rivers and bridges had come, the row of "Mountains" was changed. After the clock, later on that day, it took the five rounds that are allowed: three rows were changed, and "Mutation" was tried with four rows. After hurry and rest it took two rounds more: "Mutation" and "Rivers" got new rows. Each round ran on seeds that nobody had looked at. Of the eight sets of seeds since the clock, six missed with one or two levers, each time by one world of ten. With the clock alone the lever "Mutation" changed little that could be seen. With hurry and rest it is the clearest lever of all: without mutation about 5 of 100 walks are hurried, with the largest mutation about 85, because a child's network is then almost a new one and its outputs are extreme. Note F has the numbers of all 25 levers and says what was changed and why.
 
 ## 18. Measurements, and why one run proves nothing
 
@@ -421,7 +434,7 @@ The engine moves a creature from cell to cell in one jump. The picture makes tha
 
 - **Easing.** A step starts slowly and ends slowly. The curve is `t × t × (3 − 2t)`.
 - **A hop.** During a step the creature rises and falls like a thrown ball: `height = 4 × top × t × (1 − t)`, a parabola.
-- **A slow walk.** A person needs 2 ticks for one cell. The picture draws that as two small steps, one in each tick, each with its own hop (`walkShown`, `stepShown`). Somebody who eats or waits stands still, and a person bends down only in the ticks of its work.
+- **A slow walk.** A person needs 2 ticks for one cell. The picture draws that as two small steps, one in each tick, each with its own hop (`walkShown`, `stepShown`). Somebody who eats or waits stands still, a person bends down only in the ticks of its work, and somebody who rests is drawn lower and wider: it lies down.
 - **Squash and stretch.** In the middle of a hop it is a little taller and thinner. Its width changes by `1 / square root of the stretch`, so its volume stays the same, like a soft real body.
 - **Ink lines.** The thin dark line around a thing is the thing itself, drawn a second time: a little larger, in a dark version of its own colour, and only its far side. The real thing covers all of it but a thin rim. "Larger" means that every corner is pushed outward on the screen by the width of the line. Corners that lie at one place are pushed in one common direction (`outward`), so the line stays closed around sharp edges. Zoomed out, the line gets thinner and then disappears.
 - **Brush strokes.** Each colour is multiplied by a number near 1 that changes slowly along one direction and fast across it. That gives long streaks, like a flat brush. The number comes from "value noise": fixed random numbers on a grid, blended smoothly between the grid points. Streaks that would be thinner than a pixel are left out, because they would flicker.
@@ -452,7 +465,7 @@ The engine moves a creature from cell to cell in one jump. The picture makes tha
 
 - A creature reacts to what it senses now. It has no memory and no plan.
 - A network does not learn during a life. It changes only from parent to child.
-- A creature can only choose among the actions the program gives it: go toward or away from four things, keep walking, work the land. It cannot invent a new action.
+- A creature can only choose among the actions the program gives it: go toward or away from four things, keep walking, work the land, hurry or rest. It cannot invent a new action.
 - Villages, huts and "settled" are measurements and pictures. The only thing that people build in the rules is a bridge. The rules have no houses, no trade, no families of two parents, no fights between groups of people.
 - Time comes in whole ticks, and a turn is rough. Everything of a turn happens in its first tick, and then the creature is busy: a meal is taken at once, and a bridge can be used while its builder is still busy with it. A busy creature cannot break off, also when a predator comes. Day and night are only in the picture.
 - Several numbers were tuned by hand until the checks passed (notes B, D, E, F, J and K). Two rules were added on the way: the animals from outside, and the hunter that takes the easiest prey and leaves a strong group alone. Other numbers would give another world. The levers are there so that you can find out.

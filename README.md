@@ -1,6 +1,6 @@
 # Emergent World
 
-A small world in the browser. People, grazers and predators each decide with their own small neural network. A child gets its parent's network with small random changes, so behaviour evolves while the world runs. You change the world (rain, seasons, soil, rivers, disease, how long a life is, how ideas spread) and watch what happens to the people: how many live, whether they settle, farm, form villages, build bridges, gain skill, or collapse.
+A small world in the browser. People, grazers and predators each decide with their own small neural network. A child gets its parent's network with small random changes, so behaviour evolves while the world runs. The network also chooses the pace of its creature: it can hurry, or rest. You change the world (rain, seasons, soil, rivers, disease, how long a life is, how ideas spread) and watch what happens to the people: how many live, whether they settle, farm, form villages, build bridges, gain skill, or collapse.
 
 Nothing is scripted. No rule says "found a village". Villages are something the program counts, not something it makes.
 
@@ -61,6 +61,8 @@ To see on your own computer what Cloudflare will serve: `npx wrangler dev`, then
 | `npx wrangler dev` | Builds the page and serves it the way Cloudflare does (see "Put it online"). |
 | `node tools/probe.ts 6000 seeds=3 F.yearLength=300` | For tuning: runs worlds with changed numbers, also numbers that are not levers, and prints a few lines for each seed. The top of the file explains the arguments. |
 | `node tools/predators.ts 10000 seeds=5` | For tuning: how the predators live and die, and on how many seeds all three kinds are alive at the end. |
+| `node tools/scan.ts mutation seeds=101-120 ticks=4000` | For tuning: runs many worlds at both ends of one lever and says which measurement shows the lever most surely. Use it before a row of check 10 is named. |
+| `node tools/pace.ts 10000 seeds=1-5` | How often each kind hurries and rests, early and late in a run, and by what the creature senses. |
 | `node tools/levers.ts soilRecover:tilledCells:6000 seeds=101-105` | For tuning: check 10 for single levers, on seeds of your choice, with the number of every seed. The top of the file explains the arguments. |
 
 More ways to write a comparison:
@@ -83,5 +85,5 @@ Write the options without dashes, as above. The usual form also works in most sh
 | `src/ui/` | The page: the 3D island (`view/`), the panels (`panels/`), the charts. |
 | `src/cli/` | The compare command and the checks. |
 | `tests/` | The tests. |
-| `tools/` | Three small programs for tuning the numbers. |
+| `tools/` | Five small programs for tuning the numbers and for measuring. |
 | `results/` | `CHECKS.md` and the notes. The compare command also writes its CSV files here. |

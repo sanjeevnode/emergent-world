@@ -79,15 +79,17 @@ The program never uses the browser's own random numbers, because those cannot be
 
 ## 3. The map
 
-**The idea.** The map is made from the seed. First each cell gets a height from "noise": soft random hills, made by blending random numbers on a coarse grid. Then the lowest 20% of the cells become water and the highest 8% become mountain. Creatures walk on land only.
+**The idea.** The map is made from the seed. First each cell gets a height from "noise": soft random hills, made by blending random numbers on a coarse grid. Then the lowest 20% of the cells become water and the highest 8% become mountain. Creatures walk on land, and over the bridges that people build (section 6).
 
-Each land cell has a fertility from 0.2 to 1 that never changes. Land next to water is the most fertile. This one fact decides later where villages appear.
+Each land cell has a fertility from 0.2 to about 0.94 that never changes. Land next to water is the most fertile. This one fact decides later where villages appear.
 
 **Rivers.** A new map also gets rivers: three, unless you change the lever "Rivers". A river starts on a land cell at the foot of a mountain and follows the lowest way down. It ends where it touches a lake, or where it touches another river and joins it.
 
 "The lowest way" is the way whose highest point is as low as possible. Real water finds that way too: it fills a hollow until it runs over at the lowest place of the rim. The program finds it by spreading out from all lakes at once, and it always goes on from the lowest cell it has reached so far. So the first time it reaches a cell, it has come by the lowest way.
 
-A river is water, so the two rules for water hold for it: nobody can walk on it, and the land beside it is fertile. Each cell of a river shares a side with the next one. So no creature can slip through between two of them, and a river from a mountain to a lake cuts the land in two.
+A river is water, so the two rules for water hold for it: nobody can walk on it, and the land beside it is fertile. A river helps the land less far than a lake does: its help ends 3 cells from it, a lake's 10 cells from it. So the cell at the bank gets two thirds of the full help, and the next cell one third.
+
+Each cell of a river shares a side with the next one. So no creature can slip through between two of them: a river is a wall of water from its spring to its mouth. But a creature can often get to the other side by walking around the mountain or the lake at its ends.
 
 Three smaller things. The land of this map is very smooth, and on a smooth slope the lowest way down is a dead straight line. So the way is looked for on heights with a small wobble added, and the river winds a little. A way from a spring to the water that is shorter than 8 cells makes no river, so a map can have fewer rivers than the lever asks for. And on a map without mountains the springs lie on the highest land.
 
@@ -95,7 +97,7 @@ Three smaller things. The land of this map is very smooth, and on a smooth slope
 
 **Try it.** Open "Controls" and in it the group "New world". Under "Map", set "Water" to 0.40 and press "New world". There is more shore, so more good land. Then set "Rivers" to 8 and press "New world" again.
 
-**Measured.** A map of the default size got 3 rivers on every one of seeds 1 to 10. A river was 10 to 80 cells long, 28 on average (note J).
+**Measured.** A map of the default size got 3 rivers on every one of seeds 1 to 10. A river was 10 to 80 cells long, 28 on average. The 30 rivers cut the land into 14 more pieces in all, and on two of the ten maps they cut off nothing. The largest piece of land always kept 82% or more of all land. So a river is more often a long way round than a closed wall (note J).
 
 ## 4. The land: seasons, rain, plants, soil
 
@@ -145,7 +147,7 @@ A birth is a split: the child gets half of the energy and half of the store, and
 
 **Bridges.** A river can lie in a creature's way. That is the case when a river cell fits the direction it wants to go better than every cell that it can walk on. A person in that place builds a bridge on that river cell, if it has 50 food in its store. It pays the 50 from the store, and building is its step of that tick. An animal cannot build, and a person with less in store cannot either: they take the best cell that they can walk on, as at a lake.
 
-A bridge stays for good. Everybody can walk over it, grazers and predators too, so the far bank is no safe place. Nothing grows on a bridge and nobody can make a field on it. Nobody builds a bridge within 5 cells of another bridge: a person who wants to cross right beside a bridge takes that bridge. A lake cannot be bridged.
+A bridge stays for good. Everybody can walk over it, grazers and predators too, so the far bank is no safe place. Nothing grows on a bridge and nobody can make a field on it. Nobody builds a bridge within 5 cells of another bridge. A person who wants to cross right next to a bridge takes it, if the bridge is one of the eight cells around that person and lies its way. Nothing leads a person to a bridge that is farther off. A lake cannot be bridged.
 
 No rule says where a bridge is useful. A bridge appears where somebody with food to spare wanted to go.
 
@@ -316,7 +318,7 @@ Now and then an animal walks in at the edge of the map (lever "Animals from outs
 - With the design's first numbers the predators grew from 8 to 98 in 100 ticks, killed every grazer and nine people in ten, and then starved.
 - With the first hunting rule ("attack the nearest prey") the predators starved among hundreds of grazers. With a cheaper body and the same rule they lived, but on 2 of 3 seeds they killed all the people in the first 2,000 ticks.
 - The limit of 4.5% leaves little room. With 4% the grazers died out on 2 of 5 seeds, and with 6% the predators became few again. (That was measured before the rivers.)
-- Rivers make the world less safe for the grazers. Before the rivers all three kinds lasted on 10 of 10 seeds. The first run with rivers gave 2 of 5. Then a river was made to help the land for 3 cells around it, where it had helped for 10 like a lake: that gave the 8 of 10.
+- Rivers make the world less safe for the grazers. Before the rivers all three kinds lasted on 10 of 10 seeds. The first run with rivers gave 2 of 5. Then the help of a river for the land was cut short: it ends 3 cells from the river now, where it had ended 10 cells away, as a lake's does. That gave the 8 of 10.
 - Many people do not always mean few predators. On one seed there were 2,327 people and 5 predators at the end. On another there were 2,954 people and 43 predators: there the grazers were gone, and the predators lived on people who stood alone.
 - On a closed island the predators died out on 5 of 5 seeds, all of them before tick 1,600 (year 5). The grazers lived on 4 of those seeds.
 
@@ -352,7 +354,7 @@ When you move a lever, the world does not change at once. The change is written 
 
 The levers under "Map" and "Start" are different. They write no event. They are used when you press "New world".
 
-In the page all of this is in the panel "Controls". Its groups open and close with a click on their heading: "New world" (the seed, the button, and the levers of the map and the start), "Events" (drought and plague), "Climate", "Land", "People", "Life" (the levers that change the running world), and "Sky" (day and night in the picture, which is no lever: it changes no rule).
+In the page all of this is in the panel "Controls". Its groups open and close with a click on their heading: "Time" (no control: it says what a day is and what the speeds mean), "New world" (the seed, the button, and the levers of the map and the start), "Events" (drought and plague), "Climate", "Land", "People", "Life" (the levers that change the running world), and "Sky" (day and night in the picture, which is no lever: it changes no rule).
 
 **In the code.** The table `LEVERS` in `src/engine/config.ts`. `addEvent` and `applyEvents` in `src/engine/events.ts`.
 

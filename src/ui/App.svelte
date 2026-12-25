@@ -47,7 +47,7 @@
       const box = panel.getBoundingClientRect(), top = time.getBoundingClientRect().bottom;
       // The room that is left for the island: in a narrow window over the panel and left of the zoom buttons,
       // in a low one left of the panel.
-      const narrow = window.innerWidth <= 620;
+      const narrow = matchMedia('(max-width: 620px)').matches;
       const right = narrow ? zoom.getBoundingClientRect().left : box.left;
       const bottom = narrow ? box.top : window.innerHeight;
       island.creatureOnScreen(slot, point);
@@ -56,9 +56,9 @@
       island.bringCreatureTo(slot, right / 2, top + (bottom - top) * 0.6);
     };
     // a window that becomes small (a phone that is turned, a window that is dragged) has room for one panel
-    const small = matchMedia(SMALL_WINDOW);
-    const fit = () => fitPanels(sim, small.matches);
-    small.addEventListener('change', fit);
+    const smallWindow = matchMedia(SMALL_WINDOW);
+    const fit = () => fitPanels(sim, smallWindow.matches);
+    smallWindow.addEventListener('change', fit);
 
     const watcher = new ResizeObserver(() => island.resize());
     watcher.observe(canvas);
@@ -96,7 +96,7 @@
 
     return () => {
       cancelAnimationFrame(frame);
-      small.removeEventListener('change', fit);
+      smallWindow.removeEventListener('change', fit);
       watcher.disconnect();
       island.dispose();
     };

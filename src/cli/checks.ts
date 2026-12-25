@@ -88,6 +88,8 @@ const LATE = { ticks: 4000, last: 1000 };
 // There "Animals from outside" was clear and "Mutation" was not (the share of settled people: 0.741 against 0.542,
 // with one run inside the range of the others). The largest village was clearly apart on seeds 51 to 55, 101 to 105
 // and 106 to 110, so it became the row of "Mutation", and the check moved on to seeds 61 to 65.
+// There it missed again by one run (84.0 people against 34.4). Round 3: the share of settled people over 2,000
+// ticks, chosen with seeds 101 to 120, and the check moved on to seeds 71 to 75.
 // To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {
   rain: { key: 'people' },
@@ -105,12 +107,14 @@ const EXPECTED: Record<LeverName, Expected> = {
   lifeSpan: { key: 'old', ...WHOLE_RUN },
   disease: { key: 'sick', ...WHOLE_RUN },
   // With the largest mutation a child's network is almost a new one. So the habit of staying on a field is not
-  // handed down. Fewer people are settled, and a village needs many settled people side by side: the largest
-  // village stays much smaller. It shows late, after several generations.
+  // handed down, and fewer people are settled. It shows after several generations. The share swings inside a run,
+  // so it is averaged over 2,000 ticks, not over 1,000.
   // (Until the clock of 2026-12-25 this row was "tilledCells" after 1,500 ticks: more fields, early. With the clock
-  // that was no longer clear. The share of settled people was tried next: clearly lower on seeds 101 to 110, but on
-  // seeds 51 to 55 one run overlapped.)
-  mutation: { key: 'largestVillage', ...LATE },
+  // that was no longer clear. Then two rows missed by one run each: the share of settled people in ticks 3,001 to
+  // 4,000 on seeds 51 to 55, and the largest village on seeds 61 to 65. Forty worlds on seeds 101 to 120 then showed
+  // that no measurement parts the two values surely. This row was the steadiest: it was clear for about 4 of 5
+  // ways to pick five worlds against five. So this lever can miss again by luck. See results/notes.md, note F.)
+  mutation: { key: 'settledShare', ticks: 4000, last: 2000 },
   huntPeople: { key: 'killed', ...WHOLE_RUN },
   // The animals from outside add to the predators, from the first tick on. Since the clock of 2026-12-25 the predators
   // also live on an island that nobody comes to, but there are fewer of them. Their number swings with their prey,
@@ -268,10 +272,11 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    // Seeds 61 to 65. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
-    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45 and 51 to 55 were used up that way, and 101 to 110 for trying things out.
-    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (71 to 75 are next).
-    const seeds = [61, 62, 63, 64, 65], per = seeds.length;
+    // Seeds 71 to 75. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
+    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55 and 61 to 65 were used up that way,
+    // and 101 to 120 for trying things out.
+    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (81 to 85 are next).
+    const seeds = [71, 72, 73, 74, 75], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);

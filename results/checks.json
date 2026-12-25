@@ -4,95 +4,95 @@
     "target": "equal state",
     "measured": "ran tests/determinism.test.ts, tests/events.test.ts, tests/invariants.test.ts",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "2": {
     "check": "No energy from nothing.",
     "target": "the books balance: after 2,000 ticks, and after every single tick of four smaller worlds",
     "measured": "ran tests/ledger.test.ts, tests/hunting.test.ts, tests/strays.test.ts, tests/invariants.test.ts (the difference must stay below one billionth of the energy moved)",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "3": {
     "check": "`rules` mode, people and plants only: the number of people settles at a level, and the level is lower with rain 0.5.",
     "target": "lower with rain 0.5. In both worlds the level of the last 2,000 ticks is within 15% of the level of the 2,000 ticks before.",
-    "measured": "rain 1.0: 4996 ± 451 people, level changes by 1%, the count moves 16% up and down inside a run. rain 0.5: 1460 ± 220 people, level changes by 1%, the count moves 11% up and down inside a run (see note A).",
+    "measured": "rain 1.0: 5401 ± 389 people, level changes by 1%, the count moves 17% up and down inside a run. rain 0.5: 1585 ± 212 people, level changes by 1%, the count moves 12% up and down inside a run (see note A).",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "4": {
     "check": "`blank` mode (networks start random), people and plants only, farming gain 0: the networks learn to find food.",
     "target": "at tick 10,000 at least 70% of the people of `rules` mode, on 4 of 5 seeds",
-    "measured": "rules: 188 ± 66.9 people. blank: 183 ± 10.2 people (171, 183, 190, 175, 196). 5 of 5 seeds reach 132.",
+    "measured": "rules: 162 ± 16.4 people. blank: 194 ± 7.69 people (189, 194, 198, 186, 206). 5 of 5 seeds reach 113.",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "5": {
     "check": "Farming appears only when it pays (default world, with animals).",
     "target": "with farming: more than 30% of the people settled at tick 10,000, and more people. With farming gain 0: fewer than 5% settled.",
-    "measured": "with farming: 37% settled (48%, 47%, 22%, 29%, 42%), 1438 ± 687 people. farming gain 0: 0% settled (0%, 0%, 0%, 0%, 0%), 1.25 ± 2.80 people.",
+    "measured": "with farming: 38% settled (26%, 40%, 38%, 35%, 51%), 1780 ± 832 people. farming gain 0: 0% settled (0%, 0%, 0%, 0%, 0%), 1.19 ± 2.66 people.",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "6": {
     "check": "Villages appear with the default settings, and not with farming gain 0.",
     "target": "at least one village at tick 10,000 on 4 of 5 seeds. None with farming gain 0.",
-    "measured": "with farming: 7.30, 14.1, 7.99, 10.1, 21.5 villages (the largest has 85.2, 143, 53.0, 108, 217 people). farming gain 0: 0, 0, 0, 0, 0 villages.",
+    "measured": "with farming: 11.3, 14.7, 18.6, 4.47, 19.9 villages (the largest has 76.8, 282, 213, 76.2, 189 people). farming gain 0: 0, 0, 0, 0, 0 villages.",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "7": {
     "check": "Skill spreads by copying (default world, with animals).",
     "target": "mean skill at tick 10,000 is higher with the default copy chance than with copy chance 0",
-    "measured": "default copy chance: skill 0.764 ± 0.041, 1438 ± 687 people. copy chance 0: skill 0.096 ± 0.018, 593 ± 554 people.",
+    "measured": "default copy chance: skill 0.787 ± 0.039, 1780 ± 832 people. copy chance 0: skill 0.106 ± 0.005, 1325 ± 194 people.",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "8": {
     "check": "A drought of 300 ticks lowers the number of people, compared with the same seeds without it.",
     "target": "fewer people in the 1,000 ticks from the start of the drought",
-    "measured": "without drought: 1438 ± 687 people (670, 1426, 1047, 1542, 2504). with drought: 123 ± 64.6 people (58.9, 116, 92.2, 118, 230). Fewer on 5 of 5 seeds.",
+    "measured": "without drought: 1780 ± 832 people (1475, 2778, 2208, 561, 1880). with drought: 144 ± 68.7 people (160, 214, 177, 31.9, 136). Fewer on 5 of 5 seeds.",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "9": {
     "check": "With the default settings, people, grazers and predators live together.",
     "target": "all three species alive at tick 10,000 on 3 of 5 seeds",
-    "measured": "5 of 5 seeds. At tick 10,000 (people / grazers / predators): 739 / 275 / 21, 1886 / 337 / 2, 1324 / 354 / 18, 1934 / 296 / 10, 3079 / 183 / 2. See note E.",
-    "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "measured": "2 of 5 seeds. At tick 10,000 (people / grazers / predators): 1771 / 0 / 38, 3481 / 98 / 1, 2796 / 158 / 0, 786 / 382 / 43, 2608 / 0 / 1. See note E.",
+    "pass": false,
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "10": {
     "check": "Each lever changes at least one measurement between its lowest and its highest value.",
     "target": "for each lever, the 5 low runs and the 5 high runs of the measurement named for it do not overlap, and the means are more than a tenth apart",
-    "measured": "rain: people 0 → 3000; seasonStrength: collapses 0.742 → 4.38; regrow: people 0 → 3000; farmGain: tilledCells 0 → 2465; soilWear: tilledCells 420 → 0.580; soilRecover: tilledCells 4.14 → 1379; storeCap: people 0 → 179; spoilage: villages 4.55 → 0.164; ideaChance: meanSkill 0 → 0.964; teachLoss: meanSkill 0.455 → 0.183; copyChance: meanSkill 0.041 → 0.506; skillGain: people 227 → 2839; disease: sick 0 → 0.669; mutation: tilledCells 138 → 552; huntPeople: killed 0 → 0.439; strays: predators 13.6 → 65.2; size: grazers 21.7 → 805; water: grazers 389 → 77.4; mountains: grazers 395 → 60.1; brainMode: tilledCells 109 → 7383; startPeople: people 0 → 571; startGrazers: people 459 → 197; startPredators: people 328 → 36.3.",
+    "measured": "rain: people 0 → 3000; seasonStrength: collapses 0.200 → 3.45; regrow: people 0 → 3000; farmGain: tilledCells 0.016 → 2551; soilWear: tilledCells 570 → 34.2; soilRecover: tilledCells 79.7 → 2457; storeCap: people 0 → 434; spoilage: villages 9.44 → 0.764; ideaChance: meanSkill 0 → 0.960; teachLoss: meanSkill 0.474 → 0.180; copyChance: meanSkill 0.053 → 0.580; skillGain: people 463 → 2976; lifeSpan: old 2.11 → 0.069; disease: sick 0 → 0.378; mutation: tilledCells 216 → 860; huntPeople: killed 0 → 0.368; strays: predators 0 → 60.6; size: grazers 10.3 → 802; water: grazers 422 → 11.3; mountains: birthsGrazers 24.6 → 9.60; rivers: bridges 0 → 23.5; brainMode: tilledCells 415 → 7139; startPeople: people 0 → 812; startGrazers: people 655 → 267; startPredators: people 444 → 42.6.",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "11": {
     "check": "Speed: at least 60 ticks each second with 3,000 creatures.",
     "target": "60 or more",
-    "measured": "98 ticks each second in Node, with 2935 creatures alive on average. The numbers in the browser were measured by hand (note H).",
+    "measured": "111 ticks each second in Node, with 2937 creatures alive on average. The numbers in the browser were measured by hand (note H).",
     "pass": true,
-    "when": "2026-12-24",
-    "code": "a34a121"
+    "when": "2026-12-25",
+    "code": "1cf6b5d"
   },
   "12": {
     "check": "The understanding document exists and each section points to the code it explains.",
     "target": "every file and every name under \"In the code\" exists",
-    "measured": "19 sections point to 32 files and 60 names in them. Not found: none.",
+    "measured": "19 sections point to 33 files and 65 names in them. Not found: none.",
     "pass": true,
     "when": "2026-12-25",
-    "code": "45aa643"
+    "code": "1cf6b5d"
   }
 }

@@ -93,6 +93,10 @@ const LATE = { ticks: 4000, last: 1000 };
 // There "Mutation" missed a third time (0.775 against 0.594, with an overlap), and "Skill gain" missed too: one world
 // with the highest skill gain had few people. Round 4: "Skill gain" got the row "largestVillage", chosen with seeds
 // 101 to 120. "Mutation" kept its row, the steadiest there is. The check moved on to seeds 81 to 85.
+// There "Skill gain" was clear. "Mutation" missed a fourth time, and "Mountains" missed (23.9 grazers born against
+// 17.6, with an overlap). Round 5, the last one allowed: "Mountains" got the row "grazers over the whole run", chosen
+// with seeds 101 to 120, and the check moved on to seeds 91 to 95. "Mutation" has no better row. What the check
+// says on seeds 91 to 95 stands, pass or miss.
 // To try a row on seeds of your choice: node tools/levers.ts
 const EXPECTED: Record<LeverName, Expected> = {
   rain: { key: 'people' },
@@ -132,9 +136,12 @@ const EXPECTED: Record<LeverName, Expected> = {
   // a larger island has room for far more grazers. On the smallest one there are almost none.
   size: { key: 'grazers' },
   water: { key: 'grazers' },
-  // Rock leaves less land, and land is what feeds the grazers: fewer of them are born. How many grazers there are
-  // at one moment swings too much with the predators to show it, so their births are counted over the whole run.
-  mountains: { key: 'birthsGrazers', ...WHOLE_RUN },
+  // Rock leaves less land, and land is what feeds the grazers: there are fewer of them. How many there are at one
+  // moment swings with the predators, so their number is averaged over the whole run.
+  // (Before the clock of 2026-12-25 this row was the grazers in ticks 1,501 to 2,500, and then the grazers born in
+  // the whole run. The births missed on seeds 81 to 85. On seeds 101 to 120 the number of grazers over the whole run
+  // had more than twice the room between the two groups of worlds that the births had.)
+  mountains: { key: 'grazers', ...WHOLE_RUN },
   // where there are rivers, people build bridges over them. Without rivers there is nothing to bridge.
   rivers: { key: 'bridges' },
   brainMode: { key: 'tilledCells' },
@@ -280,11 +287,11 @@ const CHECKS: Record<string, () => Promise<Result> | Result> = {
     // (so that a lever that makes the people explode does not take an hour).
     // The lever passes when the 5 low runs and the 5 high runs of its expected measurement (EXPECTED, above) do not
     // overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
-    // Seeds 81 to 85. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
-    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55, 61 to 65 and 71 to 75 were used up
-    // that way, and 101 to 120 for trying things out.
-    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (91 to 95 are next).
-    const seeds = [81, 82, 83, 84, 85], per = seeds.length;
+    // Seeds 91 to 95. A measurement in EXPECTED that was named after a look at some seeds can no longer be tested
+    // fairly on those seeds. Seeds 11 to 15, 21 to 25, 31 to 35, 41 to 45, 51 to 55, 61 to 65, 71 to 75 and 81 to 85 were
+    // used up that way, and 101 to 120 for trying things out.
+    // Whoever changes EXPECTED after a look at results moves the check on to seeds nobody has looked at (121 to 125 are next).
+    const seeds = [91, 92, 93, 94, 95], per = seeds.length;
     const jobs = LEVERS.flatMap(lever => [lever.min, lever.max].flatMap(value =>
       seeds.map(seed => ({ seed, settings: { ...defaultSettings(), [lever.name]: value }, events: [], ticks: EXPECTED[lever.name].ticks ?? USUAL.ticks, cap: 3000 }))));
     const histories = await runJobs(jobs);

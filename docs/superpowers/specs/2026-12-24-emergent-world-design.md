@@ -101,7 +101,7 @@ Even if the program runs, it failed if one of these is true:
 
 | Value | Meaning |
 |---|---|
-| `terrain` | water, land or mountain. Creatures walk on land only. |
+| `terrain` | water, land, mountain, river, or a river with a bridge (the last two since 2026-12-25). Creatures walk on land and over bridges. |
 | `fertility` | 0 to 1. Fixed by the map. Higher near water. |
 | `soil` | 0.05 to 1. Health of the soil now. Starts at 1. |
 | `plants` | 0 to `plantCap`. Food on the cell. |
@@ -109,6 +109,10 @@ Even if the program runs, it failed if one of these is true:
 | `fieldSkill` | The skill of the person who last worked the cell. |
 
 **Map.** Made from the seed with a simple noise function. Low places become water, high places become mountain. The water level and the amount of mountain are levers.
+
+**Rivers (added on 2026-12-25, you asked for them and chose "a barrier with fertile banks").** A new map gets rivers: 3 by default, a lever from 0 to 8. A river starts on a land cell at the foot of a mountain and follows the lowest way down, until it touches a lake or another river. Its cells are water of their own kind: nobody can walk on them, and the land beside them is fertile, as beside a lake. Each cell of a river shares a side with the next, so a river is a closed line. The way is looked for on heights with a small wobble, because the lowest way on this smooth land is a straight line. A way shorter than 8 cells makes no river. Not chosen: thirst.
+
+**Bridges (added on 2026-12-25, you chose "a person with food in store").** A person whose way leads into a river builds a bridge on that river cell, if it has 50 food in its store. It pays from the store, and building is its step of that tick. The bridge stays, and everybody can walk over it, animals too. Nothing grows on it. Nobody builds within 5 cells of another bridge. The two numbers are mine: the first price, 60, could never be paid, because no store reaches 60 before the family splits. Not chosen: bridges that wear out, bridges for people only.
 
 **Time.** One step is one tick. A year is `yearLength` ticks (360), so one tick is one day. The season is a triangle wave from −1 (dry) to +1 (wet) over one year.
 
@@ -195,15 +199,15 @@ A friend is a creature of the same species at most 1 cell away. On success the p
 
 **Birth.** When energy plus store reaches the birth value, the creature splits. People need a store for this, because 160 is above their maximum energy of 100: a family must put food aside before it has a child. The child gets half of the energy and half of the store. It gets a copy of the network with mutation (section 9). It starts on the same cell or a free cell next to it.
 
-**Death.** Energy at 0, or age above the creature's own lifespan (the maximum age, changed by up to 20% at birth so that creatures do not all die together), or disease, or a predator. Each cause is counted.
+**Death.** Energy at 0, or age above the creature's own lifespan (the maximum age, changed by up to 20% at birth so that creatures do not all die together), or a predator. Each cause is counted. Since 2026-12-25 a lever "Life span" multiplies every lifespan (default 1, from 0.2 to 3). You chose it.
 
-**Disease.** Each tick a creature can die with this chance:
+**Disease.** Each tick a creature that is well can get sick with this chance:
 
 ```
 chance = disease × max(0, own kind within 2 cells − 10)
 ```
 
-So crowded places are dangerous. `disease` starts at 0.00001.
+So crowded places are dangerous. `disease` starts at 0.00001. A sick creature stays sick, and its age goes up by 5 each tick, so it dies early. That death is counted as a death by disease. (First version: the same chance was the chance to die at once. You chose "sick, then early death" on 2026-12-25. Not chosen: a sick creature that gives the disease to its neighbours.)
 
 ## 9. Brains
 
@@ -282,15 +286,15 @@ So a rich family is slow to move. Staying in one place is not a rule. It becomes
 
 ## 11. Levers and events
 
-All levers are rows in one table in the code (name, hint, lowest, highest, default). The page builds its sliders from that table. 23 levers in groups (the seed is not a lever: you type it in the panel "Controls", in the group "New world"):
+All levers are rows in one table in the code (name, hint, lowest, highest, default). The page builds its sliders from that table. 25 levers in groups (the seed is not a lever: you type it in the panel "Controls", in the group "New world"):
 
 | Group | Levers | Applies |
 |---|---|---|
-| Map | size, water level, mountains, seed | on "New world" |
+| Map | size, water level, mountains, rivers (added on 2026-12-25), seed | on "New world" |
 | Climate | rain, season strength | at once |
 | Land | plant regrowth, farming gain, soil wear, soil recovery | at once |
 | People | storage size, spoilage, idea chance, teaching loss, copy chance, skill gain | at once |
-| Life | disease, mutation, predators hunt people, animals from outside (added in step 7, see section 16) | at once |
+| Life | life span (added on 2026-12-25), disease, mutation, predators hunt people, animals from outside (added in step 7, see section 16) | at once |
 | Start | brain mode, start count of each species | on "New world" |
 
 Two buttons: **Drought** (rain × 0.2 for 300 ticks) and **Plague** (disease × 20 for 100 ticks).
@@ -334,7 +338,8 @@ What the reference looks like, and what this program takes from it:
 | Lawn colour, from pale straw to deep green | `plants` and `soil` of the cells |
 | Trees and bushes that grow and shrink | `plants` of the cell they stand on. Only about one land cell in twelve has one, so that the creatures stay visible. |
 | Paler lawn in the dry season and in a drought | rain now |
-| Blue water, grey rock | `terrain` |
+| Blue water, grey rock, a narrow blue river, brown boards over it | `terrain`: lake, mountain, river, bridge |
+| A creature that is paler and a little green | it is sick |
 | Brown bed with rows of crops | `tilled` of the cell (the bed) and its `plants` (the height of the crops) |
 | Small figure | one person (one family group) |
 | Hut | a cell where at least one person is settled (section 10). The rules have no buildings. The hut is only a picture of that measurement. |
@@ -387,6 +392,8 @@ Version 1 is done when all of these hold. Checks 3 to 9 use the compare command 
 
 **What happened (2026-12-24).** For check 9 this plan was not kept. The tuning took 9 rounds, and numbers alone were not enough: two rules were added, the animals that walk in from outside (step 7) and the hunter that takes the easiest prey and leaves a strong group alone (after the build). Neither rule names a result. For check 10 one round was needed after the rules had changed: 8 rows of its table of measurements were changed (another measurement, another running time or another window), the top value of the lever "Mutation" went from 0.3 to 1, and the check ran once on seeds that nobody had looked at. All 12 checks pass on the final code, as `npm run checks` measures them: `results/CHECKS.md`. One caution: check 11 was measured in Node on a cloud machine, not in Chrome on your laptop, as row 11 of the table below asks (note H in `results/notes.md`).
 
+**What happened (2026-12-25).** You asked for four new rules and chose how each should work: a lever for the life span, sickness in place of sudden death, rivers, and bridges (sections 7, 8 and 11 say where). The first run of the checks on them missed check 9 with 2 of 5 seeds: with rivers there was more good land and there were more people, and the grazers died out. One round of tuning changed one number: a river makes the land fertile for 3 cells around it, where a lake reaches 10. Check 9 then passed with 4 of 5 seeds (8 of 10 on ten seeds, where it was 10 of 10 before the rivers). Check 10 got rows for the two new levers and a new row for "Mountains", moved to seeds 41 to 45, and passed with 25 of 25. All 12 checks pass on the rules as they are now. Three things came out other than one might expect, and the notes say so: a drought now ends the people on 5 of 5 seeds (note G), the "Plague" button does little since the disease no longer kills at once (note I), and wanderers build bridges too, not only farmers (note J).
+
 | # | Check |
 |---|---|
 | 1 | Same seed, settings and events give the same state at tick 2000. A replay of a hand-steered session gives the same state too. |
@@ -435,14 +442,14 @@ The understanding document explains each idea in plain English: what it is, wher
 
 Each of these is one new sense, action, lever or species row. None is needed for version 1.
 
-- Thirst and rivers. Two parents and mixing of networks. Trade. Raids and war between groups. Walls and storehouses on the map.
+- Thirst. Two parents and mixing of networks. Trade. Raids and war between groups. Walls and storehouses on the map.
 - Memory inside the network. Learning during life by copying a successful neighbour's network.
 - Body features that evolve (vision, size). More species.
 - A compare panel in the page with spread bands. Two worlds side by side from the same start.
 - Save, load and a link to share a world.
 - Turning the camera.
 
-Done since version 1: the page is online (eworld.sanjeevnode.in), and day and night have a switch (both 2026-12-25).
+Done since version 1, all on 2026-12-25: the page is online (eworld.sanjeevnode.in), day and night have a switch, rivers and bridges, sickness in place of sudden death, a lever for the life span.
 
 ## 18. Left to the builder
 

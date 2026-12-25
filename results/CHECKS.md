@@ -6,28 +6,28 @@ The last column says which commit of the code the row was measured on.
 
 | # | Check | Target | Measured | Result | Date | Code |
 |---|---|---|---|---|---|---|
-| 1 | Same seed, settings and events give the same state at tick 2000. A replayed session too. | equal state | ran tests/determinism.test.ts, tests/events.test.ts, tests/invariants.test.ts | pass | 2026-12-25 | 1cf6b5d |
-| 2 | No energy from nothing. | the books balance: after 2,000 ticks, and after every single tick of four smaller worlds | ran tests/ledger.test.ts, tests/hunting.test.ts, tests/strays.test.ts, tests/invariants.test.ts (the difference must stay below one billionth of the energy moved) | pass | 2026-12-25 | 1cf6b5d |
-| 3 | `rules` mode, people and plants only: the number of people settles at a level, and the level is lower with rain 0.5. | lower with rain 0.5. In both worlds the level of the last 2,000 ticks is within 15% of the level of the 2,000 ticks before. | rain 1.0: 5401 ± 389 people, level changes by 1%, the count moves 17% up and down inside a run. rain 0.5: 1585 ± 212 people, level changes by 1%, the count moves 12% up and down inside a run (see note A). | pass | 2026-12-25 | 1cf6b5d |
-| 4 | `blank` mode (networks start random), people and plants only, farming gain 0: the networks learn to find food. | at tick 10,000 at least 70% of the people of `rules` mode, on 4 of 5 seeds | rules: 162 ± 16.4 people. blank: 194 ± 7.69 people (189, 194, 198, 186, 206). 5 of 5 seeds reach 113. | pass | 2026-12-25 | 1cf6b5d |
-| 5 | Farming appears only when it pays (default world, with animals). | with farming: more than 30% of the people settled at tick 10,000, and more people. With farming gain 0: fewer than 5% settled. | with farming: 38% settled (26%, 40%, 38%, 35%, 51%), 1780 ± 832 people. farming gain 0: 0% settled (0%, 0%, 0%, 0%, 0%), 1.19 ± 2.66 people. | pass | 2026-12-25 | 1cf6b5d |
-| 6 | Villages appear with the default settings, and not with farming gain 0. | at least one village at tick 10,000 on 4 of 5 seeds. None with farming gain 0. | with farming: 11.3, 14.7, 18.6, 4.47, 19.9 villages (the largest has 76.8, 282, 213, 76.2, 189 people). farming gain 0: 0, 0, 0, 0, 0 villages. | pass | 2026-12-25 | 1cf6b5d |
-| 7 | Skill spreads by copying (default world, with animals). | mean skill at tick 10,000 is higher with the default copy chance than with copy chance 0 | default copy chance: skill 0.787 ± 0.039, 1780 ± 832 people. copy chance 0: skill 0.106 ± 0.005, 1325 ± 194 people. | pass | 2026-12-25 | 1cf6b5d |
-| 8 | A drought of 300 ticks lowers the number of people, compared with the same seeds without it. | fewer people in the 1,000 ticks from the start of the drought | without drought: 1780 ± 832 people (1475, 2778, 2208, 561, 1880). with drought: 144 ± 68.7 people (160, 214, 177, 31.9, 136). Fewer on 5 of 5 seeds. | pass | 2026-12-25 | 1cf6b5d |
-| 9 | With the default settings, people, grazers and predators live together. | all three species alive at tick 10,000 on 3 of 5 seeds | 2 of 5 seeds. At tick 10,000 (people / grazers / predators): 1771 / 0 / 38, 3481 / 98 / 1, 2796 / 158 / 0, 786 / 382 / 43, 2608 / 0 / 1. See note E. | **miss** | 2026-12-25 | 1cf6b5d |
-| 10 | Each lever changes at least one measurement between its lowest and its highest value. | for each lever, the 5 low runs and the 5 high runs of the measurement named for it do not overlap, and the means are more than a tenth apart | rain: people 0 → 3000; seasonStrength: collapses 0.200 → 3.45; regrow: people 0 → 3000; farmGain: tilledCells 0.016 → 2551; soilWear: tilledCells 570 → 34.2; soilRecover: tilledCells 79.7 → 2457; storeCap: people 0 → 434; spoilage: villages 9.44 → 0.764; ideaChance: meanSkill 0 → 0.960; teachLoss: meanSkill 0.474 → 0.180; copyChance: meanSkill 0.053 → 0.580; skillGain: people 463 → 2976; lifeSpan: old 2.11 → 0.069; disease: sick 0 → 0.378; mutation: tilledCells 216 → 860; huntPeople: killed 0 → 0.368; strays: predators 0 → 60.6; size: grazers 10.3 → 802; water: grazers 422 → 11.3; mountains: birthsGrazers 24.6 → 9.60; rivers: bridges 0 → 23.5; brainMode: tilledCells 415 → 7139; startPeople: people 0 → 812; startGrazers: people 655 → 267; startPredators: people 444 → 42.6. | pass | 2026-12-25 | 1cf6b5d |
-| 11 | Speed: at least 60 ticks each second with 3,000 creatures. | 60 or more | 111 ticks each second in Node, with 2937 creatures alive on average. The numbers in the browser were measured by hand (note H). | pass | 2026-12-25 | 1cf6b5d |
-| 12 | The understanding document exists and each section points to the code it explains. | every file and every name under "In the code" exists | 19 sections point to 33 files and 65 names in them. Not found: none. | pass | 2026-12-25 | 1cf6b5d |
+| 1 | Same seed, settings and events give the same state at tick 2000. A replayed session too. | equal state | ran tests/determinism.test.ts, tests/events.test.ts, tests/invariants.test.ts | pass | 2026-12-25 | 1b6e230 |
+| 2 | No energy from nothing. | the books balance: after 2,000 ticks, and after every single tick of four smaller worlds | ran tests/ledger.test.ts, tests/hunting.test.ts, tests/strays.test.ts, tests/invariants.test.ts (the difference must stay below one billionth of the energy moved) | pass | 2026-12-25 | 1b6e230 |
+| 3 | `rules` mode, people and plants only: the number of people settles at a level, and the level is lower with rain 0.5. | lower with rain 0.5. In both worlds the level of the last 2,000 ticks is within 15% of the level of the 2,000 ticks before. | rain 1.0: 5088 ± 413 people, level changes by 1%, the count moves 16% up and down inside a run. rain 0.5: 1378 ± 166 people, level changes by 1%, the count moves 17% up and down inside a run (see note A). | pass | 2026-12-25 | 1b6e230 |
+| 4 | `blank` mode (networks start random), people and plants only, farming gain 0: the networks learn to find food. | at tick 10,000 at least 70% of the people of `rules` mode, on 4 of 5 seeds | rules: 209 ± 31.4 people. blank: 186 ± 10.5 people (177, 184, 191, 177, 202). 5 of 5 seeds reach 146. | pass | 2026-12-25 | 1b6e230 |
+| 5 | Farming appears only when it pays (default world, with animals). | with farming: more than 30% of the people settled at tick 10,000, and more people. With farming gain 0: fewer than 5% settled. | with farming: 42% settled (28%, 45%, 41%, 51%, 44%), 1398 ± 696 people. farming gain 0: 0% settled (0%, 0%, 0%, 0%, 0%), 0 ± 0 people. | pass | 2026-12-25 | 1b6e230 |
+| 6 | Villages appear with the default settings, and not with farming gain 0. | at least one village at tick 10,000 on 4 of 5 seeds. None with farming gain 0. | with farming: 7.83, 11.1, 13.1, 7.60, 10.4 villages (the largest has 77.0, 208, 315, 66.5, 272 people). farming gain 0: 0, 0, 0, 0, 0 villages. | pass | 2026-12-25 | 1b6e230 |
+| 7 | Skill spreads by copying (default world, with animals). | mean skill at tick 10,000 is higher with the default copy chance than with copy chance 0 | default copy chance: skill 0.754 ± 0.075, 1398 ± 696 people. copy chance 0: skill 0.105 ± 0.018, 1271 ± 419 people. | pass | 2026-12-25 | 1b6e230 |
+| 8 | A drought of 300 ticks lowers the number of people, compared with the same seeds without it. | fewer people in the 1,000 ticks from the start of the drought | without drought: 1398 ± 696 people (960, 1857, 2236, 486, 1450). with drought: 98.1 ± 44.6 people (64.8, 127, 154, 44.3, 101). Fewer on 5 of 5 seeds. | pass | 2026-12-25 | 1b6e230 |
+| 9 | With the default settings, people, grazers and predators live together. | all three species alive at tick 10,000 on 3 of 5 seeds | 4 of 5 seeds. At tick 10,000 (people / grazers / predators): 1419 / 166 / 43, 2327 / 345 / 5, 2954 / 0 / 43, 529 / 232 / 39, 1673 / 162 / 43. See note E. | pass | 2026-12-25 | 1b6e230 |
+| 10 | Each lever changes at least one measurement between its lowest and its highest value. | for each lever, the 5 low runs and the 5 high runs of the measurement named for it do not overlap, and the means are more than a tenth apart | rain: people 0 → 3000; seasonStrength: collapses 0.200 → 3.22; regrow: people 0 → 3000; farmGain: tilledCells 0 → 2578; soilWear: tilledCells 438 → 0.344; soilRecover: tilledCells 59.5 → 1985; storeCap: people 0 → 383; spoilage: villages 6.01 → 0.474; ideaChance: meanSkill 0 → 0.919; teachLoss: meanSkill 0.504 → 0.179; copyChance: meanSkill 0.046 → 0.526; skillGain: people 503 → 2865; lifeSpan: old 2.28 → 0.062; disease: sick 0 → 0.586; mutation: tilledCells 181 → 749; huntPeople: killed 0 → 0.494; strays: predators 8.56 → 60.4; size: grazers 50.7 → 826; water: grazers 409 → 5.81; mountains: birthsGrazers 24.8 → 6.33; rivers: bridges 0 → 23.5; brainMode: tilledCells 331 → 7339; startPeople: people 0 → 690; startGrazers: people 586 → 232; startPredators: people 410 → 14.2. | pass | 2026-12-25 | 1b6e230 |
+| 11 | Speed: at least 60 ticks each second with 3,000 creatures. | 60 or more | 116 ticks each second in Node, with 2936 creatures alive on average. The numbers in the browser were measured by hand (note H). | pass | 2026-12-25 | 1b6e230 |
+| 12 | The understanding document exists and each section points to the code it explains. | every file and every name under "In the code" exists | 19 sections point to 33 files and 65 names in them. Not found: none. | pass | 2026-12-25 | 1b6e230 |
 
 ## Notes
 
 These notes are also the lower part of `results/CHECKS.md`. "The table above" means the table of checks in that file.
 
-All numbers in these notes were measured on 2026-12-24 on the rules as they are now (a year of 360 ticks, slow copying, the new hunting rule, the new body of the predator), with 5 seeds each, unless a note says that it tells the history of the build. Most numbers that are not in the table above have their command next to them, so you can run it again. A few (a highest or lowest count, the length of a wave) need the CSV files that the compare command saves in `results/`.
+All numbers in these notes were measured on 2026-12-25 on the rules as they are now, with 5 seeds each, unless a note says that it tells the history of the build or names an older date. The rules as they are now: a year of 360 ticks, slow copying, the hunting rule and the body of the predator of 2026-12-24, and since 2026-12-25 sickness in place of sudden death, three rivers on a new map, bridges, and a lever for the life span. Most numbers that are not in the table above have their command next to them, so you can run it again. A few (a highest or lowest count, the length of a wave) need the CSV files that the compare command saves in `results/`.
 
-**A. Half the rain does more than halve the people, and without fields it kills them (check 3).** Check 3 runs `rules` mode with fields and without animals. With rain 1.0 about 5,000 people live there, with rain 0.5 about 1,500: less than a third. In both worlds the level no longer drifts. But the count does not sit still: it goes up and down with the seasons of each year, by 16% at rain 1.0 and by 11% at rain 0.5. Check 3 therefore tests "the level no longer drifts" and reports the size of the waves, instead of asking that the count sits still.
+**A. Half the rain does more than halve the people, and without fields it kills them (check 3).** Check 3 runs `rules` mode with fields and without animals. With rain 1.0 about 5,100 people live there, with rain 0.5 about 1,400: little more than a quarter. In both worlds the level no longer drifts. But the count does not sit still: it goes up and down with the seasons of each year, by 16% at rain 1.0 and by 17% at rain 0.5. Check 3 therefore tests "the level no longer drifts" and reports the size of the waves, instead of asking that the count sits still.
 
-The same world without fields shows what the seasons do to people who live from wild plants only (`npm run compare rain=0.5 base=brainMode=rules,farmGain=0,startGrazers=0,startPredators=0,strays=0`). With rain 1.0 there are about 190 people on average, but their number rises and falls in waves of about 1,300 ticks (three and a half years), between about 20 and about 500. The people eat the slow-growing plants faster than they come back, many starve, the plants recover, and the wave starts again. No rule says this. With rain 0.5 all of them died within three years, on 5 of 5 seeds.
+The same world without fields shows what the seasons do to people who live from wild plants only (`npm run compare rain=0.5 base=brainMode=rules,farmGain=0,startGrazers=0,startPredators=0,strays=0`). With rain 1.0 there are about 180 people on average, but their number rises and falls in waves of about 1,300 ticks (three and a half years), between about 15 and about 570. The people eat the slow-growing plants faster than they come back, many starve, the plants recover, and the wave starts again. No rule says this. With rain 0.5 all of them died, on 5 of 5 seeds: on four seeds within three and a half years, on the fifth in year 9.
 
 **B. Three numbers were tuned so that settled farming lasts (step 5).** No rule was changed. This note tells the history of the build.
 
@@ -37,27 +37,38 @@ The same world without fields shows what the seasons do to people who live from 
 | Farming gain (`farmGain`) | 40 | 60 (50 since step 6, note D) |
 | Soil wear (`soilWear`) | 0.0005 | 0.0003 |
 
-With the design values, farming appeared and the people grew from about 190 to more than 1,000. But a family did best when it kept several fields and walked between them, so only about 5% of the people were settled, and the settled ones died out when the soil wore down. A field that fades fast is only worth having if somebody stays on it, and with a little more gain and a little less wear one good field feeds one family that works it all the time. Result in step 5, in a world without animals and before skill existed: 62% settled, 5 to 8 villages on every seed, all of them on the fertile land near water. The numbers of the final rules are in checks 5 and 6. Also tried and not kept: a smaller bite for people (foragers then died out without farming), and dearer steps for families with a store.
+With the design values, farming appeared and the people grew from about 190 to more than 1,000. But a family did best when it kept several fields and walked between them, so only about 5% of the people were settled, and the settled ones died out when the soil wore down. A field that fades fast is only worth having if somebody stays on it, and with a little more gain and a little less wear one good field feeds one family that works it all the time. Result in step 5, in a world without animals and before skill existed: 62% settled, 5 to 8 villages on every seed, all of them on the fertile land near water. The numbers of the rules as they are now are in checks 5 and 6. Also tried and not kept: a smaller bite for people (foragers then died out without farming), and dearer steps for families with a store.
 
-**C. The fixed rules do not settle.** In `rules` mode a person tills whatever cell it stands on and walks on. In a world without animals the whole island becomes one loosely worked field of about 8,400 cells, with about 5,000 people and nobody settled. The evolved networks do it differently: far fewer people at tick 10,000 (about 600, and still growing), but 41% of them settled, in about 6 villages on the best land. So "more people" and "settled life" are not the same thing here (`npm run compare brainMode=rules base=startGrazers=0,startPredators=0,strays=0`).
+**C. The fixed rules do not settle.** In `rules` mode a person tills whatever cell it stands on and walks on. In a world without animals the whole island becomes one loosely worked field of about 8,400 cells, with about 5,100 people and nobody settled. The evolved networks do it differently: far fewer people at tick 10,000 (about 700, and still growing), but 48% of them settled, in 7 or 8 villages on the best land. So "more people" and "settled life" are not the same thing here (`npm run compare brainMode=rules base=startGrazers=0,startPredators=0,strays=0`).
 
 **D. Skill had to be made slow, twice.** Design values: idea chance 0.02, skill gain 1. With them, fields grew four times as much food after 1,500 ticks and the world filled up to its limit of 20,000 creatures. In step 6 they became idea chance 0.0005 and skill gain 0.05 for each point of skill. Farming gain went from 60 to 50 at the same time.
 
 One thing was left as it was then: one look at a more skilled person closed half of the gap. So in a village everybody stood at the level of the best person almost at once, a child got back within a year what it had lost in teaching, and skill never fell. After the build one look was made to close a tenth of the gap (`copyStep`). With the default copy chance a person looks about 18 times in its life, and that closes about 85% of the gap.
 
-Measured now: in the default world, mean skill at tick 10,000 is 0.76 with copying and 0.10 with copy chance 0, and there are about 1,400 and about 600 people, with a wide spread between seeds (check 7). In a world without animals the people grow slowly: about 330 around tick 2,000 and about 600 around tick 9,500. Mean skill is 0.63 there. With copy chance 0 mean skill stays at 0.07 and there are about 520 people. For the people that is no clear difference: 596 ± 212 against 521 ± 335 (`npm run compare copyChance=0 base=startGrazers=0,startPredators=0,strays=0`). Turn "Skill gain" up to see fast growth: check 10 has the numbers.
+Measured now: in the default world, mean skill at tick 10,000 is 0.75 with copying and 0.105 with copy chance 0. The number of people is about 1,400 with copying and about 1,270 without: with the wide spread between seeds that is no clear difference (check 7). In a world without animals the people grow slowly: about 350 around tick 2,000 and about 700 in the last 1,000 ticks. Mean skill is 0.63 there. With copy chance 0 mean skill stays at 0.08 and there are about 590 people. For the people that is no clear difference either: 698 ± 215 against 589 ± 197 (`npm run compare copyChance=0 base=startGrazers=0,startPredators=0,strays=0`). Turn "Skill gain" up to see fast growth: check 10 has the numbers.
 
-**E. Three kinds only live together with help (check 9).** With the design's numbers the predators grew from 8 to 98 in the first 100 ticks, killed every grazer and nine people in ten, and then starved. Three changes made a world where all three kinds last:
+**E. Three kinds only live together with help, and rivers make it harder (check 9).** With the design's numbers the predators grew from 8 to 98 in the first 100 ticks, killed every grazer and nine people in ten, and then starved. Three changes made a world where all three kinds last:
 
 1. In step 7, numbers of the species table: defence of people 3 → 40, defence of grazers 1 → 20, attack of predators 3 → 2. Start counts: 100 grazers (was 300), 4 predators (was 20).
 2. In step 7, one new rule, which the design allows for this case (section 16): now and then an animal walks in at the edge of the map. The lever "Animals from outside" sets how often (default 0.02 for each tick, and about one animal in three is a predator).
 3. After the build, a second new rule and a new body for the predator. A hunter takes the prey within reach that is easiest to kill, and it does not attack when its chance of a kill is under 4.5% (`attackAbove`). A tick costs a predator 0.3 energy (design 0.8, step 7: 0.5) and a step 0.1 (0.15). It holds up to 200 energy (120) and splits at 180 (design 100, step 7: 115).
 
-Why the third change was needed: after step 7 the predators came and went. A few walked in, hunted for a while, and died out until the next ones came. Check 9 missed, with 2 of 5 seeds. The predators starved even among hundreds of grazers: a hunt gave a predator less energy than it used for living and running.
+Why the third change was needed: after step 7 the predators came and went. A few walked in, hunted for a while, and died out until the next ones came. Check 9 missed, with 2 of 5 seeds. The predators starved even among hundreds of grazers: a hunt gave a predator less energy than it used for living and running. With the third change all three kinds were alive at tick 10,000 on 10 of 10 seeds. That was on 2026-12-24.
 
-Result now: all three kinds are alive at tick 10,000 on 5 of 5 seeds (check 9), and also on seeds 6 to 10.
+Then came the rivers, on 2026-12-25. The first run of the checks with them was a miss again: 2 of 5 seeds. On two seeds the grazers had died out, and on one there was no predator at that moment. Four worlds were run to find the cause, each on seeds 1 to 5 for 10,000 ticks:
 
-What the tuning tried, so that nobody tries it twice. These runs were made on the laptop before the cloud session, with 3 to 10 seeds and 8,000 or 10,000 ticks each. Only the row "taken" was run again in the cloud.
+| World | All three kinds alive at tick 10,000 |
+|---|---|
+| No rivers (so sickness is the only new rule) | 5 of 5 |
+| Three rivers, no bridges | 4 of 5 |
+| One river, with bridges | 4 of 5 |
+| Three rivers, with bridges (the default) | 2 of 5 |
+
+So sickness was not the cause. The rivers were. A river made the land fertile for 10 cells on each side, like a lake, and three rivers made so much good land that there were more people (about 2,200 at tick 10,000 with three rivers and no bridges, against about 1,760 with no rivers). Where the people and the predators become many, the grazers die out. One round of tuning changed one number: a river now makes the land fertile for 3 cells around it (`riverReach`). A lake still reaches 10. With two rivers the result was the same as with three, so the number of rivers stayed.
+
+Result now: all three kinds are alive at tick 10,000 on 4 of 5 seeds (check 9), and on 4 of seeds 6 to 10 too. That is 8 of 10, where it was 10 of 10 on the rules of 2026-12-24. On the two other seeds the grazers died out.
+
+What the tuning of 2026-12-24 tried, so that nobody tries it twice. These runs were made on the laptop, on the rules before sickness and rivers, with 3 to 10 seeds and 8,000 or 10,000 ticks each.
 
 | Tried | Result |
 |---|---|
@@ -70,92 +81,123 @@ What the tuning tried, so that nobody tries it twice. These runs were made on th
 | With that: predators that start with 120 energy, or 8 predators at the start, or more animals from outside, or a smaller body (160 and 140) | Each gave 4 of 5 seeds: in one world the predators then kill all the grazers |
 | A start instinct that sends predators only to grazers | All grazers were killed on most seeds. Taken back |
 
-What is true in the world as it is now (seeds 1 to 10, `node tools/predators.ts 10000 seeds=5` and the same with `first=6`):
+What is true in the world as it is now (seeds 1 to 10, `node tools/predators.ts 10000 seeds=5 every=2500` and the same with `first=6`):
 
 - A predator attacks a grazer that stands alone (its chance of a kill is 9.1% for each try), a grazer with up to 3 other grazers next to it (5.0%) and a person who stands alone (4.8%). It does not attack a grazer with 4 other grazers next to it (its chance would be 4.3%). It also does not attack two people who stand next to each other (2.4%). Other predators do not help it: its teamwork is 0. So a tight herd is a safe place, and so is the cell next to another person. Nobody tells the creatures to stay together.
-- On 7 of 10 seeds there were predators at every moment of the 10,000 ticks, typically 10 to 55 of them. On the other 3 seeds there were times without any, between 750 and 1,200 ticks in all, until the next one walked in.
-- Where the people became very many, the predators became few. On seed 5 they fell from 38 to 2 while the people grew from 134 to 3,079.
-- Grazers and predators rise and fall against each other. When the grazers get rare, the predators live on lone people.
-- The animals from outside are still needed. On a closed island (`node tools/predators.ts 10000 seeds=5 strays=0`) all three kinds were alive at tick 10,000 on 1 of 5 seeds. On 3 seeds the predators died out before tick 3,800 and could not come back. On 1 seed they killed all the grazers in the first 2,500 ticks, lived on people for almost 7,000 ticks more, and then died out too.
-- The limit of 4.5% leaves little room: 4% and 6% both fail (see the table of what the tuning tried).
+- On 5 of 10 seeds there were predators at every moment of the 10,000 ticks, typically 10 to 60 of them. On the other 5 seeds there were times without any, between 230 and 1,060 ticks in all, until the next one walked in.
+- On 2 of 10 seeds the grazers died out, on one of them before tick 7,500. On both there were about 40 predators at the end, which lived on people who stood alone. On a third seed the grazers were gone at tick 2,500 and back at tick 5,000: newcomers from outside had started again.
+- Many people do not always mean few predators any more. On one seed there were 2,327 people and 5 predators at the end. On another there were 2,954 people and 43 predators: that is one of the seeds without grazers.
+- The animals from outside are still needed. On a closed island (`node tools/predators.ts 10000 seeds=5 every=2500 strays=0`) the predators died out on 5 of 5 seeds, all of them before tick 1,600, and could not come back. The grazers lived on 4 of those seeds and died out on 1.
+- The limit of 4.5% leaves little room: 4% and 6% both failed on the rules of 2026-12-24 (see the table of what the tuning tried).
 
-**F. Every lever shows a clear effect, after one round of tuning (check 10).** Before the run, the check names three things for each lever: the measurement, how many ticks the worlds run, and the ticks over which the mean is taken. It runs 5 worlds with the lever at its lowest value and 5 with it at its highest, with at most 3,000 creatures. A lever passes when the 5 low results and the 5 high results do not overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
+**F. Every lever shows a clear effect (check 10).** Before the run, the check names three things for each lever: the measurement, how many ticks the worlds run, and the ticks over which the mean is taken. It runs 5 worlds with the lever at its lowest value and 5 with it at its highest, with at most 3,000 creatures. A lever passes when the 5 low results and the 5 high results do not overlap at all and their means are more than a tenth apart. By luck alone that happens in 2 of 252 cases.
 
-Result on seeds 31 to 35: all 23 levers pass.
+Result on seeds 41 to 45: all 25 levers pass.
 
 | Lever | Measurement | Mean over ticks | At the lowest value | At the highest value |
 |---|---|---|---|---|
 | Rain | people | 1,501 to 2,500 | 0 | 3,000 (the limit of the check) |
-| Season strength | collapses since the start | 1,501 to 2,500 | 0.74 | 4.38 |
+| Season strength | collapses since the start | 1,501 to 2,500 | 0.20 | 3.22 |
 | Plant regrowth | people | 1,501 to 2,500 | 0 | 3,000 |
-| Farming gain | fields | 1,501 to 2,500 | 0 | 2,465 |
-| Soil wear | fields | 1,501 to 2,500 | 420 | 0.58 |
-| Soil recovery | fields | 5,001 to 6,000 | 4.1 | 1,379 |
-| Storage size | people | 1,501 to 2,500 | 0 | 179 |
-| Spoilage | villages | 1,501 to 2,500 | 4.55 | 0.16 |
-| Idea chance | mean skill | 1,501 to 2,500 | 0 | 0.96 |
-| Teaching loss | mean skill | 3,001 to 4,000 | 0.46 | 0.18 |
-| Copy chance | mean skill | 1,501 to 2,500 | 0.04 | 0.51 |
-| Skill gain | people | 3,001 to 4,000 | 227 | 2,839 |
-| Disease | deaths by disease in 10 ticks | 1 to 2,500 | 0 | 0.67 |
-| Mutation | fields | 501 to 1,500 | 138 | 552 |
-| Predators hunt people | people killed in 10 ticks | 1 to 2,500 | 0 | 0.44 |
-| Animals from outside | predators | 1,501 to 2,500 | 13.6 | 65.2 |
-| Map size | grazers | 1,501 to 2,500 | 21.7 | 805 |
-| Water | grazers | 1,501 to 2,500 | 389 | 77.4 |
-| Mountains | grazers | 1,501 to 2,500 | 395 | 60.1 |
-| Brains | fields | 1,501 to 2,500 | 109 (instinct) | 7,383 (rules) |
-| People at the start | people | 301 to 600 | 0 | 571 |
-| Grazers at the start | people | 301 to 600 | 459 | 197 |
-| Predators at the start | people | 301 to 600 | 328 | 36.3 |
+| Farming gain | fields | 1,501 to 2,500 | 0 | 2,578 |
+| Soil wear | fields | 1,501 to 2,500 | 438 | 0.34 |
+| Soil recovery | fields | 5,001 to 6,000 | 59.5 | 1,985 |
+| Storage size | people | 1,501 to 2,500 | 0 | 383 |
+| Spoilage | villages | 1,501 to 2,500 | 6.01 | 0.47 |
+| Idea chance | mean skill | 1,501 to 2,500 | 0 | 0.92 |
+| Teaching loss | mean skill | 3,001 to 4,000 | 0.50 | 0.18 |
+| Copy chance | mean skill | 1,501 to 2,500 | 0.05 | 0.53 |
+| Skill gain | people | 3,001 to 4,000 | 503 | 2,865 |
+| Life span | people who died of old age in 10 ticks | 1 to 2,500 | 2.28 | 0.06 |
+| Disease | people who died of the disease in 10 ticks | 1 to 2,500 | 0 | 0.59 |
+| Mutation | fields | 501 to 1,500 | 181 | 749 |
+| Predators hunt people | people killed in 10 ticks | 1 to 2,500 | 0 | 0.49 |
+| Animals from outside | predators | 1,501 to 2,500 | 8.6 | 60.4 |
+| Map size | grazers | 1,501 to 2,500 | 50.7 | 826 |
+| Water | grazers | 1,501 to 2,500 | 409 | 5.8 |
+| Mountains | grazers born in 10 ticks | 1 to 2,500 | 24.8 | 6.3 |
+| Rivers | bridges | 1,501 to 2,500 | 0 | 23.5 |
+| Brains | fields | 1,501 to 2,500 | 331 (instinct) | 7,339 (rules) |
+| People at the start | people | 301 to 600 | 0 | 690 |
+| Grazers at the start | people | 301 to 600 | 586 | 232 |
+| Predators at the start | people | 301 to 600 | 410 | 14.2 |
 
-How it got there. The first run on the final rules used the table of the laptop session and seeds 21 to 25. It was a miss: 20 of 23 levers. Not clear were "Soil recovery", "Spoilage" and "Mutation". The two levers that were expected to fail, "Animals from outside" and "Predators hunt people", passed. Before anything was changed, the same table was run on ten more seeds. Seeds 101 to 105 gave 20 of 23 (not clear: "Soil recovery", "Mutation", "Predators hunt people"). Seeds 106 to 110 gave 21 of 23 (not clear: "Mutation", "Map size"). So the miss was not bad luck with three levers. Four levers had a real effect that their row showed only on some seeds. One lever, "Mutation", had no steady effect at all.
+How it got there, in two parts.
 
-One round of tuning changed 8 rows of the table and one number of the rules:
+On 2026-12-24 the first run on the rules of that day used the table of the laptop session and seeds 21 to 25. It was a miss: 20 of 23 levers. Not clear were "Soil recovery", "Spoilage" and "Mutation". Before anything was changed, the same table was run on ten more seeds. Seeds 101 to 105 gave 20 of 23 and seeds 106 to 110 gave 21 of 23, each time with other levers. So the miss was not bad luck with three levers. Four levers had a real effect that their row showed only on some seeds. One lever, "Mutation", had no steady effect at all. One round of tuning changed 8 rows of the table and one number of the rules:
 
 | Lever | The row was | The row is now | Why |
 |---|---|---|---|
-| Soil recovery | fields after 2,500 ticks | fields after 6,000 ticks | Soil that never gets well again is used up field by field. After 2,500 ticks that has only begun. After 6,000 ticks farming is almost gone, and on half of the seeds the people with it. |
-| Spoilage | people | villages | With the fastest rot the people become few on most seeds. But on 1 seed of 15 they did well without stores, as wanderers who work fields on their way: about 420 people, only 9% of them settled. What is gone on every seed is the villages. |
-| Teaching loss and Skill gain | after 2,500 ticks | after 4,000 ticks | Skill is built up slowly since one look closes only a tenth of the gap. After 2,500 ticks the effect was there, but not far from the differences between seeds. |
+| Soil recovery | fields after 2,500 ticks | fields after 6,000 ticks | Soil that never gets well again is used up field by field. After 2,500 ticks that has only begun. |
+| Spoilage | people | villages | With the fastest rot the people become few on most seeds. But on 1 seed of 15 they did well without stores, as wanderers who work fields on their way. What is gone on every seed is the villages. |
+| Teaching loss and Skill gain | after 2,500 ticks | after 4,000 ticks | Skill is built up slowly since one look closes only a tenth of the gap. |
 | Disease and Predators hunt people | deaths in the last 1,000 ticks | deaths in the whole run | These deaths are rare. On 1 seed of 15 nobody was killed in the last 1,000 ticks, although the predators did hunt people before. |
 | Map size | people | grazers | On a larger island the people do not grow faster in the first 2,500 ticks on every seed. The grazers fill it at once. |
-| Mutation | people after 6,000 ticks, with a top value of 0.3 | fields in ticks 501 to 1,500, with a top value of 1 | Between 0 and 0.3 no measurement was clearly apart on all three sets of seeds, at any time up to 6,000 ticks. (On seeds 21 to 25 the predators were: 8 against 39.) This is the one lever that was repaired with a number of the rules (decision 29). |
+| Mutation | people after 6,000 ticks, with a top value of 0.3 | fields in ticks 501 to 1,500, with a top value of 1 | Between 0 and 0.3 no measurement was clearly apart on all three sets of seeds, at any time up to 6,000 ticks. This is the one lever that was repaired with a number of the rules (decision 29). |
 
-Seeds 21 to 25 and 101 to 110 helped to choose these rows, so they can no longer test them. The check therefore moved to seeds 31 to 35, which nobody had looked at, and it ran on them once.
+The check then moved to seeds 31 to 35, which nobody had looked at, and passed with 23 of 23.
 
-What this work showed about the world:
+On 2026-12-25 the world got sickness, rivers and bridges, and the two levers "Life span" and "Rivers". Before the check ran, all 25 rows were tried on seeds 101 to 105 with the new rules (`node tools/levers.ts`). 24 were clear, the two new ones among them. One was not:
 
-- **Mutation helps, even when it is very large.** With no mutation a child is an exact copy of its parent. With mutation 1 each weight of a child changes by about 1, and the weights themselves are about that large, so a child's network is almost a new one. Still the people do better with it, not worse: four to five times as many fields and about three times as many people in ticks 501 to 1,500 (seeds 21 to 25 and 101 to 110). A mutation of 3 gave the same picture. So in this world, finding the habit "work the field you stand on" by chance is worth more than keeping what the parents had. Later the worlds without mutation catch up on some seeds. A world of grazers alone does not care: about 530 grazers with mutation 0 and with mutation 1. What a very large mutation costs was not found within 2,500 ticks.
+| Lever | The row was | The row is now | Why |
+|---|---|---|---|
+| Mountains | grazers in ticks 1,501 to 2,500 | grazers born, in the whole run | Rock leaves less land, and land is what feeds the grazers. But the number of grazers at one moment swings with the predators: 344 ± 130 against 90 ± 86, with one seed of the worlds without rock inside the range of the worlds with much rock. The births over the whole run were clearly apart on seeds 101 to 105 and on 106 to 110. |
+
+Because a row was changed after a look at results, the check moved on again, to seeds 41 to 45. It ran on them twice: once before and once after the tuning for check 9 (note E), which changed a number of the rules but no row of the table. Both times all 25 levers passed. The table above shows the second run.
+
+What this work showed about the world. The first four points were measured on 2026-12-24, before sickness and rivers, and not again:
+
+- **Mutation helps, even when it is very large.** With no mutation a child is an exact copy of its parent. With mutation 1 each weight of a child changes by about 1, and the weights themselves are about that large, so a child's network is almost a new one. Still the people do better with it, not worse: four to five times as many fields and about three times as many people in ticks 501 to 1,500 (seeds 21 to 25 and 101 to 110). A mutation of 3 gave the same picture. So in this world, finding the habit "work the field you stand on" by chance is worth more than keeping what the parents had. A world of grazers alone does not care: about 530 grazers with mutation 0 and with mutation 1. What a very large mutation costs was not found within 2,500 ticks.
 - **Soil that never recovers ends farming.** With "Soil recovery" at 0, fewer than 10 people were left in ticks 5,001 to 6,000 on 5 of 10 seeds, and 57 to 222 on the other 5. With the fastest recovery there were 700 to 3,000 (seeds 101 to 110).
 - **The strongest seasons kill.** With "Season strength" at 1 the people collapse in most years, and on 2 of 5 seeds they had died out by about tick 3,000 (seeds 101 to 105).
 - **People can live without stores, but rarely.** See "Spoilage" in the table above.
+- **A short life ends the people (measured on 2026-12-25).** With "Life span" at 0.2 a person lives about 180 ticks, and nobody was left in ticks 1,501 to 2,500, on 5 of 5 seeds. With 3 there were about 360 people (seeds 101 to 105).
 
-To run a row again on seeds of your choice: `node tools/levers.ts soilRecover:tilledCells:6000 seeds=101-105 also=1`. The top of that file explains the arguments. The old row of "Mutation" is `node tools/levers.ts mutation:people:6000 max.mutation=0.3 seeds=101-105`.
+To run a row again on seeds of your choice: `node tools/levers.ts soilRecover:tilledCells:6000 seeds=101-105 also=1`. The top of that file explains the arguments.
 
-What stays uncertain: check 10 passed on one set of five seeds. On the seeds that were used for choosing, two rows passed with only a small difference: "Season strength" (2.0 collapses in one world without seasons, against 2.8 in one world with the strongest) and "Grazers at the start" (387 people against 302). On another set of seeds one of them could come out unclear.
+What stays uncertain: check 10 passed on one set of five seeds. On the seeds that were used for choosing the rows of 2026-12-24, two rows passed with only a small difference: "Season strength" and "Grazers at the start". The new row of "Mountains" also has a small gap on one set of seeds (19.1 births in the lowest world without rock, 14.9 in the highest world with much rock). On another set of seeds one of them could come out unclear.
 
-**G. A drought is a catastrophe (check 8).** The "Drought" button gives a fifth of the rain for 300 ticks, which is ten months. In check 8 it is pressed at tick 9,000, on the driest day of the year. In the default world about 1,250 people lived in the 1,000 ticks before it. In the 700 ticks after it (almost two years) about 30 people were alive on average. On 1 of 5 seeds everybody died, and on 3 seeds only 1 to 4 people were alive at the lowest point. The fields give a fifth of their food, the stores last a few months, and the villages starve. (The row of check 8 shows the mean of the 1,000 ticks from the start of the drought: about 120 people against about 1,400 without it. `npm run compare drought@9000` saves the numbers of each run.)
+**G. A drought ends the people (check 8).** The "Drought" button gives a fifth of the rain for 300 ticks, which is ten months. In check 8 it is pressed at tick 9,000, on the driest day of the year. In the default world about 1,330 people lived in the 1,000 ticks before it. After it everybody died, on 5 of 5 seeds: the last person was gone between tick 9,350 and tick 9,600. The fields give a fifth of their food, the stores last a few months, and the villages starve. (The row of check 8 shows the mean of the 1,000 ticks from the start of the drought: about 100 people against about 1,400 without it. `npm run compare drought@9000` saves the numbers of each run.)
 
-People who live from wild plants only are hit as hard. In a world without farming and without animals (about 190 people) the same drought killed everybody on 3 of 5 seeds and left 1 or 2 people on the other two. Those few then found a land full of plants: 700 ticks later there were about 330 and about 500 of them (`npm run compare drought@9000 base=farmGain=0,startGrazers=0,startPredators=0,strays=0`).
+That is worse than before the rivers. In the same world without rivers (`npm run compare drought@9000 base=rivers=0`) everybody died on 1 of 5 seeds. On the other four, 1 to 14 people were alive at the lowest point, and about 30 on average in the 700 ticks after the drought. Why the rivers make the difference was not tested. A likely reason: the last few people have to walk far to find food, and a river stops them. People do not come from outside the map as the animals do, so when the last one dies, the people are gone for good.
 
-**H. Speed (check 11).** The target is 60 ticks each second with 3,000 creatures. The speed depends on the machine, so each row says where it was measured. The rows from the laptop are from the build, before the last changes of the rules (decisions 21 to 24). They were not measured again.
+People who live from wild plants only are hit about as hard as before. In a world without farming and without animals (about 190 people) the same drought killed everybody on 3 of 5 seeds and left 1 person on each of the other two. Those two then found a land full of plants: at tick 10,000 there were 467 and 518 people (`npm run compare drought@9000 base=farmGain=0,startGrazers=0,startPredators=0,strays=0`).
+
+**H. Speed (check 11).** The target is 60 ticks each second with 3,000 creatures. The speed depends on the machine, so each row says where it was measured. The rows from the laptop are from the build, on the rules before 2026-12-24. They were not measured again.
 
 | Where | Ticks each second | Creatures |
 |---|---|---|
-| Cloud machine (4 cores, Intel Xeon at 2.3 GHz), engine alone in Node 24, the final rules | 98 to 162, in 17 measurements over two hours | 2,935 |
+| Cloud machine (4 cores, Intel Xeon at 2.3 GHz), engine alone in Node 24, the rules as they are now | 110 to 122, in 8 measurements on 2026-12-25 | 2,936 |
+| The same machine, the rules of 2026-12-24 | 98 to 162, in 17 measurements over two hours | 2,935 |
 | Laptop, engine alone in Node 26, cool | 154 (first measured: 120) | 2,938 |
 | Laptop, engine alone in Node 26, after an hour of full load | 42 to 49 | 2,938 |
 | Laptop, engine alone in the browser pane of the Claude app (Chromium 156, on the RTX 2050) | 114 | 2,938 |
 | Laptop, whole page at "Max", with the island drawn | about 49, seen once | 3,664 people |
 
-The row of check 11 in the table above is from the cloud machine, because `npm run checks` measures the machine it runs on. That machine is shared with other users, and its speed moves a lot from one minute to the next. Three full runs of the checks gave 112, 157 and 98 (the row shows the last one). Fourteen runs of `npm run bench` gave 100 to 162, and six of them in a row gave 150 to 162. Every measurement is above the target of 60. None of this says anything sure about your laptop. Please run `npm run bench` on the laptop when it is cool.
+The row of check 11 in the table above is from the cloud machine, because `npm run checks` measures the machine it runs on. That machine is shared with other users, and its speed moves from one minute to the next. On 2026-12-25 two full runs of the checks gave 111 and 116 (the row shows the last one), and six runs of `npm run bench` gave 110 to 122. Every measurement is above the target of 60. None of this says anything sure about your laptop. Please run `npm run bench` on the laptop when it is cool.
 
 The engine was fast enough on the cool laptop. A hot laptop slows itself down to about a third of that. The number for the whole page is not a careful measurement. I read it once from the title card while the island was on the screen. When I tried to measure it properly, the browser pane was in the background. There it draws only one picture each second, so every reading is wrong. After that reading, the time the page spends on ticks at "Max" was raised from 24 to 40 milliseconds for each picture, which should bring the page above 60. Please read it on your own screen, at "Max" with about 3,000 creatures: while the world runs, the last line of the title card ends with the number of days that run each second.
 
+**I. Sickness is mild, and a plague is too.** Since 2026-12-25 the disease does not kill at once. A creature in a crowd gets sick, and a sick creature ages five times as fast (decision 35). What that does:
+
+- In the default world few people die of the disease: about 0.3 in 10 ticks, next to about 6 who die of old age (ticks 5,301 to 6,000, the worlds without a plague of the command below).
+- With the lever "Disease" at its highest value, about 0.6 people die of it in 10 ticks, and none at 0 (check 10).
+- A plague at tick 5,000 made 10 to 150 people die of the disease in the 400 ticks after it, where 0 to 32 died of it in the same time without a plague. That is 2 to 8 of every 100 people who lived then. The number of people after it was not lower: about 860 with the plague and about 830 without, in ticks 5,401 to 6,000 (`npm run compare plague@5000 ticks=6000 last=700`).
+
+So the "Plague" button does little now. A sick person still works and has children for a fifth of the time it had left, and other people take its place. How strong a plague was while the disease killed at once was not measured, so the two cannot be compared in numbers. If you want sickness to hurt more: a sick creature could age faster than five times (`sickAgeing`), or the disease could pass from one creature to the next, which you did not choose.
+
+**J. Rivers and bridges.** Both are new on 2026-12-25 (decisions 36 and 37).
+
+- A map of the default size got 3 rivers on every one of seeds 1 to 10. A river was 10 to 80 cells long, 28 on average.
+- People build bridges from the first year on. On seeds 101 to 105 the first bridge was built between tick 33 and tick 68. There were 4 to 11 bridges after 300 ticks, 4 to 12 after 1,000 and 8 to 13 after 6,000. With 8 rivers there were about 24 bridges after 2,500 ticks (check 10).
+- I had told you that only farmers would build, because only they have food in store. That is not so. Wanderers put food aside too: about one person in six who was not settled had 30 or more in store. So wanderers build bridges as well.
+- Two numbers were tuned while the bridges were built. The first price was 60 food. No store ever reaches that: a family splits in two when it has 160 in all, and a body holds at most 100. Not one bridge was built in 6,000 ticks, on three seeds. With a price of 50 about one person in twenty can pay at any moment. And with 2 cells between two bridges, a river had a bridge on every third cell within three years, so it was no barrier any more. With 5 cells a world gets the numbers above.
+- A third number was tuned after the checks ran: how far a river makes the land fertile (note E).
+- What rivers do to the world as a whole: the number of people is about the same as without them (about 1,780 against about 1,760 at tick 10,000, seeds 1 to 5). The grazers are less safe (note E), and a drought ends the people (note G).
+
 ## Decisions made for you during the build
 
-You said "I want you to build. I will understand later", so the build did not stop to ask. These are the decisions that were made on the way. Tell me if you want a different one. Decisions 1 to 20 are from the build. Decisions 21 to 28 were made later on 2026-12-24 in the session on your laptop, and 29 and 30 in the cloud session of the same day.
+You said "I want you to build. I will understand later", so the build did not stop to ask. These are the decisions that were made on the way. Tell me if you want a different one. Decisions 1 to 20 are from the build. Decisions 21 to 28 were made later on 2026-12-24 in the session on your laptop, and 29 and 30 in the cloud session of the same day. Decisions 31 to 40 are from 2026-12-25. Most of them are your own choices, and their row says so.
 
 | # | Decision | Why | What it costs if it is wrong |
 |---|---|---|---|
@@ -192,6 +234,13 @@ You said "I want you to build. I will understand later", so the build did not st
 | 31 | The panel "Levers" is now called "Controls". Its groups open and close: New world, Events, Climate, Land, People, Life, Sky. The seed and "New world" are in it, and the title card keeps the name, the date and the days passed. | You asked for it on 2026-12-25, after you saw the page online. | A new world takes one more click, because its group has to be opened first. When the panel opens, only "Events" is open. |
 | 32 | The speed is a slider with five stops: "Very slow", "Slow", "Normal", "Fast" and "Max". The first four are 0.1, 1, 7 and 30 ticks each second. Said in real time: 1 day takes 10 seconds, 1 second is 1 day, 1 week, 1 month. Before, there were four buttons with 3, 12 and 60 ticks each second and Max. | You asked for a slider, for the plain names on it, and for speeds that can be said in real time. "Very slow" was added because only there a day is long enough to show its sunrise and its sunset (decision 33). | The page starts at 7 ticks each second (it was 12), and "Fast" is 30 (it was 60). A name does not say how fast it is in real time: that stands in the title card while the world runs, and in the small note that shows when the pointer rests on the slider. A first version of that day wrote "1 second is 1 week" over the slider and had a stop "1 year". You did not want that. |
 | 33 | Day and night follow the days of the world, in the picture only. A day starts in the early morning, the sun sets after about two thirds of it, and the night lasts until the next sunrise. This shows only at the stop "Very slow". At the other stops the light stays at noon. A switch turns day and night off. | You asked for a sun that rises and sets in a day. One tick is a whole day, so the rules cannot know morning and night, and light and dark once each second or faster would be a flicker. | At the speed the page starts with, you see no night and no lit windows. A creature takes its step in the first second of a slow day and then stands for nine seconds. For someone with the system setting "less motion", day and night are now on too, as a change of light without moving shadows. Before, their sun stayed at noon. |
+| 34 | A new lever "Life span" multiplies the length of every life. Its default is 1, and it goes from 0.2 to 3. It acts at once on everybody who lives. | You chose it on 2026-12-25. You wanted age to matter, and creatures already died of old age. | With the default the world is as before. Moved down in a running world, it ends every life that is longer than the new limit on the same day. At 0.2 the people die out (note F). |
+| 35 | The disease makes a creature sick, and a sick creature ages five times as fast. It stays sick, and its children are born well. Before, the disease killed at once. | You chose "sick, then early death" on 2026-12-25. | The disease is mild now, and the "Plague" button does little (note I). The disease does not pass from one creature to the next: you did not choose that. |
+| 36 | A new map has three rivers (lever "Rivers", 0 to 8). A river runs from the foot of a mountain along the lowest way down to a lake. It is water, so nobody can walk on it, and it makes the land fertile for 3 cells around it. | You chose "a barrier with fertile banks" on 2026-12-25. | The default world is a new one. The grazers are less safe: all three kinds last on 8 of 10 seeds, where it was 10 of 10 (note E). A drought now ends the people on 5 of 5 seeds (note G). Three numbers are mine: the way of a river is looked for on heights with a small wobble, so that it winds. A way shorter than 8 cells makes no river. And the reach of 3 cells (decision 39). |
+| 37 | A person whose way leads into a river builds a bridge there, for 50 food from its store. The bridge stays, and everybody can walk over it. Nobody builds within 5 cells of another bridge. | You chose "a person with food in store" on 2026-12-25. | The price and the distance are mine (note J). Wanderers build too, not only farmers, as I had told you. A bridge is built in one tick and never breaks. |
+| 38 | Check 10 has 25 rows and runs on seeds 41 to 45. The row of "Mountains" names the grazers that are born in the whole run. | There are two new levers. And the old row of "Mountains" was not clear on the new rules when it was tried on other seeds (note F). | The new row was again chosen by looking at results, and its gap was small on one set of seeds. |
+| 39 | A river makes the land fertile for 3 cells around it (first value: 10, as a lake does). This was one round of tuning, after check 9 had missed with 2 of 5 seeds. | With 10 cells three rivers made so much good land that the people became many more, and the grazers died out on 2 of 5 seeds (note E). | The land right beside a river is as good as before, but the green band is narrow. Check 9 passes with 4 of 5 seeds, where it had 5 of 5 before the rivers. |
+| 40 | The panel "Controls" has a group "Time" with no control in it. It says what a day is and what each speed means. | You asked what a tick, a day and the speeds have to do with each other. | Nothing. A suggestion for more (every task with a length in ticks, speed as ticks each second, a day of 24 ticks for the sun) waits for your answer. |
 
 Smaller things that the code review found and that were left as they are:
 
@@ -201,3 +250,10 @@ Smaller things that the code review found and that were left as they are:
 - For up to a quarter of a second, the ring and the tag of the inspected creature can sit on a newborn that took its place when it died.
 - In `rules` mode predators still walk toward people when "Predators hunt people" is off. They do not attack them.
 - If the graphics card resets while the page is open, the island stays blank until the page is loaded again.
+
+Smaller things that were seen on 2026-12-25 and left as they are:
+
+- In a narrow window, as on a phone, the panels lie over each other: the counts over the title card, the zoom buttons over the right end of the bottom bar. It was so before that day too.
+- From near, the edge of a river is a row of small steps.
+- A hut is drawn where a person has not moved for 20 ticks, also when that person stands on a bridge.
+- The page still says "day" for a tick in the title card and in the hints of the levers. That is right while a tick is called a day. It would have to change with the time system of decision 40.

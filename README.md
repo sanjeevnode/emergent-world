@@ -1,6 +1,6 @@
 # Emergent World
 
-A small world in the browser. People, grazers and predators each decide with their own small neural network. A child gets its parent's network with small random changes, so behaviour evolves while the world runs. You change the world (rain, seasons, soil, disease, how ideas spread) and watch what happens to the people: how many live, whether they settle, farm, form villages, gain skill, or collapse.
+A small world in the browser. People, grazers and predators each decide with their own small neural network. A child gets its parent's network with small random changes, so behaviour evolves while the world runs. You change the world (rain, seasons, soil, rivers, disease, how long a life is, how ideas spread) and watch what happens to the people: how many live, whether they settle, farm, form villages, build bridges, gain skill, or collapse.
 
 Nothing is scripted. No rule says "found a village". Villages are something the program counts, not something it makes.
 

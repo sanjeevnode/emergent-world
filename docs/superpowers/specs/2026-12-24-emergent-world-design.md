@@ -48,7 +48,7 @@ These are possible later (section 17). They are out now to keep version 1 small 
 - Networks that learn during one life. In version 1 a network changes only from parent to child.
 - Training with backpropagation or reinforcement learning. PyTorch. The GPU.
 - AI chat models that drive or narrate the people. They cost money for each step and never give the same run twice.
-- Save and load, phone layout, more than one user. (3D graphics moved into version 1 on 2026-12-24, see section 13.)
+- Save and load, more than one user. (3D graphics moved into version 1 on 2026-12-24, and a layout for phones on 2026-12-25: see section 13.)
 - A compare panel inside the page. Version 1 has a command for it.
 
 ## 4. What would make this a failure
@@ -384,6 +384,30 @@ What the reference looks like, and what this program takes from it:
 - Click a creature to inspect it. The creature panel shows its 13 senses and 7 outputs as small bars, and what it is doing now.
 - The panel "Controls" and the chart panel open and close with buttons in the bottom bar. "Controls" holds everything that steers the world, in groups that open and close: Time (no control: what a tick is, how long each thing takes, and what the speeds mean), New world (the seed, the button, the levers of the map and the start), Events, Climate, Land, People, Life, and Sky (the switch for day and night). Until 2026-12-25 the panel was called "Levers", and the seed and "New world" were in the title card.
 
+**On a phone (added on 2026-12-25, you asked for it).** The drawing above is the layout of a wide window. A small window has its own:
+
+```
+ upright                         on its side
++---------------------------+   +----------------------------------------------+
+| [Emergent World] [people ]|   | [Emergent World]  [people] [grazers] [pred.] |
+| [Year 1, tick 7] [grazers]|   | [Year 1, tick 7]        +------------------+ |
+| [6 ticks       ] [predat.]|   | [6 ticks       ]        | ONE PANEL:       | |
+| [1 s = 7 ticks ]          |   | [1 s = 7 ticks ]        | controls, charts | |
+|        the island         |   |     the island          | or a creature    | |
+|                 [+][-][fit]|   |                         +------------------+ |
+| +-----------------------+ |   |          [play step speed | c. ch.] [+][-][fit]|
+| | ONE PANEL: controls,  | |   +----------------------------------------------+
+| | charts or a creature  | |
+| +-----------------------+ |
+| [play step speed | c. ch.]|
++---------------------------+
+```
+
+- "Upright" is a window up to 620 points wide, "on its side" a wider one up to 480 points high.
+- The controls, the charts and the creature panel share one place and are shown one at a time. Opening one closes the other. A chosen creature stays chosen while another panel is open, and its panel comes back after.
+- If the creature you tapped would stand under its own panel, the picture moves it into the free part of the screen.
+- In a wide window nothing changed.
+
 Speed settings go from slow (watch single creatures) to "max" (as many ticks as the machine can do). Since 2026-12-25 the speed is a slider with four stops, and each stop is a number of ticks in one second of real time: Slow (1), Normal (7), Fast (30) and Max. The title card shows it as "1 second = 7 ticks". (First version: four buttons, Slow, Normal, Fast and Max, with 3, 12 and 60 ticks each second. For some hours of 2026-12-25 the slider had a fifth stop, "Very slow", and the stops were said in days of the world.)
 
 **Compare command:**
@@ -411,6 +435,8 @@ Later on that day you asked for a time system in ticks, and said yes to four of 
 Then you asked for different ticks for the kinds, and said yes to step 1 of a second suggestion: a clock for each creature. Every action takes a number of ticks, the number differs between the kinds, and a creature that is busy does not look around and does not decide (section 8). The lengths alone did not give a living world: the people died out on 4 of 5 seeds. Eating and attacking had been free and now took ticks, and each needed one number: the bite of a person became 8, and the attack of both hunters 4, with the limit of hunting moved so that the same groups are safe. On the first run 11 of 12 checks passed. Check 10 then took the five rounds that are allowed, with no change to the world, and passed on the fifth set of seeds: the lever "Mutation" changes little that can be seen now (`results/notes.md`, note F). All 12 checks pass. What the clock changed: about 500 people where there were about 1,400, all three kinds alive on 10 of 10 seeds, fewer bridges, a drought that the people now survive on 1 seed of 5, and an engine that is about three times as fast (note K). Step 2 of that suggestion, in which the network of a creature chooses its own pace, was not built then.
 
 Then you said "Build step 2". The network of every creature got a seventh output, "hurry or rest" (section 9). In a hurry a walk goes twice as far in the same ticks and costs twice as much. A rest is 4 ticks of sleep and nothing else. I had told you that a sensible use might not appear, and half of it did not: the creatures hurry less and less while a world runs, and in no state clearly more than in another. Rest did come to be used with some sense, after one number was tuned (a rest costs a quarter of the cost of living, where I had named a half): people rest about twice as often in the dry season as in the wet one, hungry grazers rest and full ones do not, and in a drought everybody rests more. The checks found a fault of mine on the way: a creature that sleeps was counted as "settled". That is corrected. Check 10 took two more rounds, and all 12 checks pass. What hurry and rest changed: about 840 people where there were about 500 with the clock alone, a drought that the people now survive on 4 of 5 seeds, and a lever "Mutation" that is easy to see again (`results/notes.md`, note L).
+
+Then you said "Fix phone layout". On a phone the counts lay over the title card, and the zoom buttons lay over the "Charts" button, so the charts could not be opened at all. A small window now has a layout of its own (section 13). No rule of the world changed, so no check had to run again. It was measured in a headless browser in 9 window sizes, not on a real phone.
 
 | # | Check |
 |---|---|

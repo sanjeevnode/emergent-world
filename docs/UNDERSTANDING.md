@@ -442,7 +442,18 @@ The engine moves a creature from cell to cell in one jump. The picture makes tha
 - **Moving the picture.** A drag moves the camera so that the ground under the pointer stays under the pointer (`pan`). A test checks that too, because the first version got it wrong.
 - **Smooth shapes.** The creatures are built from balls and capsules. Each point of such a shape carries the direction of the surface there, and the light is blended between the points. That is why they look round, while the trees and rocks (which give each flat face one direction) look cut from paper.
 
-**In the code.** `src/ui/view/`: `terrain.ts` (ground and water), `props.ts` (plants, fields, huts), `critters.ts` (creatures and their motion), `models.ts` (the shapes), `paint.ts` (brush strokes and ink lines: `painted`, `inked`, `outward`), `sky.ts` (day and night, clouds: `daylight`, `skyStep`, `cloudCover`), `aim.ts` (the camera's arithmetic: `groundAt`, `pan`), `island.ts` (camera, light, pointer).
+**In the code.** `src/ui/view/`: `terrain.ts` (ground and water), `props.ts` (plants, fields, huts), `critters.ts` (creatures and their motion), `models.ts` (the shapes), `paint.ts` (brush strokes and ink lines: `painted`, `inked`, `outward`), `sky.ts` (day and night, clouds: `daylight`, `skyStep`, `cloudCover`), `aim.ts` (the camera's arithmetic: `groundAt`, `pan`), `island.ts` (camera, light, pointer). The layout for phones: `src/ui/small.ts` (`togglePanel`, `fitPanels`, `roomForCreature`), and the two frames in `src/ui/App.svelte`.
+
+**The page on a phone.** In a wide window each panel has its own place at the edge: the time top left, the counts top right, the bar at the bottom, the controls on the right, the charts over the bar, the panel of a creature on the left. A phone has no room for that, so a small window has a layout of its own (since 2026-12-25, you asked for it):
+
+- **Upright** (a window up to 620 points wide): the time on the left and the counts in a column on the right. The bar lies across the bottom, and the zoom buttons are a row over it.
+- **On its side** (a window up to 480 points high): the bar and the zoom buttons stand in one row at the bottom right, and the island keeps the left and the middle.
+- **One panel at a time.** The controls, the charts and the panel of a creature share one place: a sheet over the bar, which scrolls when it is taller than its room. Opening one closes the other. A creature that you chose stays chosen while you look at the controls or the charts, and its panel comes back when you close them.
+- **The creature stays in sight.** If the creature you tapped would stand under its own panel, the picture moves it into the free part of the screen.
+
+How it is made: two frames around the panels, `#top` and `#bottom`. In a wide window they do nothing. In a small one they are a row and a pile, and things in a row or a pile cannot lie over each other. The rule "one panel at a time" is three small functions with a test.
+
+**Measured.** In a headless browser, in windows of 9 sizes from 320 by 568 to 1280 by 800 and in every state of the panels, no panel lies over another, every button can be pressed by a tap, and a picked creature is in sight. In a window of 1280 by 800 every panel stands exactly where it stood before. This was measured by numbers and looked at in a picture drawn in software, not on a real phone. One thing a phone user will miss: two fingers do not zoom the island yet. The zoom buttons do.
 
 **Measured.** With 1,496 people and 193 grazers on the island, one picture takes 3 to 5 thousandths of a second on the RTX 2050 of the machine it was built on. The ink lines are about 1 of them. The clouds cost almost nothing.
 
